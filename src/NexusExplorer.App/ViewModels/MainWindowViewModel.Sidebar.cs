@@ -233,6 +233,8 @@ public partial class MainWindowViewModel
                     network.Items.Add(drive);
             }
 
+            // The drive entries are new objects: point the highlight at the current one.
+            UpdateActiveSidebarItem(CurrentPath);
             await RefreshSidebarDriveSpaceAsync();
         }
         catch (Exception ex)

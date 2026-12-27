@@ -11,6 +11,8 @@ internal static partial class NativeMethods
     internal const uint PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE = 0x00020016;
     internal const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
     internal const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
+    internal const int STARTF_USESTDHANDLES = 0x00000100;
+    internal static readonly IntPtr INVALID_HANDLE_VALUE = new(-1);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     internal static partial int CreatePseudoConsole(

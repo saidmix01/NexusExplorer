@@ -463,6 +463,23 @@ public partial class MainWindowViewModel : ObservableObject
 
     public bool CanDeleteSelection => CanCreateInCurrentDirectory && GetDeletableSelectedPaths().Count > 0;
 
+    private bool _selectionNotifyQueued;
+
+    /// <summary>
+    /// The views refill SelectedItems one item at a time. Recomputing the whole selection on each
+    /// one is quadratic and freezes the window with Ctrl+A in a large folder, so do it once.
+    /// </summary>
+    private void QueueSelectionStateChanged()
+    {
+        if (_selectionNotifyQueued) return;
+        _selectionNotifyQueued = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _selectionNotifyQueued = false;
+            NotifySelectionStateChanged();
+        });
+    }
+
     private void NotifySelectionStateChanged()
     {
         OnPropertyChanged(nameof(HasSelection));
@@ -820,7 +837,7 @@ public partial class MainWindowViewModel : ObservableObject
         _tabService.ActiveTabChanged += OnActiveTabChanged;
 
         SidebarGroups.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CustomGroups));
-        SelectedItems.CollectionChanged += (_, _) => NotifySelectionStateChanged();
+        SelectedItems.CollectionChanged += (_, _) => QueueSelectionStateChanged();
         ThemeService.Instance.ThemeApplied += RefreshTabThemeBindings;
 
         LoadSidebarAsync();

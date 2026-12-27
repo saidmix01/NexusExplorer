@@ -148,13 +148,13 @@ public partial class App : Application
         {
             AppLanguage.English => CultureInfo.GetCultureInfo("en-US"),
             AppLanguage.Spanish => CultureInfo.GetCultureInfo("es-ES"),
-            _ => CultureInfo.InstalledUICulture
+            _ => CultureInfo.CurrentUICulture
         };
 
+        // Only the language changes. CurrentCulture (dates, decimals) stays as configured in
+        // Windows: an English interface in Colombia still uses Colombian formats.
         CultureInfo.DefaultThreadCurrentUICulture = culture;
-        CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
-        CultureInfo.CurrentCulture = culture;
         NexusExplorer.App.Resources.Strings.Culture = culture;
     }
 

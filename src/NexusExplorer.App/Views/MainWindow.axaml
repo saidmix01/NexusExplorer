@@ -1115,7 +1115,9 @@
                                         <DockPanel LastChildFill="False">
                                             <!-- Right side: Sort ▾ & View ▾ -->
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                                <!-- Hidden until every action takes its pane explicitly (AUDITORIA_UI.md, U-02). -->
                                                 <Button Classes="actionBarIconBtn"
+                                                        IsVisible="False"
                                                         Command="{Binding ToggleDualPaneCommand}"
                                                         ToolTip.Tip="Dual Pane (F6)"
                                                         AutomationProperties.Name="Dual Pane">
