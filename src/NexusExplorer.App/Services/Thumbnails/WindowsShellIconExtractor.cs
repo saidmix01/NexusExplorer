@@ -155,6 +155,8 @@ public static class WindowsShellIconExtractor
     // Cache one in-flight/completed lookup per (extension, pixelSize), including null ("no associated app") (1.3).
     private static readonly ConcurrentDictionary<(string Ext, int Size), Task<Bitmap?>> ExtensionIconCache = new();
 
+    private static readonly Lazy<int?> GenericFileIconIndex = new(() => TryGetSystemIconIndex(".nexusxyz"));
+
     public static bool HasAssociatedProgram(string extension)
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || string.IsNullOrWhiteSpace(extension))
@@ -165,11 +167,54 @@ public static class WindowsShellIconExtractor
             uint len = 0;
             // S_FALSE (1) with null buffer returns required length when an association exists.
             var hr = AssocQueryStringW(0, ASSOCSTR_EXECUTABLE, extension, null, null, ref len);
-            return (hr == 0 || hr == 1) && len > 1;
+            if ((hr != 0 && hr != 1) || len <= 1)
+                return false;
+
+            var sb = new System.Text.StringBuilder((int)len);
+            hr = AssocQueryStringW(0, ASSOCSTR_EXECUTABLE, extension, null, sb, ref len);
+            if (hr != 0)
+                return false;
+
+            var exePath = sb.ToString().Trim();
+            if (string.IsNullOrWhiteSpace(exePath))
+                return false;
+
+            // OpenWith.exe is Windows's "choose an app" prompt, not a real file-type icon association.
+            if (exePath.EndsWith("OpenWith.exe", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return true;
         }
         catch
         {
             return false;
+        }
+    }
+
+    private static int? TryGetSystemIconIndex(string extension)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || string.IsNullOrWhiteSpace(extension))
+            return null;
+
+        try
+        {
+            var shfi = new SHFILEINFO();
+            const uint SHGFI_USEFILEATTRIBUTES = 0x000000010;
+            const uint SHGFI_SYSICONINDEX = 0x000004000;
+            const uint FILE_ATTRIBUTE_NORMAL = 0x80;
+
+            var hList = SHGetFileInfo(
+                "placeholder" + extension,
+                FILE_ATTRIBUTE_NORMAL,
+                ref shfi,
+                (uint)Marshal.SizeOf<SHFILEINFO>(),
+                SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES);
+
+            return hList != IntPtr.Zero ? shfi.iIcon : null;
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -190,6 +235,14 @@ public static class WindowsShellIconExtractor
             {
                 if (!HasAssociatedProgram(key.Ext))
                     return (Bitmap?)null;
+
+                // If Windows resolves the same generic blank-sheet icon as an unknown extension,
+                // keep Nexus's built-in vector icon instead of showing a blank sheet (U-06).
+                var extIconIndex = TryGetSystemIconIndex(key.Ext);
+                var genericIndex = GenericFileIconIndex.Value;
+                if (extIconIndex.HasValue && genericIndex.HasValue && extIconIndex.Value == genericIndex.Value)
+                    return null;
+
                 return ExtractIconForExtensionCore(key.Ext, key.Size);
             }));
     }

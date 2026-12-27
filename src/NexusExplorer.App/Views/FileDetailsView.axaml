@@ -97,6 +97,9 @@
                  AutomationProperties.Name="{x:Static res:Strings.FileListDetailsA11y}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ContextMenu>
+                <views:FileContextMenu />
+            </ListBox.ContextMenu>
                 <ListBox.Styles>
                     <!-- Clean rounded rows with breathing room (Refined Minimalism look). -->
                     <Style Selector="ListBoxItem">
@@ -135,9 +138,6 @@
                                     HorizontalAlignment="Stretch"
                                     Padding="0,4"
                                     PointerPressed="Item_PointerPressed">
-                                <Border.ContextMenu>
-                                    <views:FileContextMenu />
-                                </Border.ContextMenu>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,1">
                                 <!-- Icon column (20px, thumbnails for images) -->

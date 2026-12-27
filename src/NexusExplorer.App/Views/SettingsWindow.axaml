@@ -125,7 +125,7 @@
                     <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="30">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Image Source="/Assets/icon.png" Width="15" Height="15" Opacity="0.7" />
-                            <TextBlock Text="{x:Static res:Strings.Settings}" FontSize="12" VerticalAlignment="Center"
+                            <TextBlock Text="{x:Static res:Strings.Settings}" FontSize="{StaticResource NexusFontSmall}" VerticalAlignment="Center"
                                        Foreground="{DynamicResource NexusTextSecondary}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -139,7 +139,7 @@
 
                 <!-- Header -->
                 <Border Grid.Row="1" Padding="24,6,24,14" Background="Transparent">
-                    <TextBlock Text="{x:Static res:Strings.Settings}" FontSize="24" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Static res:Strings.Settings}" FontSize="{StaticResource NexusFontHeading}" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
                 </Border>
 
@@ -152,21 +152,21 @@
                             <RadioButton Classes="railTab" GroupName="SettingsTabs"
                                          IsChecked="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=0, Mode=TwoWay}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <fluent:SymbolIcon Symbol="PaintBrush" FontSize="16" />
+                                    <fluent:SymbolIcon Symbol="PaintBrush" FontSize="{StaticResource NexusFontTitle}" />
                                     <TextBlock Text="{x:Static res:Strings.SettingsAppearance}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton Classes="railTab" GroupName="SettingsTabs"
                                          IsChecked="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=1, Mode=TwoWay}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <fluent:SymbolIcon Symbol="Folder" FontSize="16" />
+                                    <fluent:SymbolIcon Symbol="Folder" FontSize="{StaticResource NexusFontTitle}" />
                                     <TextBlock Text="{x:Static res:Strings.SettingsDefaultManager}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton Classes="railTab" GroupName="SettingsTabs"
                                          IsChecked="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=2, Mode=TwoWay}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <fluent:SymbolIcon Symbol="Keyboard" FontSize="16" />
+                                    <fluent:SymbolIcon Symbol="Keyboard" FontSize="{StaticResource NexusFontTitle}" />
                                     <TextBlock Text="{x:Static res:Strings.SettingsShortcuts}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
@@ -181,7 +181,7 @@
                                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       IsVisible="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=0}">
                             <StackPanel Spacing="14" Margin="22,6,22,22">
-                                <TextBlock Text="{x:Static res:Strings.SettingsTheme}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.SettingsTheme}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <TextBlock Text="{x:Static res:Strings.SettingsThemeSubtitle}" Classes="muted" TextWrapping="Wrap" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">
@@ -189,27 +189,27 @@
                                                      IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.System}, Mode=TwoWay}">
                                             <StackPanel Spacing="1">
                                                 <TextBlock Text="{x:Static res:Strings.ThemeSystem}" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="{x:Static res:Strings.ThemeSystemDesc}" Classes="muted" FontSize="11" />
+                                                <TextBlock Text="{x:Static res:Strings.ThemeSystemDesc}" Classes="muted" FontSize="{StaticResource NexusFontCaption}" />
                                             </StackPanel>
                                         </RadioButton>
                                         <RadioButton GroupName="Theme"
                                                      IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.RefinedMinimalism}, Mode=TwoWay}">
                                             <StackPanel Spacing="1">
                                                 <TextBlock Text="{x:Static res:Strings.ThemeLight}" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="{x:Static res:Strings.ThemeLightDesc}" Classes="muted" FontSize="11" />
+                                                <TextBlock Text="{x:Static res:Strings.ThemeLightDesc}" Classes="muted" FontSize="{StaticResource NexusFontCaption}" />
                                             </StackPanel>
                                         </RadioButton>
                                         <RadioButton GroupName="Theme"
                                                      IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.ContextualDark}, Mode=TwoWay}">
                                             <StackPanel Spacing="1">
                                                 <TextBlock Text="{x:Static res:Strings.ThemeDark}" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="{x:Static res:Strings.ThemeDarkDesc}" Classes="muted" FontSize="11" />
+                                                <TextBlock Text="{x:Static res:Strings.ThemeDarkDesc}" Classes="muted" FontSize="{StaticResource NexusFontCaption}" />
                                             </StackPanel>
                                         </RadioButton>
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="{x:Static res:Strings.SettingsAccentColor}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.SettingsAccentColor}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Margin="0,8,0,0" Foreground="{DynamicResource NexusText}" />
                                 <TextBlock Text="{x:Static res:Strings.SettingsAccentColorSubtitle}" Classes="muted" TextWrapping="Wrap" />
                                 <Border Classes="card">
                                     <Border.Styles>
@@ -227,7 +227,7 @@
                                                         <Ellipse Width="24" Height="24"
                                                                  Fill="{TemplateBinding Background}"
                                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        <fluent:SymbolIcon Name="CheckIcon" Symbol="Checkmark" FontSize="12"
+                                                        <fluent:SymbolIcon Name="CheckIcon" Symbol="Checkmark" FontSize="{StaticResource NexusFontSmall}"
                                                                            Foreground="#FFFFFF"
                                                                            IsVisible="False"
                                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -267,7 +267,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="{x:Static res:Strings.SettingsLanguage}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.SettingsLanguage}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Margin="0,8,0,0" Foreground="{DynamicResource NexusText}" />
                                 <TextBlock Text="{x:Static res:Strings.SettingsLanguageSubtitle}" Classes="muted" TextWrapping="Wrap" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">
@@ -285,7 +285,7 @@
                                         </RadioButton>
                                         <TextBlock Text="{x:Static res:Strings.LanguageRestartHint}"
                                                    Foreground="{DynamicResource NexusWarning}"
-                                                   FontSize="12"
+                                                   FontSize="{StaticResource NexusFontSmall}"
                                                    TextWrapping="Wrap"
                                                    IsVisible="{Binding IsLanguageRestartHintVisible}" />
                                     </StackPanel>
@@ -298,7 +298,7 @@
                                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       IsVisible="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=1}">
                             <StackPanel Spacing="14" Margin="22,6,22,22">
-                                <TextBlock Text="{x:Static res:Strings.StartupTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.StartupTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">
                                         <TextBlock Text="{x:Static res:Strings.StartupDesc}"
@@ -308,12 +308,12 @@
                                                   IsEnabled="{Binding CanStartWithWindows}"
                                                   IsCheckedChanged="StartWithWindows_Changed" />
                                         <TextBlock Text="{x:Static res:Strings.NotAvailableInStore}"
-                                                   Classes="muted" FontSize="11"
+                                                   Classes="muted" FontSize="{StaticResource NexusFontCaption}"
                                                    IsVisible="{Binding !CanStartWithWindows}" />
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="{x:Static res:Strings.DefaultManagerTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.DefaultManagerTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="12">
                                         <TextBlock Text="{x:Static res:Strings.DefaultManagerDesc}"
@@ -337,7 +337,7 @@
                                             </StackPanel>
 
                                             <TextBlock Text="{x:Static res:Strings.DefaultManagerTaskbarNote}"
-                                                       Classes="muted" TextWrapping="Wrap" FontSize="11" />
+                                                       Classes="muted" TextWrapping="Wrap" FontSize="{StaticResource NexusFontCaption}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -349,7 +349,7 @@
                                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       IsVisible="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=2}">
                             <StackPanel Spacing="14" Margin="22,6,22,22">
-                                <TextBlock Text="{x:Static res:Strings.KeyboardShortcuts}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.KeyboardShortcuts}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <TextBlock Text="{x:Static res:Strings.GlobalSection}" Classes="section" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="12">

@@ -13,5 +13,15 @@ public partial class FileContextMenu : ContextMenu
     public FileContextMenu()
     {
         InitializeComponent();
+        Opening += OnMenuOpening;
+    }
+
+    private void OnMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (DataContext is ViewModels.MainWindowViewModel vm &&
+            (vm.SelectedItem is null || vm.SelectedItem.IsGroupHeader))
+        {
+            e.Cancel = true;
+        }
     }
 }

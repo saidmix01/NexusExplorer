@@ -16,6 +16,9 @@
              AutomationProperties.Name="{x:Static res:Strings.FileListCompactA11y}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Auto">
+        <ListBox.ContextMenu>
+            <views:FileContextMenu />
+        </ListBox.ContextMenu>
 
         <!-- VirtualizingStackPanel (Avalonia native) only realizes the rows inside the viewport,
              so large directories no longer materialize every item. Single vertical column. -->
@@ -43,9 +46,6 @@
                                 Margin="2,1" Width="220"
                                 Background="Transparent"
                                 PointerPressed="Item_PointerPressed">
-                        <StackPanel.ContextMenu>
-                            <views:FileContextMenu />
-                        </StackPanel.ContextMenu>
 
                         <!-- Small icon (20px, thumbnails for images in list mode) -->
                         <controls:FileIconControl Item="{Binding}" IconSize="20"
