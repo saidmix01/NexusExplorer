@@ -116,8 +116,17 @@ public class VirtualizingWrapPanel : VirtualizingPanel
 
         if (_itemWidth > 0 && _itemHeight > 0)
         {
-            // Re-measure if the realized probe was invalidated (e.g., IconZoomLevel changed) (U-03).
-            if (!_realized.TryGetValue(probeIndex, out var realizedProbe) || realizedProbe.IsMeasureValid)
+            // Re-measure if any realized non-header item was invalidated (e.g., IconZoomLevel changed) (U-03).
+            var anyInvalid = false;
+            foreach (var kvp in _realized)
+            {
+                if (!kvp.Value.IsMeasureValid)
+                {
+                    anyInvalid = true;
+                    break;
+                }
+            }
+            if (!anyInvalid)
                 return;
         }
 

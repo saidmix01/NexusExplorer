@@ -311,8 +311,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _applyConflictToAll;
 
-    private TaskCompletionSource<ConflictAction>? _conflictTcs;
-    private ConflictAction? _applyToAllAction;
+    private TaskCompletionSource<(ConflictAction Action, bool ApplyToAll)>? _conflictTcs;
     private readonly SemaphoreSlim _conflictDialogLock = new(1, 1);
     private bool _suppressSearchClearReload;
 
@@ -1189,7 +1188,6 @@ public partial class MainWindowViewModel : ObservableObject
         var paths = GetSelectedPaths();
         if (paths.Count == 0) return;
 
-        _applyToAllAction = null;
         ApplyConflictToAll = false;
 
         var title = paths.Count == 1
@@ -1199,7 +1197,7 @@ public partial class MainWindowViewModel : ObservableObject
         // Runs as a managed background operation (visible in the File Operation Center,
         // survives minimizing to tray, and cancellable from any tab).
         var result = await _fileOperationManager.SendToAsync(
-            paths, target, title, conflictResolver: HandleConflictAsync);
+            paths, target, title, conflictResolver: CreateConflictResolver());
 
         if (result.Success)
             StatusText = $"Sent {result.ItemsProcessed} item(s) to {target.Name}";
@@ -2132,9 +2130,18 @@ public partial class MainWindowViewModel : ObservableObject
 
             if (silent)
             {
-                // Diff-merge into the existing collection so unchanged rows are left untouched
-                // (no flicker, selection preserved). Only add/remove what actually changed.
+                // Diff-merge into the existing collection and preserve multi-selection (M-13).
+                var prevSelected = SelectedItems.Select(i => i.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 MergeItems(sortedItems);
+                if (prevSelected.Count > 0)
+                {
+                    SelectedItems.Clear();
+                    foreach (var item in Items)
+                    {
+                        if (prevSelected.Contains(item.Path))
+                            SelectedItems.Add(item);
+                    }
+                }
             }
             else
             {

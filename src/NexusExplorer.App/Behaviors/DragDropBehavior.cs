@@ -172,9 +172,15 @@ public static class DragDropBehavior
 
         var destinationPath = GetDropDestination(sender, e);
         var validation = DragDropValidator.Validate(paths, destinationPath, isInternal, sourceDir);
+        var effect = validation.Effect;
+        if (validation.IsValid)
+        {
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) effect = DropEffect.Copy;
+            else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) effect = DropEffect.Move;
+        }
 
         e.DragEffects = validation.IsValid
-            ? (validation.Effect == DropEffect.Copy ? DragDropEffects.Copy : DragDropEffects.Move)
+            ? (effect == DropEffect.Copy ? DragDropEffects.Copy : DragDropEffects.Move)
             : DragDropEffects.None;
 
         var vm = FindViewModel(sender as Control);
@@ -208,12 +214,16 @@ public static class DragDropBehavior
 
         if (!validation.IsValid) return;
 
+        var effect = validation.Effect;
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) effect = DropEffect.Copy;
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) effect = DropEffect.Move;
+
         var vm = FindViewModel(sender as Control);
         if (vm is not null)
         {
             vm.IsDragOver = false;
             vm.DropTargetPath = null;
-            await vm.ExecuteDropAsync(paths, destinationPath, validation.Effect);
+            await vm.ExecuteDropAsync(paths, destinationPath, effect);
         }
 
         e.Handled = true;

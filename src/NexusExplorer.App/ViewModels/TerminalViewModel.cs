@@ -52,8 +52,9 @@ public partial class TerminalViewModel : ObservableObject
     private TabItem? _currentTab;
     private ITerminalSession? _currentSession;
 
-    // Tracks when the shell last produced output — used to detect if a process is actively running
+    // Tracks when the shell last produced output and whether it is sitting at the prompt (T-03).
     private DateTime _lastOutputTime = DateTime.MinValue;
+    private bool _isAtPrompt;
 
     /// <summary>
     /// True if the shell appears to be busy (received output within the last 800ms).
@@ -100,6 +101,7 @@ public partial class TerminalViewModel : ObservableObject
 
     private void OnBufferWorkingDirectoryChanged(string path)
     {
+        _isAtPrompt = true;
         WorkingDirectory = path;
         if (_currentTab is not null)
             _currentTab.TerminalWorkingDirectory = path;
@@ -276,6 +278,8 @@ public partial class TerminalViewModel : ObservableObject
     public async Task SendInputAsync(string text)
     {
         if (_currentSession is null || !_currentSession.IsRunning) return;
+        if (text.Contains('\r') || text.Contains('\n'))
+            _isAtPrompt = false;
         try { await _currentSession.WriteInputAsync(text); }
         catch (Exception ex) { HasError = true; ErrorMessage = $"Input failed: {ex.Message}"; }
     }
@@ -283,13 +287,15 @@ public partial class TerminalViewModel : ObservableObject
     public async Task SendKeyAsync(byte[] data)
     {
         if (_currentSession is null || !_currentSession.IsRunning) return;
+        if (Array.IndexOf(data, (byte)'\r') >= 0 || Array.IndexOf(data, (byte)'\n') >= 0)
+            _isAtPrompt = false;
         try { await _currentSession.WriteInputAsync(data.AsMemory()); }
         catch (Exception ex) { HasError = true; ErrorMessage = $"Input failed: {ex.Message}"; }
     }
 
     public async Task SyncWorkingDirectoryAsync(string path)
     {
-        if (_currentSession is null || !_currentSession.IsRunning || IsShellBusy) return;
+        if (_currentSession is null || !_currentSession.IsRunning || !_isAtPrompt || IsShellBusy) return;
         if (string.Equals(WorkingDirectory, path, StringComparison.OrdinalIgnoreCase)) return;
 
         var escapedPath = System.Text.RegularExpressions.Regex.Replace(path, "['\u2018\u2019\u201A\u201B]", "$0$0");

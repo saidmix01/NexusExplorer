@@ -208,13 +208,12 @@ public partial class MainWindowViewModel
             ? (paths.Count == 1 ? $"Copying '{Path.GetFileName(paths[0])}'" : $"Copying {paths.Count} items")
             : (paths.Count == 1 ? $"Moving '{Path.GetFileName(paths[0])}'" : $"Moving {paths.Count} items");
 
-        _applyToAllAction = null;
         ApplyConflictToAll = false;
 
         using var _suppress = _fileWatcherService.Suppress();
         var result = _isMoveToModeCopy
-            ? await _fileOperationManager.CopyAsync(paths, destination, title, conflictResolver: HandleConflictAsync)
-            : await _fileOperationManager.MoveAsync(paths, destination, title, conflictResolver: HandleConflictAsync);
+            ? await _fileOperationManager.CopyAsync(paths, destination, title, conflictResolver: CreateConflictResolver())
+            : await _fileOperationManager.MoveAsync(paths, destination, title, conflictResolver: CreateConflictResolver());
 
         if (result.Completed.Count > 0)
         {
@@ -309,7 +308,6 @@ public partial class MainWindowViewModel
         var destination = CurrentPath;
         using var _suppress = _fileWatcherService.Suppress();
         var op = _clipboardService.Current;
-        _applyToAllAction = null;
         ApplyConflictToAll = false;
 
         var sourcePaths = op.Paths.ToList();
@@ -321,12 +319,12 @@ public partial class MainWindowViewModel
         if (op.IsCut)
         {
             result = await _fileOperationManager.MoveAsync(sourcePaths, destination, title,
-                conflictResolver: HandleConflictAsync);
+                conflictResolver: CreateConflictResolver());
         }
         else
         {
             result = await _fileOperationManager.CopyAsync(sourcePaths, destination, title,
-                conflictResolver: HandleConflictAsync);
+                conflictResolver: CreateConflictResolver());
         }
 
         if (result.Success && op.IsCut) _clipboardService.Clear();
@@ -363,6 +361,8 @@ public partial class MainWindowViewModel
         await RefreshCurrentDirectoryAsync();
         if (!result.Success && !result.Cancelled && result.Error is not null)
             StatusText = result.Error;
+        else if (result.Errors.Count > 0)
+            StatusText = result.Errors[0];
     }
 
     // --- Drag & Drop ---
@@ -384,7 +384,6 @@ public partial class MainWindowViewModel
 
         using var _suppress = _fileWatcherService.Suppress();
 
-        _applyToAllAction = null;
         ApplyConflictToAll = false;
 
         var isCopy = effect == DropEffect.Copy;
@@ -396,12 +395,12 @@ public partial class MainWindowViewModel
         if (isCopy)
         {
             result = await _fileOperationManager.CopyAsync(sourcePaths, destinationPath, title,
-                conflictResolver: HandleConflictAsync);
+                conflictResolver: CreateConflictResolver());
         }
         else
         {
             result = await _fileOperationManager.MoveAsync(sourcePaths, destinationPath, title,
-                conflictResolver: HandleConflictAsync);
+                conflictResolver: CreateConflictResolver());
         }
 
         // Record undo
@@ -438,6 +437,8 @@ public partial class MainWindowViewModel
 
         if (!result.Success && !result.Cancelled && result.Error is not null)
             StatusText = result.Error;
+        else if (result.Errors.Count > 0)
+            StatusText = result.Errors[0];
         
         // Refresh if the current path is the destination or the source
         LoadDirectory(CurrentPath);
@@ -473,7 +474,7 @@ public partial class MainWindowViewModel
 
             _pendingDelete = new PendingDelete(PendingDeleteMode.DeleteFromRecycleBin, binIds);
             DeleteConfirmationMessage = binIds.Count == 1
-                ? $"Permanently delete '{Path.GetFileName(binIds[0])}'? This cannot be undone."
+                ? $"Permanently delete '{(SelectedItems.FirstOrDefault() ?? SelectedItem)?.Name}'? This cannot be undone."
                 : $"Permanently delete {binIds.Count} items? This cannot be undone.";
             IsDeleteConfirmationVisible = true;
             return Task.CompletedTask;
@@ -688,39 +689,54 @@ public partial class MainWindowViewModel
         IsRenaming = false;
         _renameTarget = null;
     }
+    private CancellationTokenSource _conflictCancelCts = new();
 
     [RelayCommand]
     private void ResolveConflict(string actionString)
     {
         if (Enum.TryParse<ConflictAction>(actionString, out var action))
         {
-            if (ApplyConflictToAll)
-            {
-                _applyToAllAction = action;
-            }
-
-            _conflictTcs?.TrySetResult(action);
+            _conflictTcs?.TrySetResult((action, ApplyConflictToAll));
             IsConflictResolutionVisible = false;
         }
     }
 
-    private async Task<ConflictAction> HandleConflictAsync(FileConflict conflict)
+    private Func<FileConflict, Task<ConflictAction>> CreateConflictResolver()
     {
-        // If "Apply to All" was previously selected, use the remembered action
-        if (_applyToAllAction.HasValue)
-            return _applyToAllAction.Value;
+        ConflictAction? applyToAll = null;
+        var ct = _conflictCancelCts.Token;
+        return async conflict =>
+        {
+            if (applyToAll.HasValue)
+                return applyToAll.Value;
 
-        await _conflictDialogLock.WaitAsync();
+            var (action, rememberAll) = await HandleConflictCoreAsync(conflict, ct);
+            if (rememberAll)
+                applyToAll = action;
+            return action;
+        };
+    }
+
+    private async Task<(ConflictAction Action, bool ApplyToAll)> HandleConflictCoreAsync(
+        FileConflict conflict, CancellationToken ct)
+    {
         try
         {
-            if (_applyToAllAction.HasValue)
-                return _applyToAllAction.Value;
+            await _conflictDialogLock.WaitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return (ConflictAction.Cancel, false);
+        }
 
-            var tcs = new TaskCompletionSource<ConflictAction>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var tcs = new TaskCompletionSource<(ConflictAction, bool)>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             void ShowOnUi()
             {
                 _conflictTcs = tcs;
+                ApplyConflictToAll = false;
                 ConflictMessage = $"The destination already has a {(conflict.IsDirectory ? "folder" : "file")} named '{conflict.FileName}'.";
                 if (conflict.IsDirectory)
                 {
@@ -740,7 +756,18 @@ public partial class MainWindowViewModel
             else
                 ShowOnUi();
 
-            return await tcs.Task;
+            try
+            {
+                return await tcs.Task.WaitAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                if (Avalonia.Application.Current is not null && !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => IsConflictResolutionVisible = false);
+                else
+                    IsConflictResolutionVisible = false;
+                return (ConflictAction.Cancel, false);
+            }
         }
         finally
         {
@@ -900,7 +927,7 @@ public partial class MainWindowViewModel
     private async Task CancelAndExitAsync()
     {
         IsCloseConfirmationVisible = false;
-        await _fileOperationManager.CancelAllAndWaitAsync();
+        _conflictCancelCts.Cancel(); await _fileOperationManager.CancelAllAndWaitAsync();
         ApplicationExitRequested?.Invoke();
     }
 
@@ -917,9 +944,9 @@ public partial class MainWindowViewModel
         if (_historyService is null || !_historyService.CanUndo) return;
 
         var result = await _historyService.UndoAsync();
+        await RefreshCurrentDirectoryAsync();
         if (result.Success)
         {
-            await RefreshCurrentDirectoryAsync();
             StatusText = $"Undone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
         }
         else if (result.Error is not null)

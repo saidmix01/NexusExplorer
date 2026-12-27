@@ -605,6 +605,60 @@ public sealed class AuditRegressionTests : IDisposable
         Assert.Equal(longPath, charCwd);
     }
 
+    [Fact] // V-01
+    public void DuplicateTab_WithSingleTab_CreatesSecondTab()
+    {
+        var vm = CreateViewModel();
+        Assert.Single(vm.Tabs);
+        vm.DuplicateTabCommand.Execute(vm.Tabs[0].Id);
+        Assert.Equal(2, vm.Tabs.Count);
+    }
+
+    [Fact] // V-02
+    public async Task Move_CancelAtThirdConflict_KeepsFirstTwoInCompleted()
+    {
+        var f1 = NewFile("src/a.txt", "1");
+        var f2 = NewFile("src/b.txt", "2");
+        var f3 = NewFile("src/c.txt", "3");
+        NewFile("dest/c.txt", "old");
+        var dest = Path.Combine(_root, "dest");
+
+        var result = await _sut.MoveAsync([f1, f2, f3], dest,
+            conflictResolver: _ => Task.FromResult(ConflictAction.Cancel));
+
+        Assert.True(result.Cancelled);
+        Assert.Equal(2, result.Completed.Count);
+    }
+
+    [Fact] // V-03
+    public async Task RecycleBin_DeleteConfirmation_ShowsDisplayNameNotBinId()
+    {
+        var vm = CreateViewModel();
+        vm.CurrentPath = VirtualPaths.RecycleBin;
+        var item = new FileSystemItem
+        {
+            Name = "informe.pdf",
+            Path = @"C:\Docs\informe.pdf",
+            RecycleBinId = @"C:\$Recycle.Bin\S-1-5-21\$R1A2B3.pdf",
+            Type = FileSystemItemType.File
+        };
+        vm.Items.Add(item);
+        vm.SelectedItems.Add(item);
+
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.Contains("informe.pdf", vm.DeleteConfirmationMessage);
+        Assert.DoesNotContain("$R1A2B3", vm.DeleteConfirmationMessage);
+    }
+
+    [Fact] // V-05
+    public void RichTerminalBuffer_CsiWithIntermediateBytes_IsIgnoredCleanly()
+    {
+        var buffer = new NexusExplorer.App.Terminal.RichTerminalBuffer(80, 24);
+        buffer.Write("\x1b[!phola");
+        Assert.StartsWith("hola", buffer.GetPlainText(0, 0, 0, 10, false, 0));
+    }
+
     private static MainWindowViewModel CreateViewModel(
         IFileOperationManager? opManager = null,
         IRecycleBinQueryService? recycleBinQuery = null,

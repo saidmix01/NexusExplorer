@@ -48,7 +48,8 @@ public sealed class FileOperationService : IFileOperationService
 
             foreach (var source in sourcePaths)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                    return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
                 var name = Path.GetFileName(source);
                 var dest = Path.Combine(destinationDirectory, name);
 
@@ -109,7 +110,8 @@ public sealed class FileOperationService : IFileOperationService
 
             foreach (var source in sourcePaths)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                    return FileOperationResult.CancelledResult(completed, skipped);
                 var name = Path.GetFileName(source);
                 var dest = Path.Combine(destinationDirectory, name);
 
@@ -139,7 +141,7 @@ public sealed class FileOperationService : IFileOperationService
                             case ConflictAction.Skip:
                                 skipped++;
                                 continue;
-                            case ConflictAction.Cancel: return FileOperationResult.CancelledResult();
+                            case ConflictAction.Cancel: return FileOperationResult.CancelledResult(completed, skipped);
                             case ConflictAction.Replace:
                                 createdNew = false;
                                 if (Directory.Exists(source) && Directory.Exists(dest))
@@ -149,10 +151,13 @@ public sealed class FileOperationService : IFileOperationService
                                     if (children.Count > 0)
                                     {
                                         var mergeResult = await MoveAsync(children, dest, progress, conflictResolver, cancellationToken);
-                                        if (!mergeResult.Success)
-                                            return mergeResult;
                                         completed.AddRange(mergeResult.Completed);
                                         skipped += mergeResult.Skipped;
+                                        if (mergeResult.Cancelled)
+                                            return FileOperationResult.CancelledResult(completed, skipped);
+                                        if (!mergeResult.Success)
+                                            return FileOperationResult.Failed(
+                                                mergeResult.Error ?? "Move failed.", mergeResult.Errors, completed, skipped);
                                     }
                                     if (!Directory.EnumerateFileSystemEntries(source).Any())
                                         Directory.Delete(source, false);
@@ -668,7 +673,7 @@ public sealed class FileOperationService : IFileOperationService
                 case ConflictAction.Skip:
                     state.Skipped++;
                     return null;
-                case ConflictAction.Cancel: return FileOperationResult.CancelledResult();
+                case ConflictAction.Cancel: return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
                 case ConflictAction.Replace:
                     isReplacing = true;
                     createdNew = false;
@@ -721,6 +726,7 @@ public sealed class FileOperationService : IFileOperationService
             if (isReplacing)
                 File.Move(writePath, dest, overwrite: true);
 
+            CopyZoneIdentifier(source, dest);
             state.Completed.Add(new CompletedItem(source, dest, false, createdNew));
         }
         catch
@@ -731,6 +737,18 @@ public sealed class FileOperationService : IFileOperationService
         }
 
         return null;
+    }
+
+    private static void CopyZoneIdentifier(string source, string dest)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            var zoneSource = source + ":Zone.Identifier";
+            if (File.Exists(zoneSource))
+                File.Copy(zoneSource, dest + ":Zone.Identifier", overwrite: true);
+        }
+        catch { /* ADS propagation is best-effort */ }
     }
 
     private static void TryDeleteFile(string path)
@@ -784,7 +802,7 @@ public sealed class FileOperationService : IFileOperationService
                 case ConflictAction.Skip:
                     state.Skipped++;
                     return null;
-                case ConflictAction.Cancel: return FileOperationResult.CancelledResult();
+                case ConflictAction.Cancel: return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
                 case ConflictAction.Replace:
                     createdNew = false;
                     break; // merge into existing

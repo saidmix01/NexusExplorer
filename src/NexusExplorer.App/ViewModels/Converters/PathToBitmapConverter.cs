@@ -27,6 +27,12 @@ public sealed class PathToBitmapConverter : IValueConverter
                 return null;
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var bmp = new Bitmap(stream);
+            if (bmp.PixelSize.Width <= 800)
+                return bmp;
+
+            bmp.Dispose();
+            stream.Position = 0;
             return Bitmap.DecodeToWidth(stream, 800);
         }
         catch

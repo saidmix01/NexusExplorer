@@ -179,14 +179,16 @@ public sealed partial class RichTerminalBuffer
                 case ParserState.Csi:
                     if (ch >= '@' && ch <= '~')
                     {
-                        ProcessCsi(_csiParams.ToString(), ch);
+                        // Sequences with intermediate bytes (e.g. ESC[!p) are not supported: ignore them (V-05).
+                        if (!_csiParams.ToString().Any(c => c < '0'))
+                            ProcessCsi(_csiParams.ToString(), ch);
                         _parserState = ParserState.Ground;
                     }
                     else if (ch == '\x1b')
                     {
                         _parserState = ParserState.Escape;
                     }
-                    else if (ch is (>= '0' and <= '?') or ' ')
+                    else if (ch is >= ' ' and <= '?')
                     {
                         _csiParams.Append(ch);
                     }
