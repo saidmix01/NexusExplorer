@@ -1115,6 +1115,13 @@
                                         <DockPanel LastChildFill="False">
                                             <!-- Right side: Sort ▾ & View ▾ -->
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                                <Button Classes="actionBarIconBtn"
+                                                        Command="{Binding ToggleDualPaneCommand}"
+                                                        ToolTip.Tip="Dual Pane (F6)"
+                                                        AutomationProperties.Name="Dual Pane">
+                                                    <fluent:SymbolIcon Symbol="PanelLeft" FontSize="14" />
+                                                </Button>
+
                                                 <Button Classes="actionBarBtn" AutomationProperties.Name="{x:Static res:Strings.ActionSort}">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                                         <fluent:SymbolIcon Symbol="ArrowSort" FontSize="14" />
@@ -1286,39 +1293,128 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <Panel Grid.Row="1">
-                                    <!-- State overlays -->
-                                    <TextBlock Classes="nexusLoading" Text="{x:Static res:Strings.Loading}" IsVisible="{Binding IsLoading}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
-                                    <TextBlock Text="{x:Static res:Strings.FolderIsEmpty}" IsVisible="{Binding IsEmpty}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
-                                    <StackPanel IsVisible="{Binding HasError}"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                                        <TextBlock Text="&#x26A0;" FontSize="32" HorizontalAlignment="Center"
-                                                   Foreground="{DynamicResource NexusDanger}" />
-                                        <TextBlock Text="{Binding ErrorMessage}" FontSize="13"
-                                                   Foreground="{DynamicResource NexusTextSecondary}"
-                                                   TextWrapping="Wrap" MaxWidth="400" TextAlignment="Center" />
-                                    </StackPanel>
+                                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*">
+                                        <Grid.Styles>
+                                            <Style Selector="Border.paneFrame">
+                                                <Setter Property="BorderThickness" Value="0" />
+                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                <Setter Property="CornerRadius" Value="{StaticResource NexusRadiusMedium}" />
+                                            </Style>
+                                            <Style Selector="Border.paneFrame.dualActive">
+                                                <Setter Property="BorderThickness" Value="2" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource NexusAccent}" />
+                                            </Style>
+                                        </Grid.Styles>
 
-                                    <!-- FileView (handles all view modes internally) -->
-                                    <views:FileView DataContext="{Binding}"
-                                                    Classes.loading="{Binding IsLoading}"
-                                                    IsVisible="{Binding ContentMode, Converter={x:Static vm:IsFilesContentModeConverter.Instance}}" />
+                                        <!-- Primary Pane -->
+                                        <Border Grid.Column="0" Classes="paneFrame"
+                                                PointerPressed="PrimaryPane_PointerPressed">
+                                            <Classes.dualActive>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="IsDualPane" />
+                                                    <Binding Path="PrimaryPane.IsActive" />
+                                                </MultiBinding>
+                                            </Classes.dualActive>
+                                            <Panel>
+                                                <!-- State overlays -->
+                                                <TextBlock Classes="nexusLoading" Text="{x:Static res:Strings.Loading}" IsVisible="{Binding IsLoading}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
+                                                <TextBlock Text="{x:Static res:Strings.FolderIsEmpty}" IsVisible="{Binding IsEmpty}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
+                                                <StackPanel IsVisible="{Binding HasError}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                                                    <TextBlock Text="&#x26A0;" FontSize="32" HorizontalAlignment="Center"
+                                                               Foreground="{DynamicResource NexusDanger}" />
+                                                    <TextBlock Text="{Binding ErrorMessage}" FontSize="13"
+                                                               Foreground="{DynamicResource NexusTextSecondary}"
+                                                               TextWrapping="Wrap" MaxWidth="400" TextAlignment="Center" />
+                                                </StackPanel>
 
-                                    <!-- Project Explorer: logical view, alternative to the file listing. -->
-                                    <views:ProjectExplorerView DataContext="{Binding ProjectExplorer}"
-                                                               IsVisible="{Binding $parent[Window].DataContext.ContentMode, Converter={x:Static vm:IsProjectContentModeConverter.Instance}, FallbackValue=False}" />
+                                                <!-- FileView (handles all view modes internally) -->
+                                                <views:FileView DataContext="{Binding}"
+                                                                Classes.loading="{Binding IsLoading}"
+                                                                IsVisible="{Binding ContentMode, Converter={x:Static vm:IsFilesContentModeConverter.Instance}}" />
 
-                                    <!-- Rubber-band selection rectangle -->
-                                    <Border Name="RubberBand" IsVisible="False"
-                                            Background="{DynamicResource NexusRubberBandFill}"
-                                            BorderBrush="{DynamicResource NexusRubberBandStroke}"
-                                            BorderThickness="1"
-                                            IsHitTestVisible="False" />
-                                    </Panel>
+                                                <!-- Project Explorer: logical view, alternative to the file listing. -->
+                                                <views:ProjectExplorerView DataContext="{Binding ProjectExplorer}"
+                                                                           IsVisible="{Binding $parent[Window].DataContext.ContentMode, Converter={x:Static vm:IsProjectContentModeConverter.Instance}, FallbackValue=False}" />
+
+                                                <!-- Rubber-band selection rectangle -->
+                                                <Border Name="RubberBand" IsVisible="False"
+                                                        Background="{DynamicResource NexusRubberBandFill}"
+                                                        BorderBrush="{DynamicResource NexusRubberBandStroke}"
+                                                        BorderThickness="1"
+                                                        IsHitTestVisible="False" />
+                                            </Panel>
+                                        </Border>
+
+                                        <!-- Dual-Pane Splitter -->
+                                        <GridSplitter Grid.Column="1" Width="6" Background="Transparent"
+                                                      ResizeDirection="Columns"
+                                                      IsVisible="{Binding IsDualPane}" />
+
+                                        <!-- Secondary Pane -->
+                                        <Border Grid.Column="2" Classes="paneFrame"
+                                                IsVisible="{Binding IsDualPane}"
+                                                PointerPressed="SecondaryPane_PointerPressed">
+                                            <Classes.dualActive>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="IsDualPane" />
+                                                    <Binding Path="SecondaryPane.IsActive" />
+                                                </MultiBinding>
+                                            </Classes.dualActive>
+                                            <Grid RowDefinitions="Auto,*">
+                                                <Border Grid.Row="0" Padding="8,6"
+                                                        BorderBrush="{DynamicResource NexusBorder}" BorderThickness="0,0,0,1">
+                                                    <DockPanel LastChildFill="True">
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                                                            <Button Classes="actionBarIconBtn"
+                                                                    Command="{Binding SecondaryPaneGoUpCommand}"
+                                                                    ToolTip.Tip="{x:Static res:Strings.GoUp}"
+                                                                    AutomationProperties.Name="{x:Static res:Strings.GoUp}">
+                                                                <fluent:SymbolIcon Symbol="ArrowUp" FontSize="13" />
+                                                            </Button>
+                                                            <Button Classes="actionBarIconBtn"
+                                                                    Command="{Binding ToggleDualPaneCommand}"
+                                                                    ToolTip.Tip="{x:Static res:Strings.Close}"
+                                                                    AutomationProperties.Name="{x:Static res:Strings.Close}">
+                                                                <fluent:SymbolIcon Symbol="Dismiss" FontSize="13" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding SecondaryPane.AddressBarText}"
+                                                                   FontSize="{StaticResource NexusFontSmall}"
+                                                                   Foreground="{DynamicResource NexusTextSecondary}"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Margin="4,0,8,0" />
+                                                    </DockPanel>
+                                                </Border>
+                                                <ListBox Grid.Row="1"
+                                                         Name="SecondaryFileListBox"
+                                                         ItemsSource="{Binding SecondaryPane.Items}"
+                                                         SelectedItem="{Binding SecondaryPane.SelectedItem}"
+                                                         SelectionMode="Multiple"
+                                                         Background="Transparent" BorderThickness="0"
+                                                         DoubleTapped="SecondaryList_DoubleTapped"
+                                                         SelectionChanged="SecondaryList_SelectionChanged">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="models:FileSystemItem">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,3">
+                                                                <controls:FileIconControl Item="{Binding}" IconSize="18" FlatStyle="True" />
+                                                                <TextBlock Text="{Binding Name}"
+                                                                           FontSize="{StaticResource NexusFontBody}"
+                                                                           Foreground="{DynamicResource NexusFileItemText}"
+                                                                           VerticalAlignment="Center"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
                                 </Grid>
                             </Border>
 

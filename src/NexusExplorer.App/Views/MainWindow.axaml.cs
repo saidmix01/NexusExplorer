@@ -775,6 +775,44 @@ public partial class MainWindow : Window
         }
     }
 
+    private void PrimaryPane_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+            vm.SetActivePane(vm.PrimaryPane);
+    }
+
+    private void SecondaryPane_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+            vm.SetActivePane(vm.SecondaryPane);
+    }
+
+    private void SecondaryList_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm &&
+            vm.SecondaryPane.SelectedItem is { Type: FileSystemItemType.Directory or FileSystemItemType.Drive } dir)
+        {
+            vm.SecondaryPane.NavigateStandalone(dir.Path);
+            _ = vm.LoadPaneDirectoryAsync(vm.SecondaryPane, dir.Path);
+        }
+    }
+
+    private void SecondaryList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ListBox lb && DataContext is MainWindowViewModel vm)
+        {
+            vm.SecondaryPane.SelectedItems.Clear();
+            if (lb.SelectedItems is not null)
+            {
+                foreach (var obj in lb.SelectedItems)
+                {
+                    if (obj is FileSystemItem item)
+                        vm.SecondaryPane.SelectedItems.Add(item);
+                }
+            }
+        }
+    }
+
     private void QuickLookScrim_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (DataContext is MainWindowViewModel vm)
@@ -1161,6 +1199,13 @@ public partial class MainWindow : Window
             case KeyModifiers.None when e.Key == Key.Delete:
                 vm.DeleteSelectedCommand.Execute(null);
                 e.Handled = true;
+                break;
+            case KeyModifiers.None when e.Key == Key.F6:
+                if (vm.IsDualPane)
+                {
+                    vm.SwitchActivePaneCommand.Execute(null);
+                    e.Handled = true;
+                }
                 break;
             case KeyModifiers.None when e.Key == Key.F2:
                 vm.StartRenameCommand.Execute(null);

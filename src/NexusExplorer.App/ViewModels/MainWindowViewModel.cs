@@ -671,7 +671,13 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     public FilePaneViewModel PrimaryPane { get; }
+    public FilePaneViewModel SecondaryPane { get; }
     public FilePaneViewModel ActivePane { get; private set; }
+
+    [ObservableProperty]
+    private bool _isDualPane;
+
+    public FilePaneViewModel OtherPane => ReferenceEquals(ActivePane, PrimaryPane) ? SecondaryPane : PrimaryPane;
 
     public ObservableCollection<FileSystemItem> SelectedItems => ActivePane.SelectedItems;
 
@@ -750,6 +756,16 @@ public partial class MainWindowViewModel : ObservableObject
             _folderColorService,
             _fileWatcherService,
             _logger);
+        SecondaryPane = new FilePaneViewModel(
+            "Secondary",
+            _fileSystemService,
+            _searchService,
+            _folderColorService,
+            null,
+            _logger)
+        {
+            IsActive = false
+        };
         ActivePane = PrimaryPane;
 
         // Project Explorer: a logical view over the active folder. It reuses this view model's
@@ -870,6 +886,7 @@ public partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel()
     {
         PrimaryPane = new FilePaneViewModel("Primary", null!, null!);
+        SecondaryPane = new FilePaneViewModel("Secondary", null!, null!) { IsActive = false };
         ActivePane = PrimaryPane;
         _fileSystemService = null!;
         _tabService = null!;
@@ -2974,6 +2991,229 @@ public partial class MainWindowViewModel : ObservableObject
         HasQuickLookError = false;
         QuickLookErrorMessage = null;
         IsQuickLookLoading = false;
+    }
+
+    // --- Dual Pane (Phase 6) ---
+
+    [RelayCommand]
+    private void ToggleDualPane()
+    {
+        if (IsDualPane)
+        {
+            SecondaryPane.CancelPendingOperations();
+            SecondaryPane.StopWatching();
+            IsDualPane = false;
+            SetActivePane(PrimaryPane);
+        }
+        else
+        {
+            IsDualPane = true;
+            var initialPath = !string.IsNullOrWhiteSpace(PrimaryPane.CurrentPath) && !VirtualPaths.IsVirtual(PrimaryPane.CurrentPath)
+                ? PrimaryPane.CurrentPath
+                : _platformService.HomePath;
+            _ = LoadPaneDirectoryAsync(SecondaryPane, initialPath);
+        }
+    }
+
+    [RelayCommand]
+    private void SwitchActivePane()
+    {
+        if (!IsDualPane)
+            return;
+
+        SetActivePane(ReferenceEquals(ActivePane, PrimaryPane) ? SecondaryPane : PrimaryPane);
+    }
+
+    [RelayCommand]
+    private void SecondaryPaneGoUp()
+    {
+        if (string.IsNullOrWhiteSpace(SecondaryPane.CurrentPath))
+            return;
+
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(SecondaryPane.CurrentPath));
+        if (!string.IsNullOrWhiteSpace(parent))
+        {
+            SecondaryPane.NavigateStandalone(parent);
+            _ = LoadPaneDirectoryAsync(SecondaryPane, parent);
+        }
+    }
+
+    public void SetActivePane(FilePaneViewModel pane)
+    {
+        if (ReferenceEquals(ActivePane, pane))
+            return;
+
+        ActivePane = pane;
+        PrimaryPane.IsActive = ReferenceEquals(pane, PrimaryPane);
+        SecondaryPane.IsActive = ReferenceEquals(pane, SecondaryPane);
+
+        OnPropertyChanged(nameof(ActivePane));
+        OnPropertyChanged(nameof(OtherPane));
+        OnPropertyChanged(nameof(Items));
+        OnPropertyChanged(nameof(SelectedItems));
+        NotifySelectionStateChanged();
+    }
+
+    public async Task LoadPaneDirectoryAsync(FilePaneViewModel pane, string path, bool silent = false)
+    {
+        if (ReferenceEquals(pane, PrimaryPane))
+        {
+            LoadDirectory(path, silent);
+            return;
+        }
+
+        var ct = pane.BeginLoad();
+        if (!silent)
+        {
+            pane.CurrentPath = path;
+            pane.AddressBarText = VirtualPaths.IsVirtual(path) ? VirtualPaths.GetDisplayName(path) : path;
+            pane.HasError = false;
+            pane.ErrorMessage = string.Empty;
+            pane.IsLoading = true;
+            pane.IsEmpty = false;
+            pane.SelectedItem = null;
+            pane.Items.Clear();
+        }
+
+        try
+        {
+            var items = await pane.LoadRealDirectoryAsync(path, ct, raw => SortItems(raw));
+            ct.ThrowIfCancellationRequested();
+
+            pane.Items.Clear();
+            pane.Items.AddRange(items);
+            pane.ItemCount = pane.Items.Count;
+            pane.IsEmpty = pane.ItemCount == 0;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            pane.HasError = true;
+            pane.ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            pane.IsLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// Copies selected items from <paramref name="sourcePane"/> to <paramref name="destinationPane"/>,
+    /// capturing both source paths and destination folder at the start of the operation.
+    /// </summary>
+    public async Task<FileOperationResult> CopyBetweenPanesAsync(FilePaneViewModel sourcePane, FilePaneViewModel destinationPane)
+    {
+        var sourcePaths = GetPaneSelectedPaths(sourcePane);
+        var destinationDir = destinationPane.CurrentPath;
+
+        if (sourcePaths.Count == 0 || string.IsNullOrWhiteSpace(destinationDir) || VirtualPaths.IsVirtual(destinationDir))
+            return new FileOperationResult { Success = false, Error = "Invalid source or destination." };
+
+        var result = await _fileOpService.CopyAsync(sourcePaths, destinationDir, null, _ => Task.FromResult(ConflictAction.Skip), CancellationToken.None);
+        if (result.Success)
+        {
+            RecordPaneUndoOperation(UndoOperationType.Copy, result, $"Copy {sourcePaths.Count} item(s)");
+            await RefreshOpenPanesForDirectoryAsync(destinationDir);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Moves selected items from <paramref name="sourcePane"/> to <paramref name="destinationPane"/>,
+    /// capturing both source paths and destination folder at the start of the operation.
+    /// </summary>
+    public async Task<FileOperationResult> MoveBetweenPanesAsync(FilePaneViewModel sourcePane, FilePaneViewModel destinationPane)
+    {
+        var sourcePaths = GetPaneSelectedPaths(sourcePane);
+        var sourceDir = sourcePane.CurrentPath;
+        var destinationDir = destinationPane.CurrentPath;
+
+        if (sourcePaths.Count == 0 || string.IsNullOrWhiteSpace(destinationDir) || VirtualPaths.IsVirtual(destinationDir))
+            return new FileOperationResult { Success = false, Error = "Invalid source or destination." };
+
+        if (string.Equals(Path.TrimEndingDirectorySeparator(sourceDir), Path.TrimEndingDirectorySeparator(destinationDir), StringComparison.OrdinalIgnoreCase))
+            return new FileOperationResult { Success = false, Error = "Source and destination are the same folder." };
+
+        var result = await _fileOpService.MoveAsync(sourcePaths, destinationDir, null, _ => Task.FromResult(ConflictAction.Skip), CancellationToken.None);
+        if (result.Success)
+        {
+            RecordPaneUndoOperation(UndoOperationType.Move, result, $"Move {sourcePaths.Count} item(s)");
+            await RefreshOpenPanesForDirectoryAsync(sourceDir, destinationDir);
+        }
+
+        return result;
+    }
+
+    private void RecordPaneUndoOperation(UndoOperationType opType, FileOperationResult result, string description)
+    {
+        var entries = result.Completed
+            .Where(c => c.CreatedNew || opType == UndoOperationType.Move)
+            .Select(c => new UndoEntry
+            {
+                SourcePath = c.Source,
+                DestinationPath = c.Destination,
+                IsDirectory = c.IsDirectory,
+                CreatedNew = c.CreatedNew
+            })
+            .ToList();
+
+        if (entries.Count > 0)
+        {
+            _historyService.AddOperation(new UndoableOperation
+            {
+                Type = opType,
+                Description = description,
+                Entries = entries
+            });
+        }
+    }
+
+    /// <summary>
+    /// Deletes selected items in <paramref name="pane"/>, capturing paths at start.
+    /// </summary>
+    public async Task<FileOperationResult> DeleteInPaneAsync(FilePaneViewModel pane, bool permanent = false)
+    {
+        var sourcePaths = GetPaneSelectedPaths(pane);
+        var paneDir = pane.CurrentPath;
+        if (sourcePaths.Count == 0 || VirtualPaths.IsVirtual(paneDir))
+            return new FileOperationResult { Success = false, Error = "Nothing selected to delete." };
+
+        var result = await _fileOpService.DeleteAsync(sourcePaths, permanent, null, CancellationToken.None);
+        if (result.Success)
+        {
+            await RefreshOpenPanesForDirectoryAsync(paneDir);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Undoes the last recorded file operation and refreshes affected open panes.
+    /// </summary>
+    public async Task UndoLastOperationAsync()
+    {
+        await _historyService.UndoAsync();
+        await RefreshOpenPanesForDirectoryAsync(PrimaryPane.CurrentPath, IsDualPane ? SecondaryPane.CurrentPath : null);
+    }
+
+    private static IReadOnlyList<string> GetPaneSelectedPaths(FilePaneViewModel pane)
+    {
+        if (pane.SelectedItems.Count > 0)
+            return pane.SelectedItems.Where(i => !i.IsGroupHeader && !string.IsNullOrWhiteSpace(i.Path)).Select(i => i.Path).ToList();
+        if (pane.SelectedItem is { IsGroupHeader: false } single && !string.IsNullOrWhiteSpace(single.Path))
+            return [single.Path];
+        return [];
+    }
+
+    private async Task RefreshOpenPanesForDirectoryAsync(params string?[] directories)
+    {
+        foreach (var dir in directories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (string.Equals(PrimaryPane.CurrentPath, dir, StringComparison.OrdinalIgnoreCase))
+                LoadDirectory(PrimaryPane.CurrentPath, silent: true);
+            if (IsDualPane && string.Equals(SecondaryPane.CurrentPath, dir, StringComparison.OrdinalIgnoreCase))
+                await LoadPaneDirectoryAsync(SecondaryPane, SecondaryPane.CurrentPath, silent: true);
+        }
     }
 
     [RelayCommand]
