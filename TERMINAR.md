@@ -29,7 +29,7 @@
 
 ## Paso 1. Guardar lo que hay
 
-- [ ] Hecho
+- [x] Hecho
 
 ```powershell
 cd C:\Users\Said\Documents\Project\NexusExplorer
@@ -43,7 +43,7 @@ Antes del commit, revisa en `git status` que no haya archivos personales: el rep
 
 ## Paso 2. Aplicar `final.patch`
 
-- [ ] Hecho
+- [x] Hecho
 
 ```powershell
 git apply --ignore-whitespace --check final.patch
@@ -78,7 +78,7 @@ Si la lista salta, en `FileIconView` guarda `ScrollViewer.Offset` de `FileListBo
 Archivos en `src/NexusExplorer.App`: `Terminal/RichTerminalBuffer.cs`, `Terminal/TerminalCell.cs`, `Terminal/TerminalControl.cs`, `Views/TerminalView.axaml.cs`. Haz las partes en este orden, con pruebas unitarias del búfer.
 
 ### 3.1 Pantalla alternativa
-- [ ] Hecho
+- [x] Hecho
 
 `vim`, `less` y similares usan `ESC[?1049h` al entrar y `ESC[?1049l` al salir. Hoy se ignoran (`case 'h': case 'l'` en `ProcessCsi`).
 
@@ -90,7 +90,7 @@ Archivos en `src/NexusExplorer.App`: `Terminal/RichTerminalBuffer.cs`, `Terminal
 **Prueba:** escribir "abc", enviar `ESC[?1049h`, escribir "xyz" y enviar `ESC[?1049l` → se ve "abc" y el historial no creció.
 
 ### 3.2 Historial desplazable
-- [ ] Hecho
+- [x] Hecho
 
 El búfer ya guarda 5000 líneas (`ScrollbackCount`, `GetScrollbackRow`), pero `TerminalControl.Render` solo dibuja la pantalla actual.
 
@@ -105,7 +105,7 @@ El búfer ya guarda 5000 líneas (`ScrollbackCount`, `GetScrollbackRow`), pero `
 **Aceptación:** ejecutar `1..2000`, subir con la rueda hasta el principio, redimensionar la ventana y volver abajo escribiendo.
 
 ### 3.3 Selección y copia
-- [ ] Hecho
+- [x] Hecho
 
 - Arrastrar con el botón izquierdo selecciona celdas. Guardar inicio y fin en **filas absolutas**, para que la selección no se mueva al desplazarse, y normalizar el orden si se arrastra hacia arriba.
 - Dibujar la selección con un fondo distinto.
@@ -116,7 +116,7 @@ El búfer ya guarda 5000 líneas (`ScrollbackCount`, `GetScrollbackRow`), pero `
 **Aceptación:** copiar tres líneas al Bloc de notas sin espacios sobrantes. Ctrl+C sin selección interrumpe `ping -t localhost`.
 
 ### 3.4 Colores
-- [ ] Hecho
+- [x] Hecho
 
 `TerminalCell` guarda el color en un `byte` donde 255 significa "por defecto", así que no caben los 256 colores.
 
@@ -131,9 +131,9 @@ El búfer ya guarda 5000 líneas (`ScrollbackCount`, `GetScrollbackRow`), pero `
 
 ## Paso 4. Compilar, probar y subir
 
-- [ ] `dotnet build NexusExplorer.slnx` sin errores ni avisos
-- [ ] `dotnet test NexusExplorer.slnx` sin fallos. Total de pruebas: ____
-- [ ] `git push`
+- [x] `dotnet build NexusExplorer.slnx` sin errores ni avisos
+- [x] `dotnet test NexusExplorer.slnx` sin fallos. Total de pruebas: 610
+- [x] `git push`
 - [ ] Integración continua en verde en la pestaña **Actions** de GitHub
 
 ## Paso 5. Pruebas manuales (propietario)

@@ -1,31 +1,44 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace NexusExplorer.App.Terminal;
 
 /// <summary>
-/// Render-only terminal control. Draws the terminal grid with ANSI colors and cursor.
-/// Input handling is done by the parent TerminalView (UserControl with Focusable=True).
+/// Render-only terminal control with scrollback, text selection, 256/truecolor support, and brush caching.
 /// </summary>
 public sealed class TerminalControl : Control
 {
     private RichTerminalBuffer? _buffer;
     private TerminalTheme _theme = TerminalTheme.LinuxDark;
     private readonly Typeface _typeface = new("Cascadia Mono, Consolas, DejaVu Sans Mono, Courier New");
+    private readonly Dictionary<uint, IBrush> _brushCache = new();
     private double _cellWidth;
     private double _cellHeight;
     private const double FontSize = 14;
-    private double _baselineOffset;
 
     // Cursor blink
     private bool _cursorVisible = true;
-    private DispatcherTimer? _cursorTimer;
+    private readonly DispatcherTimer? _cursorTimer;
     private bool _showCursor;
+
+    // Scrollback & selection (in absolute row coordinates: 0 .. ScrollbackCount + Rows - 1)
+    private int _scrollOffset;
+    private int _lastKnownScrollback;
+    private int _firstRenderedAbsRow;
+    private (int Row, int Col)? _selStart;
+    private (int Row, int Col)? _selEnd;
+    private bool _isSelecting;
 
     // Batching
     private bool _renderPending;
+
+    public bool HasSelection => _selStart.HasValue && _selEnd.HasValue && _selStart != _selEnd;
+
+    public int VisibleRowCount =>
+        _cellHeight > 0 && Bounds.Height > 0 ? Math.Max(1, (int)(Bounds.Height / _cellHeight)) : 24;
 
     public TerminalControl()
     {
@@ -43,6 +56,9 @@ public sealed class TerminalControl : Control
     public void SetBuffer(RichTerminalBuffer buffer)
     {
         _buffer = buffer;
+        _scrollOffset = 0;
+        _lastKnownScrollback = buffer.ScrollbackCount;
+        ClearSelection();
         MeasureCellSize();
         InvalidateVisual();
     }
@@ -50,6 +66,7 @@ public sealed class TerminalControl : Control
     public void SetTheme(TerminalTheme theme)
     {
         _theme = theme;
+        _brushCache.Clear();
         InvalidateVisual();
     }
 
@@ -64,8 +81,50 @@ public sealed class TerminalControl : Control
         InvalidateVisual();
     }
 
+    public void ScrollBy(int deltaLines)
+    {
+        if (_buffer is null) return;
+        var maxOffset = _buffer.ScrollbackCount;
+        _scrollOffset = Math.Clamp(_scrollOffset + deltaLines, 0, maxOffset);
+        InvalidateVisual();
+    }
+
+    public void ScrollToBottom()
+    {
+        if (_scrollOffset == 0) return;
+        _scrollOffset = 0;
+        InvalidateVisual();
+    }
+
+    public void ClearSelection()
+    {
+        if (_selStart is null && _selEnd is null) return;
+        _selStart = null;
+        _selEnd = null;
+        _isSelecting = false;
+        InvalidateVisual();
+    }
+
+    public string GetSelectedText()
+    {
+        if (_buffer is null || !HasSelection) return string.Empty;
+        var (start, end) = NormalizeSelection(_selStart!.Value, _selEnd!.Value);
+        return _buffer.GetPlainText(start.Row, start.Col, end.Row, end.Col, false, 0);
+    }
+
     public void NotifyOutputChanged()
     {
+        if (_buffer is not null)
+        {
+            var currentScrollback = _buffer.ScrollbackCount;
+            if (_scrollOffset > 0 && currentScrollback > _lastKnownScrollback)
+            {
+                // Keep the user's viewport pinned on the same lines while scrolled up.
+                _scrollOffset = Math.Min(currentScrollback, _scrollOffset + (currentScrollback - _lastKnownScrollback));
+            }
+            _lastKnownScrollback = currentScrollback;
+        }
+
         if (!_renderPending)
         {
             _renderPending = true;
@@ -89,43 +148,134 @@ public sealed class TerminalControl : Control
         base.OnDetachedFromVisualTree(e);
     }
 
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (_buffer is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+
+        var cell = HitTestCell(e.GetPosition(this));
+        _selStart = cell;
+        _selEnd = cell;
+        _isSelecting = true;
+        e.Pointer.Capture(this);
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (!_isSelecting || _buffer is null) return;
+
+        _selEnd = HitTestCell(e.GetPosition(this));
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (_isSelecting)
+        {
+            _isSelecting = false;
+            e.Pointer.Capture(null);
+            if (_selStart == _selEnd)
+            {
+                _selStart = null;
+                _selEnd = null;
+                InvalidateVisual();
+            }
+        }
+    }
+
+    private (int Row, int Col) HitTestCell(Point p)
+    {
+        if (_buffer is null || _cellWidth <= 0 || _cellHeight <= 0)
+            return (0, 0);
+
+        var maxAbsRow = Math.Max(0, _buffer.ScrollbackCount + _buffer.Rows - 1);
+        var relRow = Math.Max(0, (int)(p.Y / _cellHeight));
+        var absRow = Math.Clamp(_firstRenderedAbsRow + relRow, 0, maxAbsRow);
+        var col = Math.Clamp((int)(p.X / _cellWidth), 0, Math.Max(0, _buffer.Columns - 1));
+        return (absRow, col);
+    }
+
+    private static ((int Row, int Col) Start, (int Row, int Col) End) NormalizeSelection(
+        (int Row, int Col) a, (int Row, int Col) b)
+    {
+        if (a.Row < b.Row || (a.Row == b.Row && a.Col <= b.Col))
+            return (a, b);
+        return (b, a);
+    }
+
+    private static bool IsCellSelected(
+        int absRow, int col, (int Row, int Col) start, (int Row, int Col) end)
+    {
+        if (absRow < start.Row || absRow > end.Row) return false;
+        if (start.Row == end.Row) return col >= start.Col && col <= end.Col;
+        if (absRow == start.Row) return col >= start.Col;
+        if (absRow == end.Row) return col <= end.Col;
+        return true;
+    }
+
     public override void Render(DrawingContext context)
     {
         var bounds = Bounds;
-        context.DrawRectangle(new SolidColorBrush(_theme.Background), null, new Rect(bounds.Size));
+        context.DrawRectangle(GetBrush(_theme.Background), null, new Rect(bounds.Size));
 
         if (_buffer is null || _cellWidth <= 0 || _cellHeight <= 0) return;
 
         var visibleRows = Math.Min((int)(bounds.Height / _cellHeight), _buffer.Rows);
+        if (visibleRows <= 0) return;
 
-        // Always show the rows around the cursor (auto-scroll to bottom).
-        // Calculate which screen rows to display so the cursor row is always visible.
-        var firstScreenRow = 0;
-        if (_buffer.CursorRow >= visibleRows)
-            firstScreenRow = _buffer.CursorRow - visibleRows + 1;
+        var scrollbackCount = _buffer.ScrollbackCount;
+        _scrollOffset = Math.Clamp(_scrollOffset, 0, scrollbackCount);
+
+        // Anchor the bottom of the viewport at the cursor (or last row) minus _scrollOffset.
+        var bottomScreenRow = Math.Max(visibleRows - 1, _buffer.CursorRow);
+        var bottomAbsRow = scrollbackCount + Math.Min(_buffer.Rows - 1, bottomScreenRow) - _scrollOffset;
+        _firstRenderedAbsRow = Math.Max(0, bottomAbsRow - visibleRows + 1);
+
+        var hasSel = HasSelection;
+        var normSel = hasSel ? NormalizeSelection(_selStart!.Value, _selEnd!.Value) : default;
+        var selBrush = GetBrush(Color.FromArgb(140, 58, 125, 216));
 
         for (var i = 0; i < visibleRows; i++)
         {
-            var screenRow = firstScreenRow + i;
-            if (screenRow >= _buffer.Rows) break;
+            var absRow = _firstRenderedAbsRow + i;
+            TerminalCell[] rowCells;
+            if (absRow < scrollbackCount)
+                rowCells = _buffer.GetScrollbackRow(absRow);
+            else
+            {
+                var screenRow = absRow - scrollbackCount;
+                if (screenRow >= _buffer.Rows) break;
+                rowCells = _buffer.GetScreenRow(screenRow);
+            }
 
-            var rowCells = _buffer.GetScreenRow(screenRow);
             var y = i * _cellHeight;
+            var maxCols = Math.Min(_buffer.Columns, rowCells.Length);
 
-            for (var col = 0; col < _buffer.Columns && col * _cellWidth < bounds.Width; col++)
+            for (var col = 0; col < maxCols && col * _cellWidth < bounds.Width; col++)
             {
                 var cell = rowCells[col];
                 var x = col * _cellWidth;
                 var cellRect = new Rect(x, y, _cellWidth, _cellHeight);
 
-                var fg = GetForegroundColor(cell);
-                var bg = GetBackgroundColor(cell);
+                var fg = ResolveColor(cell.ForegroundIndex, _theme.Foreground,
+                    cell.Attributes.HasFlag(CellAttributes.Bold), isForeground: true);
+                var bg = ResolveColor(cell.BackgroundIndex, _theme.Background,
+                    isBold: false, isForeground: false);
 
                 if (cell.Attributes.HasFlag(CellAttributes.Inverse))
                     (fg, bg) = (bg, fg);
 
+                if (cell.Attributes.HasFlag(CellAttributes.Dim))
+                    fg = Color.FromArgb(fg.A, (byte)(fg.R * 2 / 3), (byte)(fg.G * 2 / 3), (byte)(fg.B * 2 / 3));
+
                 if (bg != _theme.Background)
-                    context.DrawRectangle(new SolidColorBrush(bg), null, cellRect);
+                    context.DrawRectangle(GetBrush(bg), null, cellRect);
+
+                if (hasSel && IsCellSelected(absRow, col, normSel.Start, normSel.End))
+                    context.DrawRectangle(selBrush, null, cellRect);
 
                 var ch = cell.Character;
                 if (ch > ' ')
@@ -140,54 +290,73 @@ public sealed class TerminalControl : Control
                         FlowDirection.LeftToRight,
                         tf,
                         FontSize,
-                        new SolidColorBrush(fg));
+                        GetBrush(fg));
 
                     context.DrawText(formattedText, new Point(x, y));
                 }
 
                 if (cell.Attributes.HasFlag(CellAttributes.Underline))
                 {
-                    var pen = new Pen(new SolidColorBrush(fg), 1);
+                    var pen = new Pen(GetBrush(fg), 1);
                     context.DrawLine(pen, new Point(x, y + _cellHeight - 2), new Point(x + _cellWidth, y + _cellHeight - 2));
                 }
             }
         }
 
-        // Cursor
-        if (_showCursor && _cursorVisible)
+        // Cursor: only visible when scrolled to the bottom (_scrollOffset == 0)
+        if (_showCursor && _cursorVisible && _scrollOffset == 0)
         {
-            var cursorRow = _buffer.CursorRow;
-            var cursorCol = _buffer.CursorCol;
-
-            // Cursor visual position relative to the viewport
-            var cursorVisualRow = cursorRow - firstScreenRow;
+            var cursorAbsRow = scrollbackCount + _buffer.CursorRow;
+            var cursorVisualRow = cursorAbsRow - _firstRenderedAbsRow;
 
             if (cursorVisualRow >= 0 && cursorVisualRow < visibleRows)
             {
-                var cx = cursorCol * _cellWidth;
+                var cx = _buffer.CursorCol * _cellWidth;
                 var cy = cursorVisualRow * _cellHeight;
-                context.DrawRectangle(new SolidColorBrush(_theme.CursorColor), null, new Rect(cx, cy, 2, _cellHeight));
+                context.DrawRectangle(GetBrush(_theme.CursorColor), null, new Rect(cx, cy, 2, _cellHeight));
             }
         }
     }
 
-    private Color GetForegroundColor(TerminalCell cell)
+    public Color ResolveColor(int colorValue, Color defaultColor, bool isBold, bool isForeground)
     {
-        if (cell.ForegroundIndex == 255) return _theme.Foreground;
-        if (cell.ForegroundIndex < 16)
+        if (colorValue < 0) return defaultColor;
+        if ((colorValue & 0x1000000) != 0)
         {
-            var idx = (int)cell.ForegroundIndex;
-            if (cell.Attributes.HasFlag(CellAttributes.Bold) && idx < 8) idx += 8;
+            return Color.FromRgb(
+                (byte)((colorValue >> 16) & 0xFF),
+                (byte)((colorValue >> 8) & 0xFF),
+                (byte)(colorValue & 0xFF));
+        }
+        if (colorValue < 16)
+        {
+            var idx = colorValue;
+            if (isForeground && isBold && idx < 8) idx += 8;
             return _theme.AnsiColors[idx];
         }
-        return _theme.Foreground;
+        if (colorValue < 232)
+        {
+            ReadOnlySpan<byte> levels = [0, 95, 135, 175, 215, 255];
+            var n = colorValue - 16;
+            return Color.FromRgb(levels[n / 36], levels[(n / 6) % 6], levels[n % 6]);
+        }
+        if (colorValue <= 255)
+        {
+            var gray = (byte)(8 + 10 * (colorValue - 232));
+            return Color.FromRgb(gray, gray, gray);
+        }
+        return defaultColor;
     }
 
-    private Color GetBackgroundColor(TerminalCell cell)
+    private IBrush GetBrush(Color color)
     {
-        if (cell.BackgroundIndex == 255) return _theme.Background;
-        if (cell.BackgroundIndex < 16) return _theme.AnsiColors[cell.BackgroundIndex];
-        return _theme.Background;
+        var key = ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
+        if (!_brushCache.TryGetValue(key, out var brush))
+        {
+            brush = new SolidColorBrush(color);
+            _brushCache[key] = brush;
+        }
+        return brush;
     }
 
     private void MeasureCellSize()
@@ -202,22 +371,11 @@ public sealed class TerminalControl : Control
 
         _cellWidth = formattedText.Width;
         _cellHeight = formattedText.Height + 2;
-        _baselineOffset = formattedText.Height;
     }
 
-    /// <summary>
-    /// The width of a single monospace character cell in pixels.
-    /// </summary>
     public double CellWidth => _cellWidth;
-
-    /// <summary>
-    /// The height of a single monospace character cell in pixels.
-    /// </summary>
     public double CellHeight => _cellHeight;
 
-    /// <summary>
-    /// Fired when the control's pixel size changes, providing the new calculated columns and rows.
-    /// </summary>
     public event Action<int, int>? TerminalSizeChanged;
 
     protected override Size ArrangeOverride(Size finalSize)

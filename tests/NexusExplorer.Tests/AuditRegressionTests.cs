@@ -659,6 +659,53 @@ public sealed class AuditRegressionTests : IDisposable
         Assert.StartsWith("hola", buffer.GetPlainText(0, 0, 0, 10, false, 0));
     }
 
+    [Fact] // TERMINAR.md 3.1
+    public void RichTerminalBuffer_AlternateScreen_SavesAndRestoresWithoutGrowingScrollback()
+    {
+        var buffer = new NexusExplorer.App.Terminal.RichTerminalBuffer(80, 4);
+        buffer.Write("abc");
+        var beforeScrollback = buffer.ScrollbackCount;
+
+        buffer.Write("\x1b[?1049h");
+        Assert.True(buffer.IsAlternateScreen);
+        buffer.Write("xyz\r\n1\r\n2\r\n3\r\n4");
+        Assert.Equal(beforeScrollback, buffer.ScrollbackCount);
+
+        buffer.Write("\x1b[?1049l");
+        Assert.False(buffer.IsAlternateScreen);
+        Assert.Equal("abc", buffer.GetPlainText(0, 0, 0, 10, false, 0));
+    }
+
+    [Fact] // TERMINAR.md 3.2 & 3.3
+    public void RichTerminalBuffer_CircularScrollbackAndPerLineTrim()
+    {
+        var buffer = new NexusExplorer.App.Terminal.RichTerminalBuffer(40, 3);
+        for (int i = 1; i <= 10; i++)
+            buffer.Write($"line {i}\r\n");
+
+        Assert.True(buffer.ScrollbackCount >= 7);
+        var text = buffer.GetPlainText(0, 0, 2, 39, false, 0);
+        var lines = text.Split(Environment.NewLine);
+        Assert.Equal(3, lines.Length);
+        Assert.All(lines, l => Assert.Equal(l.TrimEnd(), l));
+    }
+
+    [Fact] // TERMINAR.md 3.4
+    public void RichTerminalBuffer_256AndTrueColor_ResolveCorrectly()
+    {
+        var buffer = new NexusExplorer.App.Terminal.RichTerminalBuffer(80, 4);
+        buffer.Write("\x1b[38;5;196mA\x1b[38;2;10;20;30mB");
+
+        var row = buffer.GetScreenRow(0);
+        var ctrl = new NexusExplorer.App.Terminal.TerminalControl();
+
+        var color256 = ctrl.ResolveColor(row[0].ForegroundIndex, Avalonia.Media.Colors.White, false, true);
+        var colorRgb = ctrl.ResolveColor(row[1].ForegroundIndex, Avalonia.Media.Colors.White, false, true);
+
+        Assert.Equal(Avalonia.Media.Color.FromRgb(255, 0, 0), color256);
+        Assert.Equal(Avalonia.Media.Color.FromRgb(10, 20, 30), colorRgb);
+    }
+
     private static MainWindowViewModel CreateViewModel(
         IFileOperationManager? opManager = null,
         IRecycleBinQueryService? recycleBinQuery = null,
