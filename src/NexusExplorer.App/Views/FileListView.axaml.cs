@@ -19,12 +19,6 @@ public partial class FileListView : UserControl
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
     }
 
-    private void AddToGroupItem_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is MenuItem { DataContext: SidebarGroup group } && DataContext is MainWindowViewModel vm)
-            vm.AddToGroupCommand.Execute(group);
-    }
-
     private void RenameTextBox_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         if (sender is TextBox textBox)
