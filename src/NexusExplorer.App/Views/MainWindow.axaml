@@ -537,7 +537,8 @@
                                     VerticalAlignment="Center" Margin="8,0,0,0">
 
                             <!-- Files / Project content toggle (Project Explorer is an alternative view) -->
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0"
+                                        IsVisible="{Binding IsProjectToggleVisible}">
                                 <Button Classes="segBtn segBtnFirst"
                                         Command="{Binding ShowFilesContentCommand}"
                                         ToolTip.Tip="Files"

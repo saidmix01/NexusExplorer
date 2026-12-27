@@ -169,7 +169,7 @@ public partial class MainWindowViewModel
             Id = id,
             Name = name,
             IsSystem = true,
-            IsExpanded = persisted?.IsExpanded ?? true
+            IsExpanded = persisted?.IsExpanded ?? !string.Equals(id, SidebarGroupIds.Colors, StringComparison.OrdinalIgnoreCase)
         };
         SidebarGroups.Add(group);
         return group;

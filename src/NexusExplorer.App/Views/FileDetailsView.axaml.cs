@@ -63,6 +63,7 @@ public partial class FileDetailsView : UserControl
 
     private Grid? _headerGrid;
     private FileSystemItem? _potentialDragItem;
+    private MainWindowViewModel? _subscribedVm;
 
     public FileDetailsView()
     {
@@ -94,13 +95,43 @@ public partial class FileDetailsView : UserControl
 
             // Listen for layout changes to sync column widths to item rows
             _headerGrid.LayoutUpdated += HeaderGrid_LayoutUpdated;
+            ApplyColorColumnVisibility();
             UpdateColumnWidths();
         }
+
+        if (DataContext is MainWindowViewModel vm && !ReferenceEquals(_subscribedVm, vm))
+        {
+            if (_subscribedVm is not null)
+                _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+            _subscribedVm = vm;
+            _subscribedVm.PropertyChanged += ViewModel_PropertyChanged;
+            ApplyColorColumnVisibility();
+        }
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.ShowColorColumn))
+            ApplyColorColumnVisibility();
+    }
+
+    private void ApplyColorColumnVisibility()
+    {
+        if (_headerGrid is null || _headerGrid.ColumnDefinitions.Count <= 6)
+            return;
+
+        var showColor = (DataContext as MainWindowViewModel)?.ShowColorColumn ?? false;
+        _headerGrid.ColumnDefinitions[6].Width = showColor ? new GridLength(70) : new GridLength(0);
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
+        if (_subscribedVm is not null)
+        {
+            _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+            _subscribedVm = null;
+        }
         if (_headerGrid != null)
         {
             _headerGrid.LayoutUpdated -= HeaderGrid_LayoutUpdated;

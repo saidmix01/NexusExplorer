@@ -17,7 +17,12 @@ public sealed class FileSizeConverter : IValueConverter
         if (value is not long size || size < 0)
             return string.Empty;
 
-        if (size == 0)
+        return Format(size);
+    }
+
+    public static string Format(long size)
+    {
+        if (size <= 0)
             return "0 B";
 
         var unitIndex = 0;

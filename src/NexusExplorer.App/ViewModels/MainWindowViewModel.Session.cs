@@ -29,6 +29,7 @@ public partial class MainWindowViewModel
                 restoredTabs = true;
                 // Restore preferences
                 IsPreviewVisible = state.Preferences.ShowPreviewPanel;
+                ShowColorColumn = state.Preferences.ShowColorColumn;
                 IconZoomLevel = state.Preferences.IconZoomLevel;
                 // Normalize legacy persisted theme values (Light/Dark/System) onto the
                 // current four-theme set so the Settings selection reflects reality.
@@ -160,6 +161,7 @@ public partial class MainWindowViewModel
             Preferences = new UserPreferences
             {
                 ShowPreviewPanel = IsPreviewVisible,
+                ShowColorColumn = ShowColorColumn,
                 IconZoomLevel = IconZoomLevel,
                 PinnedFavorites = _pinnedFavorites.ToList(),
                 Theme = CurrentTheme,

@@ -61,6 +61,14 @@ public partial class MainWindowViewModel : ObservableObject
     private bool _isPreviewVisible;
 
     [ObservableProperty]
+    private bool _showColorColumn;
+
+    [ObservableProperty]
+    private bool _isCurrentFolderProject;
+
+    private CancellationTokenSource? _projectDetectCts;
+
+    [ObservableProperty]
     private bool _isLoading;
 
     [ObservableProperty]
@@ -373,6 +381,48 @@ public partial class MainWindowViewModel : ObservableObject
         // Keep the Project Explorer in sync when navigating while it is the active content.
         if (ContentMode == ExplorerContentMode.Project)
             _ = ProjectExplorer.LoadAsync(value);
+
+        _ = DetectCurrentFolderProjectAsync(value);
+    }
+
+    public bool IsProjectToggleVisible => IsCurrentFolderProject || ContentMode == ExplorerContentMode.Project;
+
+    partial void OnIsCurrentFolderProjectChanged(bool value) =>
+        OnPropertyChanged(nameof(IsProjectToggleVisible));
+
+    partial void OnShowColorColumnChanged(bool value) => ScheduleSessionSave();
+
+    [RelayCommand]
+    private void ToggleShowColorColumn() => ShowColorColumn = !ShowColorColumn;
+
+    private async Task DetectCurrentFolderProjectAsync(string path)
+    {
+        _projectDetectCts?.Cancel();
+        _projectDetectCts?.Dispose();
+        _projectDetectCts = new CancellationTokenSource();
+        var ct = _projectDetectCts.Token;
+
+        if (_projectDetectionService is null || string.IsNullOrWhiteSpace(path) || VirtualPaths.IsVirtual(path))
+        {
+            IsCurrentFolderProject = false;
+            return;
+        }
+
+        try
+        {
+            var info = await _projectDetectionService.DetectAsync(path, ct);
+            if (!ct.IsCancellationRequested)
+                IsCurrentFolderProject = info is not null;
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer navigation.
+        }
+        catch
+        {
+            if (!ct.IsCancellationRequested)
+                IsCurrentFolderProject = false;
+        }
     }
 
     public void RefreshClipboardState()
@@ -419,6 +469,32 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(CanCopyOrCutSelection));
         OnPropertyChanged(nameof(CanRenameSelection));
         OnPropertyChanged(nameof(CanDeleteSelection));
+        UpdateSelectionStatusText();
+    }
+
+    private void UpdateSelectionStatusText()
+    {
+        if (IsLoading || HasError)
+            return;
+
+        var selected = SelectedItems.Where(i => !i.IsGroupHeader).ToList();
+        if (selected.Count == 0 && SelectedItem is { IsGroupHeader: false } single)
+            selected = [single];
+
+        if (selected.Count > 0)
+        {
+            var totalBytes = selected
+                .Where(i => i.Type is not FileSystemItemType.Directory and not FileSystemItemType.Drive && i.Size > 0)
+                .Sum(i => i.Size ?? 0);
+
+            StatusText = totalBytes > 0
+                ? $"{selected.Count} selected · {FileSizeConverter.Format(totalBytes)}"
+                : $"{selected.Count} selected";
+        }
+        else
+        {
+            StatusText = ItemCount == 0 ? "This folder is empty" : $"{ItemCount} items";
+        }
     }
 
     [ObservableProperty]
@@ -494,6 +570,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     partial void OnContentModeChanged(ExplorerContentMode value)
     {
+        OnPropertyChanged(nameof(IsProjectToggleVisible));
+
         // Persist on the active tab like the other per-tab view state.
         if (_tabService?.ActiveTab is { } tab)
             tab.ContentMode = value;

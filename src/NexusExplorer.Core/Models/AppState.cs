@@ -72,6 +72,9 @@ public sealed class UserPreferences
 
     /// <summary>Whether Nexus Explorer launches automatically when the user signs in to Windows.</summary>
     public bool StartWithWindows { get; set; }
+
+    /// <summary>Whether the Color column is shown in Details view (hidden by default).</summary>
+    public bool ShowColorColumn { get; set; }
 }
 
 /// <summary>
