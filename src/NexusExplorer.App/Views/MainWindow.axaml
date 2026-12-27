@@ -652,16 +652,16 @@
                                                     <Setter Property="Background" Value="{DynamicResource NexusHover}" />
                                                 </Style>
                                             </StackPanel.Styles>
-                                            <Button Classes="viewOpt" Tag="Icons" Click="ViewOption_Click" ToolTip.Tip="Icons" AutomationProperties.Name="Icons">
+                                            <Button Classes="viewOpt" Tag="Icons" Click="ViewOption_Click" ToolTip.Tip="{x:Static res:Strings.Icons}" AutomationProperties.Name="{x:Static res:Strings.Icons}">
                                                 <fluent:SymbolIcon Symbol="Grid" />
                                             </Button>
-                                            <Button Classes="viewOpt" Tag="Details" Click="ViewOption_Click" ToolTip.Tip="Details" AutomationProperties.Name="Details">
+                                            <Button Classes="viewOpt" Tag="Details" Click="ViewOption_Click" ToolTip.Tip="{x:Static res:Strings.Details}" AutomationProperties.Name="{x:Static res:Strings.Details}">
                                                 <fluent:SymbolIcon Symbol="AppsList" />
                                             </Button>
-                                            <Button Classes="viewOpt" Tag="Split" Click="ViewOption_Click" ToolTip.Tip="Split terminal" AutomationProperties.Name="Split terminal">
+                                            <Button Classes="viewOpt" Tag="Split" Click="ViewOption_Click" ToolTip.Tip="{x:Static res:Strings.SplitTerminal}" AutomationProperties.Name="{x:Static res:Strings.SplitTerminal}">
                                                 <fluent:SymbolIcon Symbol="PanelRight" />
                                             </Button>
-                                            <Button Classes="viewOpt" Tag="Terminal" Click="ViewOption_Click" ToolTip.Tip="Terminal" AutomationProperties.Name="Terminal">
+                                            <Button Classes="viewOpt" Tag="Terminal" Click="ViewOption_Click" ToolTip.Tip="{x:Static res:Strings.Terminal}" AutomationProperties.Name="{x:Static res:Strings.Terminal}">
                                                 <fluent:SymbolIcon Symbol="WindowConsole" />
                                             </Button>
                                         </StackPanel>
@@ -859,24 +859,24 @@
                                                                     KeyDown="SidebarItem_KeyDown">
                                                                 <Border.ContextMenu>
                                                                     <ContextMenu x:CompileBindings="False">
-                                                                        <MenuItem Header="Empty Recycle Bin"
+                                                                        <MenuItem Header="{x:Static res:Strings.ActionEmptyRecycleBin}"
                                                                                   Command="{Binding $parent[Window].DataContext.EmptyRecycleBinCommand}"
                                                                                   IsVisible="{Binding Path, Converter={x:Static vm:IsRecycleBinPathConverter.Instance}}">
                                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Delete" /></MenuItem.Icon>
                                                                         </MenuItem>
-                                                                        <MenuItem Header="Unpin from Quick Access"
+                                                                        <MenuItem Header="{x:Static res:Strings.UnpinFromQuickAccess}"
                                                                                   Command="{Binding $parent[Window].DataContext.UnpinFromFavoritesCommand}"
                                                                                   CommandParameter="{Binding Path}"
                                                                                   IsVisible="{Binding Kind, Converter={x:Static vm:IsFavoriteKindConverter.Instance}}">
                                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="PinOff" /></MenuItem.Icon>
                                                                         </MenuItem>
-                                                                        <MenuItem Header="Remove from Group"
+                                                                        <MenuItem Header="{x:Static res:Strings.RemoveFromGroup}"
                                                                                   Command="{Binding $parent[Window].DataContext.RemoveFromGroupCommand}"
                                                                                   CommandParameter="{Binding}"
                                                                                   IsVisible="{Binding Kind, Converter={x:Static vm:IsCustomItemConverter.Instance}}">
                                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Dismiss" /></MenuItem.Icon>
                                                                         </MenuItem>
-                                                                        <MenuItem Header="Open in New Tab"
+                                                                        <MenuItem Header="{x:Static res:Strings.OpenInNewTab}"
                                                                                   Command="{Binding $parent[Window].DataContext.NewTabAtPathCommand}"
                                                                                   CommandParameter="{Binding Path}">
                                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="TabAdd" /></MenuItem.Icon>
@@ -971,59 +971,59 @@
                                     behaviors:DragDropBehavior.IsEnabled="True">
                                 <Border.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem Header="Empty Recycle Bin" Command="{Binding EmptyRecycleBinCommand}"
+                                        <MenuItem Header="{x:Static res:Strings.ActionEmptyRecycleBin}" Command="{Binding EmptyRecycleBinCommand}"
                                                   IsVisible="{Binding IsRecycleBinView}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Delete" /></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator IsVisible="{Binding IsRecycleBinView}" />
-                                        <MenuItem Header="View">
+                                        <MenuItem Header="{x:Static res:Strings.ActionView}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Grid" /></MenuItem.Icon>
-                                            <MenuItem Header="Extra Large Icons" Command="{Binding SetExtraLargeIconsViewCommand}" />
-                                            <MenuItem Header="Large Icons" Command="{Binding SetLargeIconsViewCommand}" />
-                                            <MenuItem Header="Medium Icons" Command="{Binding SetMediumIconsViewCommand}" />
-                                            <MenuItem Header="Small Icons" Command="{Binding SetSmallIconsViewCommand}" />
-                                            <MenuItem Header="Details" Command="{Binding SetDetailsViewCommand}" />
+                                            <MenuItem Header="{x:Static res:Strings.ExtraLargeIcons}" Command="{Binding SetExtraLargeIconsViewCommand}" />
+                                            <MenuItem Header="{x:Static res:Strings.LargeIcons}" Command="{Binding SetLargeIconsViewCommand}" />
+                                            <MenuItem Header="{x:Static res:Strings.MediumIcons}" Command="{Binding SetMediumIconsViewCommand}" />
+                                            <MenuItem Header="{x:Static res:Strings.SmallIcons}" Command="{Binding SetSmallIconsViewCommand}" />
+                                            <MenuItem Header="{x:Static res:Strings.Details}" Command="{Binding SetDetailsViewCommand}" />
                                         </MenuItem>
-                                        <MenuItem Header="Sort by">
+                                        <MenuItem Header="{x:Static res:Strings.SortBy}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="ArrowSort" /></MenuItem.Icon>
-                                            <MenuItem Header="Name" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Name}" />
-                                            <MenuItem Header="Date modified" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.DateModified}" />
-                                            <MenuItem Header="Type" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Type}" />
-                                            <MenuItem Header="Size" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Size}" />
-                                            <MenuItem Header="Color" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Color}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortName}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Name}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortDateModified}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.DateModified}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortType}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Type}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortSize}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Size}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortColor}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Color}" />
                                             <Separator />
-                                            <MenuItem Header="Ascending" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Ascending}" />
-                                            <MenuItem Header="Descending" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Descending}" />
+                                            <MenuItem Header="{x:Static res:Strings.Ascending}" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Ascending}" />
+                                            <MenuItem Header="{x:Static res:Strings.Descending}" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Descending}" />
                                         </MenuItem>
-                                        <MenuItem Header="Group by">
+                                        <MenuItem Header="{x:Static res:Strings.GroupBy}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="GroupList" /></MenuItem.Icon>
-                                            <MenuItem Header="None" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.None}" />
-                                            <MenuItem Header="Name" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Name}" />
-                                            <MenuItem Header="Date modified" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.DateModified}" />
-                                            <MenuItem Header="Type" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Type}" />
-                                            <MenuItem Header="Size" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Size}" />
-                                            <MenuItem Header="Color" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Color}" />
+                                            <MenuItem Header="{x:Static res:Strings.GroupNone}" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.None}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortName}" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Name}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortDateModified}" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.DateModified}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortType}" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Type}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortSize}" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Size}" />
+                                            <MenuItem Header="{x:Static res:Strings.SortColor}" Command="{Binding SetGroupModeCommand}" CommandParameter="{x:Static models:FileGroupMode.Color}" />
                                         </MenuItem>
                                         <Separator />
-                                        <MenuItem Header="Show hidden files" Command="{Binding ToggleShowHiddenFilesCommand}">
+                                        <MenuItem Header="{x:Static res:Strings.ShowHiddenFiles}" Command="{Binding ToggleShowHiddenFilesCommand}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Eye" /></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
-                                        <MenuItem Header="Refresh" Command="{Binding RefreshCommand}" InputGesture="F5">
+                                        <MenuItem Header="{x:Static res:Strings.Refresh}" Command="{Binding RefreshCommand}" InputGesture="F5">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="ArrowClockwise" /></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
-                                        <MenuItem Header="Paste" Command="{Binding PasteCommand}" IsEnabled="{Binding HasClipboardContent}" InputGesture="Ctrl+V">
+                                        <MenuItem Header="{x:Static res:Strings.Paste}" Command="{Binding PasteCommand}" IsEnabled="{Binding HasClipboardContent}" InputGesture="Ctrl+V">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="ClipboardPaste" /></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{Binding UndoDescription, TargetNullValue='Undo'}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" InputGesture="Ctrl+Z">
+                                        <MenuItem Header="{Binding UndoDescription, TargetNullValue={x:Static res:Strings.Undo}}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" InputGesture="Ctrl+Z">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="ArrowUndo" /></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
-                                        <MenuItem Header="Open in Terminal" Command="{Binding OpenCurrentInTerminalCommand}">
+                                        <MenuItem Header="{x:Static res:Strings.OpenInTerminal}" Command="{Binding OpenCurrentInTerminalCommand}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="WindowConsole" /></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="Open in Other Terminal" ItemsSource="{Binding AvailableTerminalProfiles}" Tag="{Binding}">
+                                        <MenuItem Header="{x:Static res:Strings.OpenInOtherTerminal}" ItemsSource="{Binding AvailableTerminalProfiles}" Tag="{Binding}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Code" /></MenuItem.Icon>
                                             <MenuItem.Styles>
                                                 <Style Selector="MenuItem > MenuItem">
@@ -1038,14 +1038,14 @@
                                                 </Style>
                                             </MenuItem.Styles>
                                         </MenuItem>
-                                        <MenuItem Header="Pin to Quick Access" Command="{Binding PinCurrentFolderCommand}">
+                                        <MenuItem Header="{x:Static res:Strings.PinToQuickAccess}" Command="{Binding PinCurrentFolderCommand}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Pin" /></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
                                         <!-- New: Folder + Text Document are always present (built-ins in
                                              NewMenuItems); shell-discovered types are appended dynamically.
                                              Falls back to the two static items if discovery is unavailable. -->
-                                        <MenuItem Header="New" ItemsSource="{Binding NewMenuItems}"
+                                        <MenuItem Header="{x:Static res:Strings.ActionNew}" ItemsSource="{Binding NewMenuItems}"
                                                   Tag="{Binding}"
                                                   IsVisible="{Binding HasNewMenuItems}">
                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Add" /></MenuItem.Icon>

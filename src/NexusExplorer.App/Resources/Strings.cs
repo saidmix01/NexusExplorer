@@ -213,4 +213,6 @@ public static class Strings
     public static string QuickLookNext => Get(nameof(QuickLookNext));
     public static string QuickLookNoPreview => Get(nameof(QuickLookNoPreview));
     public static string DriveSpaceAvailableFormat => Get(nameof(DriveSpaceAvailableFormat));
+    public static string UnpinFromQuickAccess => Get(nameof(UnpinFromQuickAccess));
+    public static string RemoveFromGroup => Get(nameof(RemoveFromGroup));
 }

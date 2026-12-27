@@ -211,4 +211,6 @@
   <data name="QuickLookNext"><value>Next</value></data>
   <data name="QuickLookNoPreview"><value>No quick preview available for this file type.</value></data>
   <data name="DriveSpaceAvailableFormat"><value>{0} free of {1}</value></data>
+  <data name="UnpinFromQuickAccess"><value>Unpin from Quick Access</value></data>
+  <data name="RemoveFromGroup"><value>Remove from Group</value></data>
 </root>
