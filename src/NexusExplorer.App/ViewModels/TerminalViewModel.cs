@@ -2,9 +2,11 @@ using System.Text;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using NexusExplorer.App.Terminal;
 using NexusExplorer.Core.Abstractions;
 using NexusExplorer.Core.Models;
+using NexusExplorer.Infrastructure.Logging;
 
 namespace NexusExplorer.App.ViewModels;
 
@@ -15,6 +17,7 @@ namespace NexusExplorer.App.ViewModels;
 public partial class TerminalViewModel : ObservableObject
 {
     private readonly ITerminalSessionService _terminalSessionService;
+    private readonly ILogger _logger;
     private readonly Dictionary<string, RichTerminalBuffer> _tabBuffers = new();
     private RichTerminalBuffer _buffer = new();
     private TerminalControl? _control;
@@ -65,14 +68,16 @@ public partial class TerminalViewModel : ObservableObject
     /// </summary>
     public bool IsShellBusy => IsSessionActive && (DateTime.UtcNow - _lastOutputTime).TotalMilliseconds < 800;
 
-    public TerminalViewModel(ITerminalSessionService terminalSessionService)
+    public TerminalViewModel(ITerminalSessionService terminalSessionService, ILogger? logger = null)
     {
         _terminalSessionService = terminalSessionService;
+        _logger = logger ?? NexusLog.Create(nameof(TerminalViewModel));
     }
 
     public TerminalViewModel()
     {
         _terminalSessionService = null!;
+        _logger = NexusLog.Create(nameof(TerminalViewModel));
     }
 
     /// <summary>
@@ -350,8 +355,14 @@ public partial class TerminalViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(workingDirectory) || !Directory.Exists(workingDirectory))
             workingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+        if (!Directory.Exists(workingDirectory))
+        {
+            _logger.LogWarning("Terminal requested in non-existent directory {WorkingDirectory}", workingDirectory);
+        }
+
         if (!_terminalSessionService.IsSupported)
         {
+            _logger.LogWarning("Terminal requested on unsupported platform.");
             HasError = true;
             ErrorMessage = "Terminal is not supported on this platform.";
             if (_currentTab is not null) _currentTab.TerminalError = ErrorMessage;
@@ -361,6 +372,7 @@ public partial class TerminalViewModel : ObservableObject
         var shellPath = _terminalSessionService.GetDefaultShellPath();
         if (shellPath is null)
         {
+            _logger.LogWarning("No supported shell found for terminal session.");
             HasError = true;
             ErrorMessage = "No supported shell found (PowerShell required).";
             if (_currentTab is not null) _currentTab.TerminalError = ErrorMessage;
@@ -391,7 +403,18 @@ public partial class TerminalViewModel : ObservableObject
                 Rows = buffer.Rows
             };
 
+            _logger.LogInformation(
+                "Starting terminal session: Shell={ShellPath}, Cwd={WorkingDirectory}, Size={Columns}x{Rows}",
+                options.ShellPath,
+                options.WorkingDirectory,
+                options.Columns,
+                options.Rows);
+
             var session = await _terminalSessionService.CreateSessionAsync(options);
+            _logger.LogInformation(
+                "Terminal session started: Id={SessionId}, Pid={ProcessId}",
+                session.Id,
+                session.ProcessId);
             if (tab is not null)
             {
                 tab.TerminalSession = session;
@@ -412,6 +435,7 @@ public partial class TerminalViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Failed to start terminal session in {WorkingDirectory}", workingDirectory);
             var message = $"Failed to start terminal: {ex.Message}";
             if (tab is not null) tab.TerminalError = message;
             if (!ReferenceEquals(tab, _currentTab)) return;
@@ -429,9 +453,19 @@ public partial class TerminalViewModel : ObservableObject
     {
         // One decoder per session: a multi-byte character can be split between two reads.
         var decoder = Encoding.UTF8.GetDecoder();
+        var firstOutputLogged = false;
 
         session.OutputReceived += (_, data) =>
         {
+            if (!firstOutputLogged)
+            {
+                firstOutputLogged = true;
+                _logger.LogInformation(
+                    "Terminal session received first output: Id={SessionId}, Bytes={ByteCount}",
+                    session.Id,
+                    data.Length);
+            }
+
             if (ReferenceEquals(session, _currentSession))
                 _lastOutputTime = DateTime.UtcNow;
 
@@ -458,6 +492,8 @@ public partial class TerminalViewModel : ObservableObject
 
     private void OnProcessExited(object? sender, int exitCode)
     {
+        var pid = (sender as ITerminalSession)?.ProcessId;
+        _logger.LogInformation("Terminal session exited: Pid={ProcessId}, ExitCode={ExitCode}", pid, exitCode);
         Dispatcher.UIThread.Post(() =>
         {
             IsSessionActive = false;
