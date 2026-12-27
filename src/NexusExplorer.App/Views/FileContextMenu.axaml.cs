@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 
 namespace NexusExplorer.App.Views;
@@ -7,6 +8,8 @@ namespace NexusExplorer.App.Views;
 /// </summary>
 public partial class FileContextMenu : ContextMenu
 {
+    protected override Type StyleKeyOverride => typeof(ContextMenu);
+
     public FileContextMenu()
     {
         InitializeComponent();
