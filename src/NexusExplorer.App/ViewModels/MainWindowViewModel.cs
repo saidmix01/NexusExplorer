@@ -363,6 +363,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     partial void OnCurrentPathChanged(string value)
     {
+        PrimaryPane.CurrentPath = value;
         OnPropertyChanged(nameof(IsRecycleBinView));
         OnPropertyChanged(nameof(CanModifyCurrentDirectory));
         UpdateActiveSidebarItem(value);
@@ -669,14 +670,17 @@ public partial class MainWindowViewModel : ObservableObject
         return Math.Clamp(baseFontSize * factor, 9.0, 18.0);
     }
 
-    public ObservableCollection<FileSystemItem> SelectedItems { get; } = [];
+    public FilePaneViewModel PrimaryPane { get; }
+    public FilePaneViewModel ActivePane { get; private set; }
+
+    public ObservableCollection<FileSystemItem> SelectedItems => ActivePane.SelectedItems;
 
     public TerminalViewModel Terminal { get; }
 
     /// <summary>Project Explorer child view model (logical project view for the active folder).</summary>
     public ProjectExplorerViewModel ProjectExplorer { get; }
 
-    public BulkObservableCollection<FileSystemItem> Items { get; } = [];
+    public BulkObservableCollection<FileSystemItem> Items => ActivePane.Items;
     public ObservableCollection<SidebarGroup> SidebarGroups { get; } = [];
 
     /// <summary>User-created (non-system) sidebar groups, used by the "Add to Sidebar Group" submenu.</summary>
@@ -738,6 +742,15 @@ public partial class MainWindowViewModel : ObservableObject
         _shellNewTemplateService = shellNewTemplateService;
         _recycleBinQuery = recycleBinQuery;
         _logger = logger ?? NullLogger<MainWindowViewModel>.Instance;
+
+        PrimaryPane = new FilePaneViewModel(
+            "Primary",
+            _fileSystemService,
+            _searchService,
+            _folderColorService,
+            _fileWatcherService,
+            _logger);
+        ActivePane = PrimaryPane;
 
         // Project Explorer: a logical view over the active folder. It reuses this view model's
         // existing navigation/open pipeline for file mapping instead of duplicating it.
@@ -856,6 +869,8 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public MainWindowViewModel()
     {
+        PrimaryPane = new FilePaneViewModel("Primary", null!, null!);
+        ActivePane = PrimaryPane;
         _fileSystemService = null!;
         _tabService = null!;
         _platformService = null!;
@@ -930,6 +945,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     partial void OnSelectedItemChanged(FileSystemItem? value)
     {
+        PrimaryPane.SelectedItem = value;
         if (_tabService?.ActiveTab is not null)
         {
             _tabService.ActiveTab.SelectedItem = value;
@@ -2371,8 +2387,10 @@ public partial class MainWindowViewModel : ObservableObject
             }
 
             ItemCount = Items.Count;
+            PrimaryPane.ItemCount = ItemCount;
             IsEmpty = ItemCount == 0;
-            StatusText = ItemCount == 0 ? "This folder is empty" : $"{ItemCount} items";
+            PrimaryPane.IsEmpty = IsEmpty;
+            StatusText = FormatItemCountStatus(ItemCount);
 
             // Start watching this directory for external changes
             if (!VirtualPaths.IsVirtual(path))
