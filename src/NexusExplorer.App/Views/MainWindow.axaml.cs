@@ -759,6 +759,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SidebarItem_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Space
+            && sender is Border { DataContext: NavigationItem item }
+            && DataContext is MainWindowViewModel vm)
+        {
+            vm.SidebarNavigateCommand.Execute(item);
+            e.Handled = true;
+        }
+    }
+
     private void SidebarGroupHeader_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: SidebarGroup group }

@@ -912,11 +912,14 @@
                                                 <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="models:NavigationItem">
-                                                            <Border Classes="sidebarItem" Padding="12,8" Margin="8,2" CornerRadius="8"
+                                                            <Border Classes="sidebarItem" Padding="8,5" Margin="8,1"
+                                                                    CornerRadius="{StaticResource NexusRadiusSmall}"
                                                                     Cursor="Hand"
+                                                                    Focusable="True"
                                                                     Opacity="{Binding IsAvailable, Converter={x:Static vm:IsAvailableToOpacityConverter.Instance}}"
                                                                     behaviors:DragDropBehavior.IsEnabled="True"
-                                                                    PointerPressed="SidebarItem_PointerPressed">
+                                                                    PointerPressed="SidebarItem_PointerPressed"
+                                                                    KeyDown="SidebarItem_KeyDown">
                                                                 <Border.ContextMenu>
                                                                     <ContextMenu x:CompileBindings="False">
                                                                         <MenuItem Header="Empty Recycle Bin"
@@ -943,19 +946,34 @@
                                                                         </MenuItem>
                                                                     </ContextMenu>
                                                                 </Border.ContextMenu>
-                                                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                                                    <!-- Color swatch for color-group entries -->
-                                                                    <Ellipse Width="14" Height="14" VerticalAlignment="Center"
-                                                                             IsVisible="{Binding ColorHex, Converter={x:Static vm:HasFolderColorConverter.Instance}}"
-                                                                             Fill="{Binding ColorHex, Converter={x:Static vm:FolderColorBrushConverter.Instance}}" />
-                                                                    <fluent:SymbolIcon Symbol="{Binding Name, Converter={x:Static vm:NavigationNameToIconConverter.Instance}}"
-                                                                                       Foreground="{DynamicResource NexusSidebarItemForeground}"
-                                                                                       FontSize="16" VerticalAlignment="Center" IconVariant="Regular"
-                                                                                       IsVisible="{Binding ColorHex, Converter={x:Static vm:IsNullConverter.Instance}}" />
-                                                                    <TextBlock Text="{Binding Name}" FontSize="13"
-                                                                               VerticalAlignment="Center"
-                                                                               Foreground="{DynamicResource NexusSidebarItemForeground}" />
-                                                                </StackPanel>
+                                                                <Grid>
+                                                                    <Border Background="{DynamicResource NexusSelection}"
+                                                                            CornerRadius="{StaticResource NexusRadiusSmall}"
+                                                                            Margin="-8,-5">
+                                                                        <Border.IsVisible>
+                                                                            <MultiBinding Converter="{x:Static vm:ReferenceEqualsMultiConverter.Instance}">
+                                                                                <Binding />
+                                                                                <Binding Path="$parent[Window].DataContext.ActiveSidebarItem" />
+                                                                            </MultiBinding>
+                                                                        </Border.IsVisible>
+                                                                        <Border Width="3" HorizontalAlignment="Left" Margin="0,4"
+                                                                                CornerRadius="2"
+                                                                                Background="{DynamicResource NexusAccent}" />
+                                                                    </Border>
+                                                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,0,0">
+                                                                        <!-- Color swatch for color-group entries -->
+                                                                        <Ellipse Width="14" Height="14" VerticalAlignment="Center"
+                                                                                 IsVisible="{Binding ColorHex, Converter={x:Static vm:HasFolderColorConverter.Instance}}"
+                                                                                 Fill="{Binding ColorHex, Converter={x:Static vm:FolderColorBrushConverter.Instance}}" />
+                                                                        <fluent:SymbolIcon Symbol="{Binding Name, Converter={x:Static vm:NavigationNameToIconConverter.Instance}}"
+                                                                                           Foreground="{DynamicResource NexusSidebarItemForeground}"
+                                                                                           FontSize="16" VerticalAlignment="Center" IconVariant="Regular"
+                                                                                           IsVisible="{Binding ColorHex, Converter={x:Static vm:IsNullConverter.Instance}}" />
+                                                                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource NexusFontBody}"
+                                                                                   VerticalAlignment="Center"
+                                                                                   Foreground="{DynamicResource NexusSidebarItemForeground}" />
+                                                                    </StackPanel>
+                                                                </Grid>
                                                             </Border>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>

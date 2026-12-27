@@ -115,6 +115,7 @@ public partial class MainWindowViewModel
 
             SidebarGroups.Add(group);
         }
+            UpdateActiveSidebarItem(CurrentPath);
         }
         catch (Exception ex)
         {

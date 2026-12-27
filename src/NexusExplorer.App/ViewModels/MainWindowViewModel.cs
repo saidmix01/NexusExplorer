@@ -320,6 +320,9 @@ public partial class MainWindowViewModel : ObservableObject
     private bool _suppressSearchClearReload;
 
     [ObservableProperty]
+    private NavigationItem? _activeSidebarItem;
+
+    [ObservableProperty]
     private ExplorerViewMode _viewMode = ExplorerViewMode.Details;
 
     /// <summary>
@@ -353,6 +356,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsRecycleBinView));
         OnPropertyChanged(nameof(CanModifyCurrentDirectory));
+        UpdateActiveSidebarItem(value);
         CutSelectedCommand.NotifyCanExecuteChanged();
         CopySelectedCommand.NotifyCanExecuteChanged();
         PasteCommand.NotifyCanExecuteChanged();
@@ -725,6 +729,48 @@ public partial class MainWindowViewModel : ObservableObject
     public bool CanGoUp => _tabService?.ActiveTab?.CanGoUp ?? false;
 
     // --- Selection changed handler ---
+
+    private void UpdateActiveSidebarItem(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            ActiveSidebarItem = null;
+            return;
+        }
+
+        var normalizedTarget = NormalizeSidebarPath(path);
+        foreach (var group in SidebarGroups)
+        {
+            foreach (var item in group.Items)
+            {
+                if (!string.IsNullOrWhiteSpace(item.Path)
+                    && string.Equals(NormalizeSidebarPath(item.Path), normalizedTarget, StringComparison.OrdinalIgnoreCase))
+                {
+                    ActiveSidebarItem = item;
+                    return;
+                }
+            }
+        }
+        ActiveSidebarItem = null;
+    }
+
+    private static string NormalizeSidebarPath(string path)
+    {
+        if (VirtualPaths.IsVirtual(path))
+            return path;
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var root = Path.GetPathRoot(full);
+            if (string.Equals(full, root, StringComparison.OrdinalIgnoreCase))
+                return full;
+            return Path.TrimEndingDirectorySeparator(full);
+        }
+        catch
+        {
+            return path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+    }
 
     partial void OnSelectedItemChanged(FileSystemItem? value)
     {

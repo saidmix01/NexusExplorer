@@ -5,6 +5,16 @@ using Avalonia.Media;
 
 namespace NexusExplorer.App.ViewModels;
 
+public sealed class ReferenceEqualsMultiConverter : IMultiValueConverter
+{
+    public static readonly ReferenceEqualsMultiConverter Instance = new();
+
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        return values.Count >= 2 && values[0] is not null && ReferenceEquals(values[0], values[1]);
+    }
+}
+
 /// <summary>
 /// Returns a background brush for the active/inactive tab pill.
 /// Active: glassmorphism-tinted dark surface (NexusTabActiveBackground).

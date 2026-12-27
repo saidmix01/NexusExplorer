@@ -60,7 +60,7 @@ Remove-Item ventana.patch
 ## Fase 1. Lo que más se nota
 
 ### 1.1 Carpetas con color
-- [ ] Hecho
+- [ ] Hecho (código listo, sin verificar en pantalla)
 
 `Controls/FileIconControl.cs` ya sabe dibujar carpetas azules, pero todas las vistas usan `FlatStyle="True"`, que las pinta de gris `#475569`.
 
@@ -71,7 +71,7 @@ Remove-Item ventana.patch
 **Aceptación:** las carpetas se distinguen de los archivos de un vistazo en los dos temas.
 
 ### 1.2 Iconos legibles en claro y oscuro
-- [ ] Hecho
+- [ ] Hecho (código listo, sin verificar en pantalla)
 
 `GetIconForeground` usa colores fijos pensados para fondo claro, y crea un pincel por cada icono. Por eso `README.md` casi desaparece en oscuro.
 
@@ -101,7 +101,7 @@ Crea estos recursos en todos los temas. Los colores están calculados sobre la t
 **Aceptación:** `README.md` se ve bien en oscuro, también seleccionado. Cambiar de tema actualiza los iconos sin recargar la carpeta.
 
 ### 1.3 Iconos reales de los programas
-- [ ] Hecho
+- [ ] Hecho (código listo, sin verificar en pantalla)
 
 `Services/Thumbnails/WindowsShellIconExtractor.cs` ya tiene `ExtractIconForExtensionAsync(extensión, tamaño)`.
 
@@ -115,7 +115,7 @@ Crea estos recursos en todos los temas. Los colores están calculados sobre la t
 **Aceptación:** los `.docx` muestran el icono de Word si está instalado. Una carpeta con 5.000 archivos `.txt` hace **una** consulta a Windows.
 
 ### 1.4 Texto legible
-- [ ] Hecho
+- [x] Hecho (verificado con `ThemeContrastTests` >= 4,5 / 3,0)
 
 | Recurso | Claro | Oscuro |
 |---|---|---|
@@ -129,7 +129,7 @@ Crea estos recursos en todos los temas. Los colores están calculados sobre la t
 **Aceptación:** fecha, tamaño y barra de estado se leen sin esfuerzo.
 
 ### 1.5 Medidas comunes
-- [ ] Hecho
+- [ ] Hecho (código listo en `Metrics.axaml` + `FileDetailsView`, sin verificar en pantalla)
 
 Hay 18 tamaños de letra y 15 formas de redondear esquinas. Crea `Themes/Metrics.axaml`, cárgalo en `App.axaml` y usa solo esto:
 
@@ -152,7 +152,7 @@ Hay 18 tamaños de letra y 15 formas de redondear esquinas. Crea `Themes/Metrics
 - Haz primero una vista y comprueba el resultado antes de cambiar el resto.
 
 ### 1.6 Barra lateral
-- [ ] Hecho
+- [ ] Hecho (código listo, sin verificar en pantalla)
 
 - **Marca la carpeta actual:** fondo `NexusSelection` y una barra de 3 px con `NexusAccent` a la izquierda. Compara la ruta normalizada y sin distinguir mayúsculas. Incluye This PC, papelera, red y colores.
 - Si la misma ruta aparece en dos grupos, marca solo la primera.
