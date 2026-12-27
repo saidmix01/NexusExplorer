@@ -1860,23 +1860,25 @@ public partial class MainWindowViewModel : ObservableObject
         return [];
     }
 
-    private IReadOnlyList<string> GetSelectedPaths()
+    private IReadOnlyList<string> GetSelectedPaths(FilePaneViewModel? pane = null)
     {
-        if (SelectedItems.Count > 0)
-            return SelectedItems.Select(i => i.Path).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-        if (SelectedItem is not null && !string.IsNullOrWhiteSpace(SelectedItem.Path))
-            return [SelectedItem.Path];
+        var target = pane ?? ActivePane;
+        if (target.SelectedItems.Count > 0)
+            return target.SelectedItems.Select(i => i.Path).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        if (target.SelectedItem is not null && !string.IsNullOrWhiteSpace(target.SelectedItem.Path))
+            return [target.SelectedItem.Path];
         return [];
     }
 
-    private IReadOnlyList<string> GetDeletableSelectedPaths()
+    private IReadOnlyList<string> GetDeletableSelectedPaths(FilePaneViewModel? pane = null)
     {
-        if (VirtualPaths.IsVirtual(CurrentPath))
+        var target = pane ?? ActivePane;
+        if (VirtualPaths.IsVirtual(target.CurrentPath))
             return [];
 
-        IEnumerable<FileSystemItem> items = SelectedItems.Count > 0
-            ? SelectedItems
-            : (SelectedItem is not null ? [SelectedItem] : []);
+        IEnumerable<FileSystemItem> items = target.SelectedItems.Count > 0
+            ? target.SelectedItems
+            : (target.SelectedItem is not null ? [target.SelectedItem] : []);
 
         return items
             .Where(i => i.Type != FileSystemItemType.Drive
@@ -2414,17 +2416,21 @@ public partial class MainWindowViewModel : ObservableObject
 
             if (!silent && !string.IsNullOrEmpty(savedSelectionPath))
             {
-                var match = Items.FirstOrDefault(i =>
+                var match = PrimaryPane.Items.FirstOrDefault(i =>
                     string.Equals(i.Path, savedSelectionPath, StringComparison.OrdinalIgnoreCase));
                 if (match is not null)
-                    SelectedItem = match;
+                    PrimaryPane.SelectedItem = match;
             }
 
-            ItemCount = Items.Count;
-            PrimaryPane.ItemCount = ItemCount;
-            IsEmpty = ItemCount == 0;
-            PrimaryPane.IsEmpty = IsEmpty;
-            StatusText = FormatItemCountStatus(ItemCount);
+            PrimaryPane.ItemCount = PrimaryPane.Items.Count;
+            PrimaryPane.IsEmpty = PrimaryPane.ItemCount == 0;
+            if (ReferenceEquals(ActivePane, PrimaryPane))
+            {
+                ItemCount = PrimaryPane.ItemCount;
+                IsEmpty = PrimaryPane.IsEmpty;
+                SelectedItem = PrimaryPane.SelectedItem;
+                StatusText = FormatItemCountStatus(ItemCount);
+            }
 
             // Start watching this directory for external changes
             if (!VirtualPaths.IsVirtual(path))
@@ -3080,6 +3086,13 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         var ct = pane.BeginLoad();
+        var prevSelected = silent
+            ? pane.SelectedItems.Select(i => i.Path).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        pane.SelectedItems.Clear();
+        pane.SelectedItem = null;
+
         if (!silent)
         {
             pane.CurrentPath = path;
@@ -3088,19 +3101,28 @@ public partial class MainWindowViewModel : ObservableObject
             pane.ErrorMessage = string.Empty;
             pane.IsLoading = true;
             pane.IsEmpty = false;
-            pane.SelectedItem = null;
-            pane.Items.Clear();
         }
+
+        pane.Items.Clear();
 
         try
         {
             var items = await pane.LoadRealDirectoryAsync(path, ct, raw => SortItems(raw));
             ct.ThrowIfCancellationRequested();
 
-            pane.Items.Clear();
             pane.Items.AddRange(items);
             pane.ItemCount = pane.Items.Count;
             pane.IsEmpty = pane.ItemCount == 0;
+
+            if (prevSelected is { Count: > 0 })
+            {
+                foreach (var item in pane.Items)
+                {
+                    if (prevSelected.Contains(item.Path))
+                        pane.SelectedItems.Add(item);
+                }
+                pane.SelectedItem = pane.SelectedItems.FirstOrDefault();
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -3126,7 +3148,11 @@ public partial class MainWindowViewModel : ObservableObject
         if (sourcePaths.Count == 0 || string.IsNullOrWhiteSpace(destinationDir) || VirtualPaths.IsVirtual(destinationDir))
             return new FileOperationResult { Success = false, Error = "Invalid source or destination." };
 
-        var result = await _fileOpService.CopyAsync(sourcePaths, destinationDir, null, _ => Task.FromResult(ConflictAction.Skip), CancellationToken.None);
+        var result = await _fileOperationManager.CopyAsync(
+            sourcePaths,
+            destinationDir,
+            sourcePaths.Count == 1 ? $"Copying '{Path.GetFileName(sourcePaths[0])}'" : $"Copying {sourcePaths.Count} items",
+            conflictResolver: CreateConflictResolver());
         if (result.Success)
         {
             RecordPaneUndoOperation(UndoOperationType.Copy, result, $"Copy {sourcePaths.Count} item(s)");
@@ -3152,7 +3178,11 @@ public partial class MainWindowViewModel : ObservableObject
         if (string.Equals(Path.TrimEndingDirectorySeparator(sourceDir), Path.TrimEndingDirectorySeparator(destinationDir), StringComparison.OrdinalIgnoreCase))
             return new FileOperationResult { Success = false, Error = "Source and destination are the same folder." };
 
-        var result = await _fileOpService.MoveAsync(sourcePaths, destinationDir, null, _ => Task.FromResult(ConflictAction.Skip), CancellationToken.None);
+        var result = await _fileOperationManager.MoveAsync(
+            sourcePaths,
+            destinationDir,
+            sourcePaths.Count == 1 ? $"Moving '{Path.GetFileName(sourcePaths[0])}'" : $"Moving {sourcePaths.Count} items",
+            conflictResolver: CreateConflictResolver());
         if (result.Success)
         {
             RecordPaneUndoOperation(UndoOperationType.Move, result, $"Move {sourcePaths.Count} item(s)");

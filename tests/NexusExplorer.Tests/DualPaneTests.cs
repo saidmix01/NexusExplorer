@@ -55,6 +55,7 @@ public sealed class DualPaneTests : IDisposable
         sendToService.Setup(s => s.GetTargets()).Returns(new List<SendToTarget>());
 
         var fileOp = customFileOp ?? CreateRealFileOpService();
+        var fileOpManager = new FileOperationManager(fileOp, Mock.Of<ICompressionService>(), sendToService.Object);
         var history = new OperationHistoryService(NullLogger<OperationHistoryService>.Instance, Mock.Of<IRecycleBinService>());
 
         return new MainWindowViewModel(
@@ -73,7 +74,7 @@ public sealed class DualPaneTests : IDisposable
             Mock.Of<IStatePersistenceService>(),
             Mock.Of<IFolderColorService>(),
             Mock.Of<IFilePropertiesService>(),
-            Mock.Of<IFileOperationManager>(),
+            fileOpManager,
             Mock.Of<IEditorService>(),
             Mock.Of<ITerminalDiscoveryService>(),
             Mock.Of<ITerminalLauncher>(),
@@ -188,6 +189,89 @@ public sealed class DualPaneTests : IDisposable
         Assert.True(result.Success);
         Assert.Equal(_dirB, delayedOp.CapturedDestination);
         Assert.True(File.Exists(Path.Combine(_dirB, "doc.txt")));
+    }
+
+    [Fact]
+    public async Task DeleteSelectedCommand_WithRightPaneActive_TargetsOnlyRightPaneSelection()
+    {
+        var vm = CreateViewModel();
+        vm.ToggleDualPaneCommand.Execute(null);
+
+        var fileA = Path.Combine(_dirA, "leftA.txt");
+        var fileB = Path.Combine(_dirB, "rightB.txt");
+        await File.WriteAllTextAsync(fileA, "A");
+        await File.WriteAllTextAsync(fileB, "B");
+
+        vm.PrimaryPane.CurrentPath = _dirA;
+        vm.SecondaryPane.CurrentPath = _dirB;
+        vm.PrimaryPane.SelectedItem = new FileSystemItem { Name = "leftA.txt", Path = fileA, Type = FileSystemItemType.File };
+        vm.SecondaryPane.SelectedItem = new FileSystemItem { Name = "rightB.txt", Path = fileB, Type = FileSystemItemType.File };
+
+        vm.SetActivePane(vm.SecondaryPane);
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsDeleteConfirmationVisible);
+        Assert.Contains("rightB.txt", vm.DeleteConfirmationMessage);
+        Assert.DoesNotContain("leftA.txt", vm.DeleteConfirmationMessage);
+    }
+
+    [Fact]
+    public async Task DeleteSelectedCommand_RightPaneActiveWithNoSelection_DoesNothing()
+    {
+        var vm = CreateViewModel();
+        vm.ToggleDualPaneCommand.Execute(null);
+
+        var fileA = Path.Combine(_dirA, "leftA.txt");
+        await File.WriteAllTextAsync(fileA, "A");
+
+        vm.PrimaryPane.CurrentPath = _dirA;
+        vm.SecondaryPane.CurrentPath = _dirB;
+        vm.PrimaryPane.SelectedItem = new FileSystemItem { Name = "leftA.txt", Path = fileA, Type = FileSystemItemType.File };
+        vm.SecondaryPane.SelectedItem = null;
+        vm.SecondaryPane.SelectedItems.Clear();
+
+        vm.SetActivePane(vm.SecondaryPane);
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsDeleteConfirmationVisible);
+    }
+
+    [Fact]
+    public async Task CreateFolderCommand_ActsInActivePane()
+    {
+        var vm = CreateViewModel();
+        vm.ToggleDualPaneCommand.Execute(null);
+
+        vm.PrimaryPane.CurrentPath = _dirA;
+        vm.SecondaryPane.CurrentPath = _dirB;
+        vm.SetActivePane(vm.SecondaryPane);
+
+        vm.CreateFolderCommand.Execute(null);
+        vm.CreateDialogName = "CreatedInRight";
+        await vm.ConfirmCreateCommand.ExecuteAsync(null);
+
+        Assert.True(Directory.Exists(Path.Combine(_dirB, "CreatedInRight")));
+        Assert.False(Directory.Exists(Path.Combine(_dirA, "CreatedInRight")));
+    }
+
+    [Fact]
+    public async Task LoadPaneDirectoryAsync_SilentRefreshWithMultiSelection_DoesNotThrowAndPreservesOtherPane()
+    {
+        var vm = CreateViewModel();
+        vm.ToggleDualPaneCommand.Execute(null);
+
+        var item1 = new FileSystemItem { Name = "one.txt", Path = Path.Combine(_dirB, "one.txt"), Type = FileSystemItemType.File };
+        var item2 = new FileSystemItem { Name = "two.txt", Path = Path.Combine(_dirB, "two.txt"), Type = FileSystemItemType.File };
+        vm.SecondaryPane.CurrentPath = _dirB;
+        vm.SecondaryPane.Items.AddRange([item1, item2]);
+        vm.SecondaryPane.SelectedItems.Add(item1);
+        vm.SecondaryPane.SelectedItems.Add(item2);
+
+        // Silent refresh on SecondaryPane with multi-selection must not throw
+        await vm.LoadPaneDirectoryAsync(vm.SecondaryPane, _dirB, silent: true);
+
+        // PrimaryPane items stay untouched
+        Assert.Empty(vm.PrimaryPane.Items);
     }
 
     private sealed class DelayedCopyFileOpService : IFileOperationService

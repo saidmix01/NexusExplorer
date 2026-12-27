@@ -1309,8 +1309,7 @@
                                         </Grid.Styles>
 
                                         <!-- Primary Pane -->
-                                        <Border Grid.Column="0" Classes="paneFrame"
-                                                PointerPressed="PrimaryPane_PointerPressed">
+                                        <Border Grid.Column="0" Name="PrimaryPaneBorder" Classes="paneFrame">
                                             <Classes.dualActive>
                                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                                     <Binding Path="IsDualPane" />
@@ -1358,9 +1357,8 @@
                                                       IsVisible="{Binding IsDualPane}" />
 
                                         <!-- Secondary Pane -->
-                                        <Border Grid.Column="2" Classes="paneFrame"
-                                                IsVisible="{Binding IsDualPane}"
-                                                PointerPressed="SecondaryPane_PointerPressed">
+                                        <Border Grid.Column="2" Name="SecondaryPaneBorder" Classes="paneFrame"
+                                                IsVisible="{Binding IsDualPane}">
                                             <Classes.dualActive>
                                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                                     <Binding Path="IsDualPane" />

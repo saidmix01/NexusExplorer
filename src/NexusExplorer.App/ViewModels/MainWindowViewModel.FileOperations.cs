@@ -301,11 +301,12 @@ public partial class MainWindowViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
-    private async Task PasteAsync()
+    private async Task PasteAsync(FilePaneViewModel? targetPane = null)
     {
         if (!_clipboardService.HasContent || _clipboardService.Current is null) return;
 
-        var destination = CurrentPath;
+        var destination = ActivePane.CurrentPath;
+        if (string.IsNullOrWhiteSpace(destination) || VirtualPaths.IsVirtual(destination)) return;
         using var _suppress = _fileWatcherService.Suppress();
         var op = _clipboardService.Current;
         ApplyConflictToAll = false;
@@ -463,11 +464,12 @@ public partial class MainWindowViewModel
     }
 
     [RelayCommand]
-    private Task DeleteSelectedAsync()
+    private Task DeleteSelectedAsync(FilePaneViewModel? targetPane = null)
     {
         if (IsDeleteConfirmationVisible) return Task.CompletedTask;
 
-        if (CurrentPath == VirtualPaths.RecycleBin)
+        var pane = targetPane ?? ActivePane;
+        if (pane.CurrentPath == VirtualPaths.RecycleBin)
         {
             var binIds = GetSelectedRecycleBinIds();
             if (binIds.Count == 0) return Task.CompletedTask;
@@ -480,7 +482,7 @@ public partial class MainWindowViewModel
             return Task.CompletedTask;
         }
 
-        var paths = GetDeletableSelectedPaths();
+        var paths = GetDeletableSelectedPaths(ActivePane);
         if (paths.Count == 0) return Task.CompletedTask;
 
         _pendingDelete = new PendingDelete(PendingDeleteMode.Recycle, paths);
@@ -506,7 +508,7 @@ public partial class MainWindowViewModel
             {
                 var ok = await _recycleBinQuery.EmptyAsync();
                 StatusText = ok ? "Recycle Bin emptied." : "Couldn't empty the Recycle Bin.";
-                if (CurrentPath == VirtualPaths.RecycleBin)
+                if (ActivePane.CurrentPath == VirtualPaths.RecycleBin)
                     LoadDirectory(VirtualPaths.RecycleBin);
             }
             return;
@@ -526,7 +528,7 @@ public partial class MainWindowViewModel
                 ? "Nothing was deleted."
                 : removed == 1 ? "Permanently deleted 1 item." : $"Permanently deleted {removed} items.";
 
-            if (CurrentPath == VirtualPaths.RecycleBin)
+            if (ActivePane.CurrentPath == VirtualPaths.RecycleBin)
                 LoadDirectory(VirtualPaths.RecycleBin);
             return;
         }
@@ -572,10 +574,10 @@ public partial class MainWindowViewModel
     {
         if (IsDeleteConfirmationVisible) return Task.CompletedTask;
 
-        if (CurrentPath == VirtualPaths.RecycleBin)
+        if (ActivePane.CurrentPath == VirtualPaths.RecycleBin)
             return DeleteSelectedAsync();
 
-        var paths = GetDeletableSelectedPaths();
+        var paths = GetDeletableSelectedPaths(ActivePane);
         if (paths.Count == 0) return Task.CompletedTask;
 
         _pendingDelete = new PendingDelete(PendingDeleteMode.Permanent, paths);
@@ -785,9 +787,12 @@ public partial class MainWindowViewModel
         return $"{num} {suf[place]}";
     }
 
+    private FilePaneViewModel? _createTargetPane;
+
     [RelayCommand]
-    private void CreateFolder()
+    private void CreateFolder(FilePaneViewModel? targetPane = null)
     {
+        _createTargetPane = targetPane ?? ActivePane;
         _isCreateDialogForFolder = true;
         CreateDialogTitle = "New Folder";
         CreateDialogName = "New Folder";
@@ -796,8 +801,9 @@ public partial class MainWindowViewModel
     }
 
     [RelayCommand]
-    private void CreateFile()
+    private void CreateFile(FilePaneViewModel? targetPane = null)
     {
+        _createTargetPane = targetPane ?? ActivePane;
         _isCreateDialogForFolder = false;
         CreateDialogTitle = "New File";
         CreateDialogName = "New Text Document.txt";
@@ -809,6 +815,8 @@ public partial class MainWindowViewModel
     private async Task ConfirmCreateAsync()
     {
         var name = CreateDialogName?.Trim();
+        var pane = _createTargetPane ?? ActivePane;
+        var targetDir = pane.CurrentPath;
 
         // Validation
         if (string.IsNullOrWhiteSpace(name))
@@ -824,7 +832,7 @@ public partial class MainWindowViewModel
             return;
         }
 
-        var targetPath = Path.Combine(CurrentPath, name);
+        var targetPath = Path.Combine(targetDir, name);
         if (Directory.Exists(targetPath) || File.Exists(targetPath))
         {
             CreateDialogError = _isCreateDialogForFolder
@@ -837,7 +845,7 @@ public partial class MainWindowViewModel
 
         if (_isCreateDialogForFolder)
         {
-            var (result, createdPath) = await _fileOpService.CreateDirectoryAsync(CurrentPath, name);
+            var (result, createdPath) = await _fileOpService.CreateDirectoryAsync(targetDir, name);
             if (result.Success && createdPath is not null)
             {
                 _historyService.AddOperation(new UndoableOperation
@@ -857,7 +865,7 @@ public partial class MainWindowViewModel
         }
         else
         {
-            var (result, createdPath) = await _fileOpService.CreateFileAsync(CurrentPath, name);
+            var (result, createdPath) = await _fileOpService.CreateFileAsync(targetDir, name);
             if (result.Success && createdPath is not null)
             {
                 var fi = File.Exists(createdPath) ? new FileInfo(createdPath) : null;
@@ -975,10 +983,11 @@ public partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
     private async Task DuplicateSelectedAsync()
     {
-        var paths = GetDeletableSelectedPaths();
+        var paths = GetDeletableSelectedPaths(ActivePane);
         if (paths.Count == 0 || string.IsNullOrEmpty(CurrentPath)) return;
 
-        var destination = CurrentPath;
+        var destination = ActivePane.CurrentPath;
+        if (string.IsNullOrWhiteSpace(destination) || VirtualPaths.IsVirtual(destination)) return;
         var title = paths.Count == 1
             ? $"Duplicating '{Path.GetFileName(paths[0])}'"
             : $"Duplicating {paths.Count} items";

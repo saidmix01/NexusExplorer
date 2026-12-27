@@ -114,6 +114,11 @@ public partial class MainWindow : Window
             UpdatePreviewLayout(vm.IsPreviewVisible);
             UpdateDualPaneLayout(vm.IsDualPane);
 
+            if (this.FindControl<Border>("PrimaryPaneBorder") is { } primaryBorder)
+                primaryBorder.AddHandler(PointerPressedEvent, PrimaryPane_PointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+            if (this.FindControl<Border>("SecondaryPaneBorder") is { } secondaryBorder)
+                secondaryBorder.AddHandler(PointerPressedEvent, SecondaryPane_PointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+
             // Auto-scroll the breadcrumb to the right end so the current folder
             // (last segment) stays visible when the path grows.
             _breadcrumbScroll = this.FindControl<ScrollViewer>("BreadcrumbScrollViewer");
