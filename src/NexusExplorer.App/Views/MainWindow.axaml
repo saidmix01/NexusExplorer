@@ -195,6 +195,14 @@
             <Setter Property="Background" Value="{DynamicResource NexusSidebarItemHover}" />
         </Style>
 
+        <!-- Transparent (not null) so the whole row receives clicks and drops. -->
+        <Style Selector="Border.sidebarItem">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.sidebarItem:pointerover">
+            <Setter Property="Background" Value="{DynamicResource NexusSidebarItemHover}" />
+        </Style>
+
         <!-- ======== SEARCH BOX (pill, accent on focus) ======== -->
         <Style Selector="TextBox.searchBox">
             <Setter Property="CornerRadius" Value="16" />
@@ -904,8 +912,8 @@
                                                 <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="models:NavigationItem">
-                                                            <Border Padding="12,8" Margin="8,2" CornerRadius="8"
-                                                                    Background="Transparent" Cursor="Hand"
+                                                            <Border Classes="sidebarItem" Padding="12,8" Margin="8,2" CornerRadius="8"
+                                                                    Cursor="Hand"
                                                                     Opacity="{Binding IsAvailable, Converter={x:Static vm:IsAvailableToOpacityConverter.Instance}}"
                                                                     behaviors:DragDropBehavior.IsEnabled="True"
                                                                     PointerPressed="SidebarItem_PointerPressed">
@@ -1098,7 +1106,7 @@
                                 </Border.ContextMenu>
                                 <Panel>
                                     <!-- State overlays -->
-                                    <TextBlock Text="Loading..." IsVisible="{Binding IsLoading}"
+                                    <TextBlock Classes="nexusLoading" Text="Loading..." IsVisible="{Binding IsLoading}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
                                     <TextBlock Text="This folder is empty" IsVisible="{Binding IsEmpty}"
@@ -1115,6 +1123,7 @@
 
                                     <!-- FileView (handles all view modes internally) -->
                                     <views:FileView DataContext="{Binding}"
+                                                    Classes.loading="{Binding IsLoading}"
                                                     IsVisible="{Binding ContentMode, Converter={x:Static vm:IsFilesContentModeConverter.Instance}}" />
 
                                     <!-- Project Explorer: logical view, alternative to the file listing. -->
@@ -1347,9 +1356,9 @@
         <!-- ============================================================ -->
         <!-- DELETE CONFIRMATION OVERLAY                                    -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsDeleteConfirmationVisible}" IsHitTestVisible="{Binding IsDeleteConfirmationVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsDeleteConfirmationVisible}" IsHitTestVisible="{Binding IsDeleteConfirmationVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="360" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
@@ -1371,9 +1380,9 @@
         <!-- ============================================================ -->
         <!-- TERMINAL CLOSE CONFIRMATION OVERLAY                           -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsTerminalCloseConfirmVisible}" IsHitTestVisible="{Binding IsTerminalCloseConfirmVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsTerminalCloseConfirmVisible}" IsHitTestVisible="{Binding IsTerminalCloseConfirmVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="380" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
@@ -1396,9 +1405,9 @@
         <!-- ============================================================ -->
         <!-- CREATE FOLDER/FILE DIALOG OVERLAY                             -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsCreateDialogVisible}" IsHitTestVisible="{Binding IsCreateDialogVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsCreateDialogVisible}" IsHitTestVisible="{Binding IsCreateDialogVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="380" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
@@ -1429,9 +1438,9 @@
         <!-- ============================================================ -->
         <!-- SIDEBAR GROUP DIALOG (New / Rename Group)                    -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsGroupDialogVisible}" IsHitTestVisible="{Binding IsGroupDialogVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsGroupDialogVisible}" IsHitTestVisible="{Binding IsGroupDialogVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="380" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
@@ -1461,9 +1470,9 @@
         <!-- ============================================================ -->
         <!-- MOVE TO / COPY TO DIALOG (mini folder browser)               -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsMoveToDialogVisible}" IsHitTestVisible="{Binding IsMoveToDialogVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsMoveToDialogVisible}" IsHitTestVisible="{Binding IsMoveToDialogVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="20"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="450" MaxWidth="550" MinHeight="380" MaxHeight="500"
                     BoxShadow="0 8 24 0 #50000000">
@@ -1525,9 +1534,9 @@
         <!-- ============================================================ -->
         <!-- CONFLICT RESOLUTION OVERLAY                                   -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsConflictResolutionVisible}" IsHitTestVisible="{Binding IsConflictResolutionVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsConflictResolutionVisible}" IsHitTestVisible="{Binding IsConflictResolutionVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="420" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
@@ -1565,7 +1574,7 @@
         <!-- ============================================================ -->
         <!-- FILE OPERATION CENTER (expanded, non-blocking)               -->
         <!-- ============================================================ -->
-        <Border IsVisible="{Binding IsFileOperationCenterVisible}"
+        <Border Classes="nexusToast" IsVisible="{Binding IsFileOperationCenterVisible}"
                 Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="16"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Margin="24,0,24,40" Width="420"
@@ -1633,9 +1642,9 @@
         <!-- ============================================================ -->
         <!-- CLOSE CONFIRMATION OVERLAY (active operations)               -->
         <!-- ============================================================ -->
-        <Panel IsVisible="{Binding IsCloseConfirmationVisible}" IsHitTestVisible="{Binding IsCloseConfirmationVisible}">
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsCloseConfirmationVisible}" IsHitTestVisible="{Binding IsCloseConfirmationVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
-            <Border Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
+            <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="440" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">

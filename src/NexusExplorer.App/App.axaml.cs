@@ -50,6 +50,10 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
         StartupTiming.Mark("App XAML loaded");
 
+        // Follows "Animation effects" in the Windows accessibility settings.
+        if (NexusExplorer.App.Services.MotionPreference.AnimationsEnabled())
+            Styles.Add(new NexusExplorer.App.Themes.MotionStyles());
+
         // Apply the default theme immediately so DynamicResource bindings resolve
         ThemeService.Instance.ApplyTheme(ThemeMode.RefinedMinimalism);
         StartupTiming.Mark("Theme applied");
