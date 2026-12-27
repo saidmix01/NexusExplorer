@@ -1284,7 +1284,7 @@ public partial class MainWindowViewModel : ObservableObject
     private const string DefaultGlobalHotkey = "Ctrl+Shift+Space";
 
     public string DefaultGlobalHotkeyDescription =>
-        $"Windows reserves Win + E for File Explorer. Nexus uses {DefaultGlobalHotkey.Replace("+", " + ")} by default.";
+        Resources.Strings.Format(nameof(Resources.Strings.DefaultGlobalHotkeyDescFormat), DefaultGlobalHotkey.Replace("+", " + "));
 
     [ObservableProperty]
     private string _globalHotkeyShortcut = DefaultGlobalHotkey;

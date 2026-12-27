@@ -94,7 +94,7 @@
                  SelectionMode="Multiple" Background="Transparent" BorderThickness="0"
                  DoubleTapped="FileList_DoubleTapped" SelectionChanged="FileList_SelectionChanged"
                  Name="FileListBox"
-                 AutomationProperties.Name="File list - details view"
+                 AutomationProperties.Name="{x:Static res:Strings.FileListDetailsA11y}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto">
                 <ListBox.Styles>

@@ -428,17 +428,17 @@
                                                     ToolTip.Tip="{Binding Title}">
                                                 <Border.ContextMenu>
                                                     <ContextMenu>
-                                                        <MenuItem Header="Duplicate Tab" Click="TabCtx_DuplicateTab">
+                                                        <MenuItem Header="{x:Static res:Strings.DuplicateTab}" Click="TabCtx_DuplicateTab">
                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="TabAdd" /></MenuItem.Icon>
                                                         </MenuItem>
                                                         <Separator />
-                                                        <MenuItem Header="Close Tab" Click="TabCtx_CloseTab">
+                                                        <MenuItem Header="{x:Static res:Strings.CloseTab}" Click="TabCtx_CloseTab">
                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="Dismiss" /></MenuItem.Icon>
                                                         </MenuItem>
-                                                        <MenuItem Header="Close Other Tabs" Click="TabCtx_CloseOtherTabs">
+                                                        <MenuItem Header="{x:Static res:Strings.CloseOtherTabs}" Click="TabCtx_CloseOtherTabs">
                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="TabDesktopMultiple" /></MenuItem.Icon>
                                                         </MenuItem>
-                                                        <MenuItem Header="Close All Tabs" Click="TabCtx_CloseAllTabs">
+                                                        <MenuItem Header="{x:Static res:Strings.CloseAllTabs}" Click="TabCtx_CloseAllTabs">
                                                             <MenuItem.Icon><fluent:SymbolIcon Symbol="DismissSquareMultiple" /></MenuItem.Icon>
                                                         </MenuItem>
                                                     </ContextMenu>
@@ -458,8 +458,8 @@
                                                                    VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis" />
                                                         <Button Grid.Column="2" Classes="tabClose" Content="&#xE8BB;"
-                                                                ToolTip.Tip="Close Tab"
-                                                                AutomationProperties.Name="Close Tab"
+                                                                ToolTip.Tip="{x:Static res:Strings.CloseTab}"
+                                                                AutomationProperties.Name="{x:Static res:Strings.CloseTab}"
                                                                 Click="TabClose_Click" />
                                                     </Grid>
                                                     <!-- Accent underline (active tab only) -->
@@ -480,8 +480,8 @@
                                         HorizontalContentAlignment="Center"
                                         VerticalContentAlignment="Center"
                                         VerticalAlignment="Center"
-                                        ToolTip.Tip="New Tab (Ctrl+T)"
-                                        AutomationProperties.Name="New Tab" />
+                                        ToolTip.Tip="{x:Static res:Strings.NewTabTooltip}"
+                                        AutomationProperties.Name="{x:Static res:Strings.NewTab}" />
                             </StackPanel>
                         </ScrollViewer>
 
@@ -514,14 +514,14 @@
                             </StackPanel.Styles>
 
                             <Button Name="MinimizeButton" Classes="captionBtn" Content="&#xE921;"
-                                    ToolTip.Tip="Minimize" Click="MinimizeButton_Click"
-                                    AutomationProperties.Name="Minimize Window" />
+                                    ToolTip.Tip="{x:Static res:Strings.Minimize}" Click="MinimizeButton_Click"
+                                    AutomationProperties.Name="{x:Static res:Strings.MinimizeWindow}" />
                             <Button Name="MaximizeButton" Classes="captionBtn" Content="&#xE922;"
-                                    ToolTip.Tip="Maximize" Click="MaximizeButton_Click"
-                                    AutomationProperties.Name="Maximize Window" />
+                                    ToolTip.Tip="{x:Static res:Strings.Maximize}" Click="MaximizeButton_Click"
+                                    AutomationProperties.Name="{x:Static res:Strings.MaximizeWindow}" />
                             <Button Name="CloseButton" Classes="captionBtn captionClose" Content="&#xE8BB;"
-                                    ToolTip.Tip="Close" Click="CloseButton_Click"
-                                    AutomationProperties.Name="Close Window" />
+                                    ToolTip.Tip="{x:Static res:Strings.Close}" Click="CloseButton_Click"
+                                    AutomationProperties.Name="{x:Static res:Strings.CloseWindow}" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -567,7 +567,7 @@
                                     IsVisible="{Binding IsOperationIndicatorVisible}"
                                     Command="{Binding ShowFileOperationCenterCommand}"
                                     ToolTip.Tip="{Binding OperationSummaryText}"
-                                    AutomationProperties.Name="File operations">
+                                    AutomationProperties.Name="{x:Static res:Strings.FileOperations}">
                                 <Grid Width="18" Height="18">
                                     <controls:CircularProgressControl Value="{Binding OverallProgress}"
                                                                       TrackBrush="{DynamicResource NexusProgressTrack}"
@@ -584,8 +584,8 @@
                             <Panel>
                                 <Button Classes="toolIcon" Name="SearchToggleButton"
                                         Click="SearchToggle_Click"
-                                        ToolTip.Tip="Search (Ctrl+F)"
-                                        AutomationProperties.Name="Search">
+                                        ToolTip.Tip="{x:Static res:Strings.SearchTooltip}"
+                                        AutomationProperties.Name="{x:Static res:Strings.Search}">
                                     <fluent:SymbolIcon Symbol="Search" />
                                 </Button>
                                 <Popup Name="SearchPopup"
@@ -603,9 +603,9 @@
                                                  Padding="8,2" FontSize="12"
                                                  VerticalContentAlignment="Center"
                                                  Text="{Binding SearchQuery, Mode=TwoWay}"
-                                                 Watermark="Search"
+                                                 Watermark="{x:Static res:Strings.Search}"
                                                  Name="SearchBoxTextBox"
-                                                 AutomationProperties.Name="Search files and folders"
+                                                 AutomationProperties.Name="{x:Static res:Strings.SearchA11y}"
                                                  KeyDown="SearchBox_KeyDown"
                                                  TextChanged="SearchBox_TextChanged">
                                             <TextBox.InnerLeftContent>
@@ -618,8 +618,8 @@
                             </Panel>
 
                             <!-- 2. View / layout dropdown: shows the active mode's icon; menu is icons only. -->
-                            <Button Classes="toolIcon" ToolTip.Tip="View / Layout"
-                                    AutomationProperties.Name="View and layout">
+                            <Button Classes="toolIcon" ToolTip.Tip="{x:Static res:Strings.ViewLayoutTooltip}"
+                                    AutomationProperties.Name="{x:Static res:Strings.ViewAndLayout}">
                                 <fluent:SymbolIcon>
                                     <fluent:SymbolIcon.Symbol>
                                         <MultiBinding Converter="{x:Static vm:ActiveViewIconConverter.Instance}">
@@ -670,8 +670,8 @@
                             </Button>
 
                             <!-- 3. Settings -->
-                            <Button Classes="toolIcon" ToolTip.Tip="Settings"
-                                    AutomationProperties.Name="Settings"
+                            <Button Classes="toolIcon" ToolTip.Tip="{x:Static res:Strings.Settings}"
+                                    AutomationProperties.Name="{x:Static res:Strings.Settings}"
                                     Command="{Binding OpenSettingsCommand}">
                                 <fluent:SymbolIcon Symbol="Settings" />
                             </Button>
@@ -694,11 +694,11 @@
                             </Border.Styles>
                             <Border.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Copy address" Command="{Binding CopyCurrentPathCommand}">
+                                    <MenuItem Header="{x:Static res:Strings.CopyAddress}" Command="{Binding CopyCurrentPathCommand}">
                                         <MenuItem.Icon><fluent:SymbolIcon Symbol="Copy" /></MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />
-                                    <MenuItem Header="Edit address" Command="{Binding StartAddressBarEditCommand}">
+                                    <MenuItem Header="{x:Static res:Strings.EditAddress}" Command="{Binding StartAddressBarEditCommand}">
                                         <MenuItem.Icon><fluent:SymbolIcon Symbol="Edit" /></MenuItem.Icon>
                                     </MenuItem>
                                 </ContextMenu>
@@ -709,14 +709,14 @@
                                         Padding="6,5" MinWidth="28" MinHeight="26"
                                         Command="{Binding GoBackCommand}"
                                         IsEnabled="{Binding CanGoBack}"
-                                        ToolTip.Tip="Back (Alt+Left)">
+                                        ToolTip.Tip="{x:Static res:Strings.BackTooltip}">
                                     <fluent:SymbolIcon Symbol="ArrowLeft" FontSize="13" Foreground="{DynamicResource NexusBreadcrumbIcon}" />
                                 </Button>
                                 <Button Grid.Column="1" Classes="navBtn" Margin="0,0,4,0"
                                         Padding="6,5" MinWidth="28" MinHeight="26"
                                         Command="{Binding GoForwardCommand}"
                                         IsEnabled="{Binding CanGoForward}"
-                                        ToolTip.Tip="Forward (Alt+Right)">
+                                        ToolTip.Tip="{x:Static res:Strings.ForwardTooltip}">
                                     <fluent:SymbolIcon Symbol="ArrowRight" FontSize="13" Foreground="{DynamicResource NexusBreadcrumbIcon}" />
                                 </Button>
 
@@ -774,7 +774,7 @@
                                 <!-- Text editing mode: full-width input -->
                                 <TextBox Name="AddressBarTextBox" Text="{Binding AddressBarText, Mode=TwoWay}"
                                          IsVisible="{Binding IsAddressBarEditing}"
-                                         AutomationProperties.Name="Address bar - enter path"
+                                         AutomationProperties.Name="{x:Static res:Strings.AddressBarA11y}"
                                          FontSize="12"
                                          Foreground="{DynamicResource NexusTextPrimary}"
                                          Background="Transparent"
@@ -799,7 +799,7 @@
                             Background="{DynamicResource NexusGlassSurface}"
                             BorderBrush="{DynamicResource NexusGlassBorder}" BorderThickness="1"
                             CornerRadius="16" ClipToBounds="True"
-                            AutomationProperties.Name="Navigation sidebar">
+                            AutomationProperties.Name="{x:Static res:Strings.NavigationSidebarA11y}">
                         <Grid RowDefinitions="*,Auto">
                             <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl ItemsSource="{Binding SidebarGroups}" Margin="0,8,0,4">
@@ -811,25 +811,25 @@
                                                         Click="SidebarGroupHeader_Click">
                                                     <Button.ContextMenu>
                                                         <ContextMenu x:CompileBindings="False">
-                                                            <MenuItem Header="Rename Group"
+                                                            <MenuItem Header="{x:Static res:Strings.RenameGroup}"
                                                                       Command="{Binding $parent[Window].DataContext.RenameGroupCommand}"
                                                                       CommandParameter="{Binding}"
                                                                       IsVisible="{Binding !IsSystem}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Rename" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Delete Group"
+                                                            <MenuItem Header="{x:Static res:Strings.DeleteGroup}"
                                                                       Command="{Binding $parent[Window].DataContext.DeleteGroupCommand}"
                                                                       CommandParameter="{Binding}"
                                                                       IsVisible="{Binding !IsSystem}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Delete" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Move Up"
+                                                            <MenuItem Header="{x:Static res:Strings.MoveUp}"
                                                                       Command="{Binding $parent[Window].DataContext.MoveGroupUpCommand}"
                                                                       CommandParameter="{Binding}"
                                                                       IsVisible="{Binding !IsSystem}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="ArrowUp" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Move Down"
+                                                            <MenuItem Header="{x:Static res:Strings.MoveDown}"
                                                                       Command="{Binding $parent[Window].DataContext.MoveGroupDownCommand}"
                                                                       CommandParameter="{Binding}"
                                                                       IsVisible="{Binding !IsSystem}">
@@ -1119,8 +1119,8 @@
                                                 <Button Classes="actionBarIconBtn"
                                                         IsVisible="False"
                                                         Command="{Binding ToggleDualPaneCommand}"
-                                                        ToolTip.Tip="Dual Pane (F6)"
-                                                        AutomationProperties.Name="Dual Pane">
+                                                        ToolTip.Tip="{x:Static res:Strings.DualPaneTooltip}"
+                                                        AutomationProperties.Name="{x:Static res:Strings.DualPane}">
                                                     <fluent:SymbolIcon Symbol="PanelLeft" FontSize="14" />
                                                 </Button>
 
@@ -1237,36 +1237,36 @@
                                                 <Button Classes="actionBarIconBtn"
                                                         Command="{Binding CutSelectedCommand}"
                                                         IsEnabled="{Binding CanCopyOrCutSelection}"
-                                                        ToolTip.Tip="Cut (Ctrl+X)"
-                                                        AutomationProperties.Name="Cut">
+                                                        ToolTip.Tip="{x:Static res:Strings.CutTooltip}"
+                                                        AutomationProperties.Name="{x:Static res:Strings.Cut}">
                                                     <fluent:SymbolIcon Symbol="Cut" FontSize="15" />
                                                 </Button>
                                                 <Button Classes="actionBarIconBtn"
                                                         Command="{Binding CopySelectedCommand}"
                                                         IsEnabled="{Binding CanCopyOrCutSelection}"
-                                                        ToolTip.Tip="Copy (Ctrl+C)"
-                                                        AutomationProperties.Name="Copy">
+                                                        ToolTip.Tip="{x:Static res:Strings.CopyTooltip}"
+                                                        AutomationProperties.Name="{x:Static res:Strings.Copy}">
                                                     <fluent:SymbolIcon Symbol="Copy" FontSize="15" />
                                                 </Button>
                                                 <Button Classes="actionBarIconBtn"
                                                         Command="{Binding PasteCommand}"
                                                         IsEnabled="{Binding CanPaste}"
-                                                        ToolTip.Tip="Paste (Ctrl+V)"
-                                                        AutomationProperties.Name="Paste">
+                                                        ToolTip.Tip="{x:Static res:Strings.PasteTooltip}"
+                                                        AutomationProperties.Name="{x:Static res:Strings.Paste}">
                                                     <fluent:SymbolIcon Symbol="ClipboardPaste" FontSize="15" />
                                                 </Button>
                                                 <Button Classes="actionBarIconBtn"
                                                         Command="{Binding StartRenameCommand}"
                                                         IsEnabled="{Binding CanRenameSelection}"
-                                                        ToolTip.Tip="Rename (F2)"
-                                                        AutomationProperties.Name="Rename">
+                                                        ToolTip.Tip="{x:Static res:Strings.RenameTooltip}"
+                                                        AutomationProperties.Name="{x:Static res:Strings.Rename}">
                                                     <fluent:SymbolIcon Symbol="Rename" FontSize="15" />
                                                 </Button>
                                                 <Button Classes="actionBarIconBtn"
                                                         Command="{Binding DeleteSelectedCommand}"
                                                         IsEnabled="{Binding CanDeleteSelection}"
-                                                        ToolTip.Tip="Delete (Del)"
-                                                        AutomationProperties.Name="Delete">
+                                                        ToolTip.Tip="{x:Static res:Strings.DeleteTooltip}"
+                                                        AutomationProperties.Name="{x:Static res:Strings.Delete}">
                                                     <fluent:SymbolIcon Symbol="Delete" FontSize="15" />
                                                 </Button>
                                             </StackPanel>
@@ -1277,18 +1277,18 @@
                                                 <Button Classes="actionBarBtn"
                                                         Command="{Binding RestoreSelectedCommand}"
                                                         IsEnabled="{Binding HasSelection}"
-                                                        AutomationProperties.Name="Restore">
+                                                        AutomationProperties.Name="{x:Static res:Strings.ActionRestore}">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                                         <fluent:SymbolIcon Symbol="ArrowUndo" FontSize="14" />
-                                                        <TextBlock Text="Restore" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{x:Static res:Strings.ActionRestore}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
                                                 <Button Classes="actionBarBtn"
                                                         Command="{Binding EmptyRecycleBinCommand}"
-                                                        AutomationProperties.Name="Empty Recycle Bin">
+                                                        AutomationProperties.Name="{x:Static res:Strings.ActionEmptyRecycleBin}">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                                         <fluent:SymbolIcon Symbol="Delete" FontSize="14" />
-                                                        <TextBlock Text="Empty Recycle Bin" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{x:Static res:Strings.ActionEmptyRecycleBin}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
                                             </StackPanel>
@@ -1522,7 +1522,7 @@
                                                     <!-- Common rows: size / modified / created -->
                                                     <Grid ColumnDefinitions="90,*" Margin="0,4"
                                                           IsVisible="{Binding PreviewFileSize, Converter={x:Static vm:IsNotNullConverter.Instance}}">
-                                                        <TextBlock Grid.Column="0" Text="Size" FontSize="11"
+                                                        <TextBlock Grid.Column="0" Text="{x:Static res:Strings.ColSize}" FontSize="11"
                                                                    Foreground="{DynamicResource NexusTextTertiary}" />
                                                         <TextBlock Grid.Column="1" FontSize="11"
                                                                    Text="{Binding PreviewFileSize, Converter={x:Static vm:FileSizeConverter.Instance}}"
@@ -1530,7 +1530,7 @@
                                                     </Grid>
                                                     <Grid ColumnDefinitions="90,*" Margin="0,4"
                                                           IsVisible="{Binding PreviewLastModified, Converter={x:Static vm:IsNotNullConverter.Instance}}">
-                                                        <TextBlock Grid.Column="0" Text="Modified" FontSize="11"
+                                                        <TextBlock Grid.Column="0" Text="{x:Static res:Strings.ColModified}" FontSize="11"
                                                                    Foreground="{DynamicResource NexusTextTertiary}" />
                                                         <TextBlock Grid.Column="1" FontSize="11"
                                                                    Text="{Binding PreviewLastModified, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
@@ -1538,7 +1538,7 @@
                                                     </Grid>
                                                     <Grid ColumnDefinitions="90,*" Margin="0,4"
                                                           IsVisible="{Binding PreviewCreated, Converter={x:Static vm:IsNotNullConverter.Instance}}">
-                                                        <TextBlock Grid.Column="0" Text="Created" FontSize="11"
+                                                        <TextBlock Grid.Column="0" Text="{x:Static res:Strings.Created}" FontSize="11"
                                                                    Foreground="{DynamicResource NexusTextTertiary}" />
                                                         <TextBlock Grid.Column="1" FontSize="11"
                                                                    Text="{Binding PreviewCreated, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
@@ -1550,7 +1550,7 @@
                                             <!-- ===== Body: text content or folder listing ===== -->
                                             <StackPanel IsVisible="{Binding PreviewType, Converter={x:Static vm:HasPreviewBodyConverter.Instance}}"
                                                         Spacing="6">
-                                                <TextBlock Text="Contents" FontSize="11" FontWeight="SemiBold"
+                                                <TextBlock Text="{x:Static res:Strings.Contents}" FontSize="11" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource NexusTextTertiary}" />
                                                 <Border Background="{DynamicResource NexusPreviewTextBackground}" CornerRadius="8"
                                                         BorderBrush="{DynamicResource NexusPreviewTextBorder}" BorderThickness="1"
@@ -1569,7 +1569,7 @@
 
                                             <!-- Unsupported note -->
                                             <TextBlock IsVisible="{Binding PreviewType, Converter={x:Static vm:IsUnsupportedPreviewConverter.Instance}}"
-                                                       Text="No inline preview available for this file type."
+                                                       Text="{x:Static res:Strings.NoInlinePreview}"
                                                        FontSize="11" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource NexusPreviewPlaceholder}" />
                                         </StackPanel>
@@ -1606,11 +1606,11 @@
                                 Padding="10,4" FontSize="11.5"
                                 Command="{Binding EmptyRecycleBinCommand}"
                                 IsVisible="{Binding IsRecycleBinView}"
-                                ToolTip.Tip="Permanently empty the Recycle Bin">
+                                ToolTip.Tip="{x:Static res:Strings.EmptyRecycleBinTooltip}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <fluent:SymbolIcon Symbol="Delete" FontSize="13"
                                                    Foreground="{DynamicResource NexusNavBtnForeground}" />
-                                <TextBlock Text="Empty Recycle Bin" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Static res:Strings.ActionEmptyRecycleBin}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
 
@@ -1641,14 +1641,14 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="360" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
-                    <TextBlock Text="Confirm Delete" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Static res:Strings.ConfirmDelete}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
                     <TextBlock Text="{Binding DeleteConfirmationMessage}" FontSize="13" TextWrapping="Wrap"
                                Foreground="{DynamicResource NexusDialogText}" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Cancel" Command="{Binding CancelDeleteCommand}"
+                        <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelDeleteCommand}"
                                 Classes="navBtn" Padding="16,7" FontSize="13" />
-                        <Button Content="Delete" Command="{Binding ConfirmDeleteCommand}"
+                        <Button Content="{x:Static res:Strings.Delete}" Command="{Binding ConfirmDeleteCommand}"
                                 Padding="16,7" FontSize="13"
                                 Background="{DynamicResource NexusDangerBackground}" Foreground="White" CornerRadius="5" />
                     </StackPanel>
@@ -1665,15 +1665,15 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="380" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
-                    <TextBlock Text="Terminal Process Running" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Static res:Strings.TerminalProcessRunning}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
-                    <TextBlock Text="A process is still running in this tab's terminal. Closing the tab will terminate it. Are you sure?"
+                    <TextBlock Text="{x:Static res:Strings.TerminalProcessRunningMsg}"
                                FontSize="13" TextWrapping="Wrap"
                                Foreground="{DynamicResource NexusDialogText}" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Cancel" Command="{Binding CancelTerminalCloseCommand}"
+                        <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelTerminalCloseCommand}"
                                 Classes="navBtn" Padding="16,7" FontSize="13" />
-                        <Button Content="Close Tab" Command="{Binding ConfirmTerminalCloseCommand}"
+                        <Button Content="{x:Static res:Strings.CloseTab}" Command="{Binding ConfirmTerminalCloseCommand}"
                                 Padding="16,7" FontSize="13"
                                 Background="{DynamicResource NexusDangerBackground}" Foreground="White" CornerRadius="5" />
                     </StackPanel>
@@ -1811,7 +1811,7 @@
                     <TextBlock Text="{Binding CreateDialogTitle}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Name:" FontSize="12" Foreground="{DynamicResource NexusDialogLabel}" />
+                        <TextBlock Text="{x:Static res:Strings.NameLabel}" FontSize="12" Foreground="{DynamicResource NexusDialogLabel}" />
                         <TextBox Classes="nexusInput" Text="{Binding CreateDialogName, Mode=TwoWay}"
                                  Name="CreateDialogTextBox"
                                  AttachedToVisualTree="CreateDialogTextBox_Attached"
@@ -1822,9 +1822,9 @@
                                Foreground="{DynamicResource NexusDangerBackground}" TextWrapping="Wrap"
                                IsVisible="{Binding CreateDialogError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Cancel" Command="{Binding CancelCreateCommand}"
+                        <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelCreateCommand}"
                                 Padding="16,7" FontSize="13" />
-                        <Button Content="Create" Command="{Binding ConfirmCreateCommand}"
+                        <Button Content="{x:Static res:Strings.Create}" Command="{Binding ConfirmCreateCommand}"
                                 Padding="16,7" FontSize="13"
                                 Background="{DynamicResource NexusAccent}" Foreground="White" CornerRadius="5" />
                     </StackPanel>
@@ -1844,7 +1844,7 @@
                     <TextBlock Text="{Binding GroupDialogTitle}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Group name:" FontSize="12" Foreground="{DynamicResource NexusDialogLabel}" />
+                        <TextBlock Text="{x:Static res:Strings.GroupNameLabel}" FontSize="12" Foreground="{DynamicResource NexusDialogLabel}" />
                         <TextBox Classes="nexusInput" Text="{Binding GroupDialogName, Mode=TwoWay}"
                                  Name="GroupDialogTextBox"
                                  KeyDown="GroupDialogTextBox_KeyDown" />
@@ -1854,7 +1854,7 @@
                                Foreground="{DynamicResource NexusDangerBackground}" TextWrapping="Wrap"
                                IsVisible="{Binding GroupDialogError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Cancel" Command="{Binding CancelGroupDialogCommand}"
+                        <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelGroupDialogCommand}"
                                 Padding="16,7" FontSize="13" />
                         <Button Content="{Binding GroupDialogConfirmText}" Command="{Binding ConfirmGroupDialogCommand}"
                                 Padding="16,7" FontSize="13"
@@ -1881,7 +1881,7 @@
                     <!-- Current path + Up button -->
                     <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,0,0,8">
                         <Button Grid.Column="0" Classes="navBtn" Padding="6,4" Margin="0,0,8,0"
-                                Command="{Binding MoveToGoUpCommand}" ToolTip.Tip="Go Up">
+                                Command="{Binding MoveToGoUpCommand}" ToolTip.Tip="{x:Static res:Strings.GoUp}">
                             <fluent:SymbolIcon Symbol="ArrowUp" FontSize="12" Foreground="{DynamicResource NexusNavBtnForeground}" />
                         </Button>
                         <Border Grid.Column="1" Background="{DynamicResource NexusInputBackground}"
@@ -1915,7 +1915,7 @@
 
                     <!-- Buttons -->
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Cancel" Command="{Binding CancelMoveToCommand}"
+                        <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelMoveToCommand}"
                                 Padding="16,7" FontSize="13" />
                         <Button Content="{Binding MoveToDialogTitle}" Command="{Binding ConfirmMoveToCommand}"
                                 Padding="16,7" FontSize="13"
@@ -1937,31 +1937,31 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="420" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
-                    <TextBlock Text="File Conflict" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Static res:Strings.FileConflict}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
                     <TextBlock Text="{Binding ConflictMessage}" FontSize="13" TextWrapping="Wrap"
                                Foreground="{DynamicResource NexusDialogText}" />
                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" Margin="0,8">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Source:" FontWeight="SemiBold" Margin="0,0,8,4" FontSize="12"
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static res:Strings.SourceLabel}" FontWeight="SemiBold" Margin="0,0,8,4" FontSize="12"
                                    Foreground="{DynamicResource NexusText}" />
                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ConflictSourceInfo}" FontSize="12" TextWrapping="Wrap"
                                    Foreground="{DynamicResource NexusTextSecondary}" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Destination:" FontWeight="SemiBold" Margin="0,0,8,0" FontSize="12"
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.DestinationLabel}" FontWeight="SemiBold" Margin="0,0,8,0" FontSize="12"
                                    Foreground="{DynamicResource NexusText}" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ConflictDestinationInfo}" FontSize="12" TextWrapping="Wrap"
                                    Foreground="{DynamicResource NexusTextSecondary}" />
                     </Grid>
-                    <CheckBox Content="Apply to all remaining conflicts"
+                    <CheckBox Content="{x:Static res:Strings.ApplyToAllConflicts}"
                               IsChecked="{Binding ApplyConflictToAll, Mode=TwoWay}"
                               FontSize="12" Foreground="{DynamicResource NexusDialogLabel}" Margin="0,4,0,0" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Skip" Command="{Binding ResolveConflictCommand}" CommandParameter="Skip"
+                        <Button Content="{x:Static res:Strings.Skip}" Command="{Binding ResolveConflictCommand}" CommandParameter="Skip"
                                 Classes="navBtn" Padding="14,6" FontSize="13" />
-                        <Button Content="Replace" Command="{Binding ResolveConflictCommand}" CommandParameter="Replace"
+                        <Button Content="{x:Static res:Strings.Replace}" Command="{Binding ResolveConflictCommand}" CommandParameter="Replace"
                                 Padding="14,6" FontSize="13" Background="{DynamicResource NexusAccent}" Foreground="White" CornerRadius="5" />
-                        <Button Content="Keep Both" Command="{Binding ResolveConflictCommand}" CommandParameter="RenameAutomatically"
+                        <Button Content="{x:Static res:Strings.KeepBoth}" Command="{Binding ResolveConflictCommand}" CommandParameter="RenameAutomatically"
                                 Classes="navBtn" Padding="14,6" FontSize="13" />
-                        <Button Content="Cancel" Command="{Binding ResolveConflictCommand}" CommandParameter="Cancel"
+                        <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding ResolveConflictCommand}" CommandParameter="Cancel"
                                 Classes="navBtn" Padding="14,6" FontSize="13" />
                     </StackPanel>
                 </StackPanel>
@@ -1979,13 +1979,13 @@
             <Grid RowDefinitions="Auto,Auto">
                 <!-- Header -->
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                    <TextBlock Text="File Operations" FontSize="14" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Static res:Strings.FileOperations}" FontSize="14" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Content="&#x2013;" FontSize="14" Padding="10,2"
                             Command="{Binding MinimizeFileOperationCenterCommand}"
                             Background="Transparent" BorderThickness="0" CornerRadius="6"
                             Foreground="{DynamicResource NexusTextSecondary}" Cursor="Hand"
-                            ToolTip.Tip="Minimize" />
+                            ToolTip.Tip="{x:Static res:Strings.Minimize}" />
                 </Grid>
 
                 <!-- Operations list -->
@@ -2018,7 +2018,7 @@
                                         <StackPanel Grid.Column="2" Orientation="Vertical" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding ProgressPercentage, StringFormat='{}{0:F0}%'}"
                                                        FontSize="12" Foreground="{DynamicResource NexusText}" HorizontalAlignment="Right" />
-                                            <Button Content="Cancel" Command="{Binding CancelCommand}"
+                                            <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelCommand}"
                                                     Padding="8,2" FontSize="11" HorizontalAlignment="Right"
                                                     Background="Transparent" BorderThickness="0" CornerRadius="5"
                                                     Foreground="{DynamicResource NexusDanger}" Cursor="Hand" />
@@ -2045,18 +2045,18 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     MinWidth="440" BoxShadow="0 8 24 0 #50000000">
                 <StackPanel Spacing="16">
-                    <TextBlock Text="Operation in progress" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Static res:Strings.OperationInProgress}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource NexusText}" />
                     <TextBlock Text="{Binding CloseConfirmationMessage}" FontSize="13" TextWrapping="Wrap"
                                Foreground="{DynamicResource NexusDialogText}" />
                     <StackPanel Spacing="8">
-                        <Button Content="Continue using Nexus" Command="{Binding ContinueUsingCommand}"
+                        <Button Content="{x:Static res:Strings.ContinueUsingNexus}" Command="{Binding ContinueUsingCommand}"
                                 Classes="navBtn" Padding="12,7" FontSize="13"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                        <Button Content="Wait for operation to finish" Command="{Binding WaitForOperationCommand}"
+                        <Button Content="{x:Static res:Strings.WaitForOperation}" Command="{Binding WaitForOperationCommand}"
                                 Classes="navBtn" Padding="12,7" FontSize="13"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                        <Button Content="Cancel operation and exit" Command="{Binding CancelAndExitCommand}"
+                        <Button Content="{x:Static res:Strings.CancelAndExit}" Command="{Binding CancelAndExitCommand}"
                                 Padding="12,7" FontSize="13"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Background="{DynamicResource NexusDangerBackground}" Foreground="White" CornerRadius="5" />

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NexusExplorer.App.ViewModels"
+        xmlns:res="using:NexusExplorer.App.Resources"
         xmlns:models="using:NexusExplorer.Core.Abstractions"
         xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
         x:Class="NexusExplorer.App.Views.PropertiesWindow"
@@ -119,9 +120,9 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <Button Name="MinimizeButton" Classes="captionBtn" Content="&#xE921;"
-                                    ToolTip.Tip="Minimize" Click="MinimizeButton_Click" />
+                                    ToolTip.Tip="{x:Static res:Strings.Minimize}" Click="MinimizeButton_Click" />
                             <Button Name="CloseButton" Classes="captionBtn captionClose" Content="&#xE8BB;"
-                                    ToolTip.Tip="Close" Click="CloseButton_Click" />
+                                    ToolTip.Tip="{x:Static res:Strings.Close}" Click="CloseButton_Click" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -181,12 +182,12 @@
                     <Border Grid.Column="0" Background="Transparent"
                             BorderBrush="{DynamicResource NexusBorderLight}" BorderThickness="0,0,1,0">
                         <StackPanel Margin="0,6,0,0">
-                            <RadioButton Classes="railTab" GroupName="PropTabs" Content="General"
+                            <RadioButton Classes="railTab" GroupName="PropTabs" Content="{x:Static res:Strings.General}"
                                          IsChecked="{Binding SelectedTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=0, Mode=TwoWay}" />
-                            <RadioButton Classes="railTab" GroupName="PropTabs" Content="Details"
+                            <RadioButton Classes="railTab" GroupName="PropTabs" Content="{x:Static res:Strings.Details}"
                                          IsVisible="{Binding IsSingleItem}"
                                          IsChecked="{Binding SelectedTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=1, Mode=TwoWay}" />
-                            <RadioButton Classes="railTab" GroupName="PropTabs" Content="Security"
+                            <RadioButton Classes="railTab" GroupName="PropTabs" Content="{x:Static res:Strings.Security}"
                                          IsVisible="{Binding IsSingleItem}"
                                          IsChecked="{Binding SelectedTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=2, Mode=TwoWay}" />
                         </StackPanel>
@@ -208,21 +209,21 @@
 
                                 <Border Classes="card">
                                     <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Type" Classes="label" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static res:Strings.TypeLabel}" Classes="label" />
                                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TypeDescription}" Classes="value" />
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Opens with" Classes="label"
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.OpensWith}" Classes="label"
                                                    IsVisible="{Binding OpensWithText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding OpensWithText}" Classes="value"
                                                    IsVisible="{Binding OpensWithText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Location" Classes="label"
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static res:Strings.LocationLabel}" Classes="label"
                                                    IsVisible="{Binding IsSingleItem}" />
                                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Location}" Classes="value"
                                                    IsVisible="{Binding IsSingleItem}"
                                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Location}" />
 
-                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Owner" Classes="label"
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{x:Static res:Strings.OwnerLabel}" Classes="label"
                                                    IsVisible="{Binding OwnerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding OwnerText}" Classes="value"
                                                    IsVisible="{Binding OwnerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -231,7 +232,7 @@
 
                                 <Border Classes="card">
                                     <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Size" Classes="label" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static res:Strings.ColSize}" Classes="label" />
                                         <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                                     HorizontalAlignment="Left">
                                             <TextBlock Text="{Binding SizeText}" Classes="value" />
@@ -240,12 +241,12 @@
                                                          HorizontalAlignment="Left" VerticalAlignment="Center" />
                                         </StackPanel>
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Size on disk" Classes="label"
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.SizeOnDisk}" Classes="label"
                                                    IsVisible="{Binding SizeOnDiskText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SizeOnDiskText}" Classes="value"
                                                    IsVisible="{Binding SizeOnDiskText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Contains" Classes="label"
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static res:Strings.ContainsLabel}" Classes="label"
                                                    IsVisible="{Binding ContainsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ContainsText}" Classes="value"
                                                    IsVisible="{Binding ContainsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -254,21 +255,21 @@
 
                                 <Border Classes="card" IsVisible="{Binding IsSingleItem}">
                                     <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Created" Classes="label" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static res:Strings.Created}" Classes="label" />
                                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CreatedText}" Classes="value" />
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Modified" Classes="label" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.ColModified}" Classes="label" />
                                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ModifiedText}" Classes="value" />
-                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Last accessed" Classes="label" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static res:Strings.LastAccessed}" Classes="label" />
                                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AccessedText}" Classes="value" />
                                     </Grid>
                                 </Border>
 
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">
-                                        <TextBlock Text="ATTRIBUTES" Classes="section" />
+                                        <TextBlock Text="{x:Static res:Strings.AttributesHeader}" Classes="section" />
                                         <StackPanel Orientation="Horizontal" Spacing="24">
-                                            <CheckBox Content="Read-only" IsChecked="{Binding IsReadOnly}" FontSize="12" />
-                                            <CheckBox Content="Hidden" IsChecked="{Binding IsHidden}" FontSize="12" />
+                                            <CheckBox Content="{x:Static res:Strings.ReadOnly}" IsChecked="{Binding IsReadOnly}" FontSize="12" />
+                                            <CheckBox Content="{x:Static res:Strings.Hidden}" IsChecked="{Binding IsHidden}" FontSize="12" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -313,16 +314,16 @@
 
                             <Grid Grid.Row="1" ColumnDefinitions="120,*" ColumnSpacing="10" Margin="0,0,0,10"
                                   IsVisible="{Binding SecurityOwnerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                <TextBlock Grid.Column="0" Text="Owner" Classes="label" />
+                                <TextBlock Grid.Column="0" Text="{x:Static res:Strings.OwnerLabel}" Classes="label" />
                                 <TextBlock Grid.Column="1" Text="{Binding SecurityOwnerText}" Classes="value" />
                             </Grid>
 
                             <Border Grid.Row="2" Classes="card" Padding="0">
                                 <Grid RowDefinitions="Auto,*">
                                     <Grid Grid.Row="0" ColumnDefinitions="*,2*,Auto" Height="32">
-                                        <TextBlock Grid.Column="0" Text="NAME" Classes="section" Margin="14,0" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="PERMISSIONS" Classes="section" Margin="10,0" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="ACCESS" Classes="section" Margin="14,0" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="{x:Static res:Strings.ColName}" Classes="section" Margin="14,0" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{x:Static res:Strings.PermissionsHeader}" Classes="section" Margin="10,0" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{x:Static res:Strings.AccessHeader}" Classes="section" Margin="14,0" VerticalAlignment="Center" />
                                     </Grid>
                                     <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom"
                                             Background="{DynamicResource NexusBorderLight}" />
@@ -357,29 +358,29 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
                             <Button Classes="actionBtn" Command="{Binding CopyPathCommand}"
-                                    IsVisible="{Binding IsSingleItem}" ToolTip.Tip="Copy Path">
+                                    IsVisible="{Binding IsSingleItem}" ToolTip.Tip="{x:Static res:Strings.CopyPath}">
                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                     <fluent:SymbolIcon Symbol="Copy" />
-                                    <TextBlock Text="Copy Path" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Static res:Strings.CopyPath}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Button Classes="actionBtn" Command="{Binding OpenLocationCommand}"
-                                    IsVisible="{Binding IsSingleItem}" ToolTip.Tip="Open Location">
+                                    IsVisible="{Binding IsSingleItem}" ToolTip.Tip="{x:Static res:Strings.OpenLocation}">
                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                     <fluent:SymbolIcon Symbol="FolderOpen" />
-                                    <TextBlock Text="Open Location" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Static res:Strings.OpenLocation}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button Classes="actionBtn" Command="{Binding ApplyAttributesCommand}"
-                                    IsVisible="{Binding AttributesChanged}" ToolTip.Tip="Apply changes">
+                                    IsVisible="{Binding AttributesChanged}" ToolTip.Tip="{x:Static res:Strings.ApplyChanges}">
                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                     <fluent:SymbolIcon Symbol="Checkmark" />
-                                    <TextBlock Text="Apply" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Static res:Strings.Apply}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="actionPrimary" Content="Close" Command="{Binding CloseCommand}" />
+                            <Button Classes="actionPrimary" Content="{x:Static res:Strings.Close}" Command="{Binding CloseCommand}" />
                         </StackPanel>
                     </Grid>
                 </Border>

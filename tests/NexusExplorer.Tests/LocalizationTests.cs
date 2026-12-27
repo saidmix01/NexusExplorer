@@ -144,4 +144,42 @@ public partial class LocalizationTests
             CultureInfo.CurrentUICulture = prevUiCulture;
         }
     }
+
+    [Fact]
+    public void Views_HaveNoHardcodedEnglishUiStrings()
+    {
+        var viewsDir = Path.GetFullPath(Path.Combine(ResourcesDir, "..", "Views"));
+        var axamlFiles = Directory.GetFiles(viewsDir, "*.axaml", SearchOption.AllDirectories)
+            .Append(Path.GetFullPath(Path.Combine(ResourcesDir, "..", "App.axaml")))
+            .Where(File.Exists);
+
+        // Short allowlist for proper nouns / non-translatable literals
+        var allowlist = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Nexus Explorer",
+            "Height",
+            "Terminal"
+        };
+
+        var attrRegex = new Regex(
+            @"(?:Text|Content|Header|ToolTip\.Tip|Watermark|AutomationProperties\.Name)=""([A-Za-z][^""{]*)""",
+            RegexOptions.Compiled);
+
+        var violations = new List<string>();
+        foreach (var file in axamlFiles)
+        {
+            var lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                foreach (Match m in attrRegex.Matches(lines[i]))
+                {
+                    var val = m.Groups[1].Value;
+                    if (!allowlist.Contains(val))
+                        violations.Add($"{Path.GetFileName(file)}:{i + 1}: {m.Value}");
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, "Hardcoded English strings found in XAML:\n" + string.Join("\n", violations));
+    }
 }

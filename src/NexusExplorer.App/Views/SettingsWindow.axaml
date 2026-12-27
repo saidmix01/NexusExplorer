@@ -130,9 +130,9 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <Button Name="MinimizeButton" Classes="captionBtn" Content="&#xE921;"
-                                    ToolTip.Tip="Minimize" Click="MinimizeButton_Click" />
+                                    ToolTip.Tip="{x:Static res:Strings.Minimize}" Click="MinimizeButton_Click" />
                             <Button Name="CloseButton" Classes="captionBtn captionClose" Content="&#xE8BB;"
-                                    ToolTip.Tip="Close" Click="Close_Click" />
+                                    ToolTip.Tip="{x:Static res:Strings.Close}" Click="Close_Click" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -247,19 +247,19 @@
                                     </Border.Styles>
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <RadioButton Classes="accentSwatch" GroupName="AccentColor"
-                                                     Background="#2563EB" ToolTip.Tip="Blue" AutomationProperties.Name="Blue"
+                                                     Background="#2563EB" ToolTip.Tip="{x:Static res:Strings.AccentBlue}" AutomationProperties.Name="{x:Static res:Strings.AccentBlue}"
                                                      IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Blue}, Mode=TwoWay}" />
                                         <RadioButton Classes="accentSwatch" GroupName="AccentColor"
-                                                     Background="#4F46E5" ToolTip.Tip="Indigo" AutomationProperties.Name="Indigo"
+                                                     Background="#4F46E5" ToolTip.Tip="{x:Static res:Strings.AccentIndigo}" AutomationProperties.Name="{x:Static res:Strings.AccentIndigo}"
                                                      IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Indigo}, Mode=TwoWay}" />
                                         <RadioButton Classes="accentSwatch" GroupName="AccentColor"
-                                                     Background="#0F766E" ToolTip.Tip="Teal" AutomationProperties.Name="Teal"
+                                                     Background="#0F766E" ToolTip.Tip="{x:Static res:Strings.AccentTeal}" AutomationProperties.Name="{x:Static res:Strings.AccentTeal}"
                                                      IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Teal}, Mode=TwoWay}" />
                                         <RadioButton Classes="accentSwatch" GroupName="AccentColor"
-                                                     Background="#15803D" ToolTip.Tip="Green" AutomationProperties.Name="Green"
+                                                     Background="#15803D" ToolTip.Tip="{x:Static res:Strings.AccentGreen}" AutomationProperties.Name="{x:Static res:Strings.AccentGreen}"
                                                      IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Green}, Mode=TwoWay}" />
                                         <RadioButton Classes="accentSwatch" GroupName="AccentColor"
-                                                     Background="#B45309" ToolTip.Tip="Amber" AutomationProperties.Name="Amber"
+                                                     Background="#B45309" ToolTip.Tip="{x:Static res:Strings.AccentAmber}" AutomationProperties.Name="{x:Static res:Strings.AccentAmber}"
                                                      IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Amber}, Mode=TwoWay}" />
                                         <RadioButton Classes="accentSwatch" GroupName="AccentColor"
                                                      Background="#BE185D" ToolTip.Tip="{x:Static res:Strings.AccentRose}" AutomationProperties.Name="{x:Static res:Strings.AccentRose}"
@@ -298,45 +298,45 @@
                                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       IsVisible="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=1}">
                             <StackPanel Spacing="14" Margin="22,6,22,22">
-                                <TextBlock Text="Startup" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.StartupTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">
-                                        <TextBlock Text="Launch Nexus Explorer automatically when you sign in to Windows. It starts minimized to the system tray."
+                                        <TextBlock Text="{x:Static res:Strings.StartupDesc}"
                                                    Classes="muted" TextWrapping="Wrap" />
-                                        <CheckBox Content="Start Nexus Explorer with Windows"
+                                        <CheckBox Content="{x:Static res:Strings.StartWithWindows}"
                                                   IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
                                                   IsEnabled="{Binding CanStartWithWindows}"
                                                   IsCheckedChanged="StartWithWindows_Changed" />
-                                        <TextBlock Text="Not available in the Microsoft Store version."
+                                        <TextBlock Text="{x:Static res:Strings.NotAvailableInStore}"
                                                    Classes="muted" FontSize="11"
                                                    IsVisible="{Binding !CanStartWithWindows}" />
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="Default File Manager" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.DefaultManagerTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="12">
-                                        <TextBlock Text="Make folders and drives open in Nexus Explorer when you double-click them, and open Nexus with Win + E. You can restore the built-in Windows Explorer at any time."
+                                        <TextBlock Text="{x:Static res:Strings.DefaultManagerDesc}"
                                                    Classes="muted" TextWrapping="Wrap" />
 
                                         <!-- Microsoft Store (MSIX) build: registry-based replacement can't work. -->
-                                        <TextBlock Text="This option isn't available in the Microsoft Store version: Windows doesn't let Store apps replace File Explorer. You can still pin Nexus Explorer to the taskbar or launch it from Run (Win + R) with &quot;nexusexplorer&quot;."
+                                        <TextBlock Text="{x:Static res:Strings.DefaultManagerStoreNote}"
                                                    Classes="muted" TextWrapping="Wrap"
                                                    IsVisible="{Binding !CanSetDefaultExplorer}" />
 
                                         <StackPanel Spacing="12" IsVisible="{Binding CanSetDefaultExplorer}">
-                                            <TextBlock Text="Nexus Explorer is your default file manager."
+                                            <TextBlock Text="{x:Static res:Strings.IsDefaultExplorerMsg}"
                                                        FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource NexusSuccess}"
                                                        IsVisible="{Binding IsDefaultExplorer}" />
-                                            <TextBlock Text="Nexus Explorer is not the default file manager."
+                                            <TextBlock Text="{x:Static res:Strings.IsNotDefaultExplorerMsg}"
                                                        Classes="muted" IsVisible="{Binding !IsDefaultExplorer}" />
 
                                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                                <Button Content="Set as Default Explorer" Command="{Binding SetAsDefaultExplorerCommand}" />
-                                                <Button Content="Restore Windows Explorer" Command="{Binding RestoreDefaultExplorerCommand}" />
+                                                <Button Content="{x:Static res:Strings.SetAsDefaultExplorer}" Command="{Binding SetAsDefaultExplorerCommand}" />
+                                                <Button Content="{x:Static res:Strings.RestoreWindowsExplorer}" Command="{Binding RestoreDefaultExplorerCommand}" />
                                             </StackPanel>
 
-                                            <TextBlock Text="Note: Windows does not allow fully replacing the taskbar's File Explorer button; this covers folder/drive double-click and Win + E."
+                                            <TextBlock Text="{x:Static res:Strings.DefaultManagerTaskbarNote}"
                                                        Classes="muted" TextWrapping="Wrap" FontSize="11" />
                                         </StackPanel>
                                     </StackPanel>
@@ -349,28 +349,28 @@
                                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       IsVisible="{Binding SettingsTabIndex, Converter={x:Static vm:IntEqualsConverter.Instance}, ConverterParameter=2}">
                             <StackPanel Spacing="14" Margin="22,6,22,22">
-                                <TextBlock Text="Keyboard Shortcuts" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
-                                <TextBlock Text="GLOBAL" Classes="section" />
+                                <TextBlock Text="{x:Static res:Strings.KeyboardShortcuts}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="{x:Static res:Strings.GlobalSection}" Classes="section" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="12">
-                                        <TextBlock Text="Open Nexus Explorer" FontWeight="SemiBold" FontSize="14" />
-                                        <TextBlock Text="Open Nexus Explorer from anywhere in Windows." Classes="muted" />
+                                        <TextBlock Text="{x:Static res:Strings.OpenNexusExplorer}" FontWeight="SemiBold" FontSize="14" />
+                                        <TextBlock Text="{x:Static res:Strings.OpenNexusExplorerDesc}" Classes="muted" />
 
                                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                             <Border Classes="shortcut">
                                                 <TextBlock Text="{Binding GlobalHotkeyShortcut}" FontSize="14" />
                                             </Border>
-                                            <Button Content="Change" Command="{Binding StartGlobalHotkeyCaptureCommand}"
+                                            <Button Content="{x:Static res:Strings.Change}" Command="{Binding StartGlobalHotkeyCaptureCommand}"
                                                     IsVisible="{Binding !IsGlobalHotkeyCapturing}" />
-                                            <Button Content="Cancel" Command="{Binding CancelGlobalHotkeyCaptureCommand}"
+                                            <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelGlobalHotkeyCaptureCommand}"
                                                     IsVisible="{Binding IsGlobalHotkeyCapturing}" />
                                         </StackPanel>
 
                                         <TextBlock Text="{Binding GlobalHotkeyStatus}" Foreground="{DynamicResource NexusWarning}" TextWrapping="Wrap" />
 
-                                        <CheckBox Content="Enable global shortcut" IsChecked="{Binding GlobalHotkeyEnabled, Mode=TwoWay}"
+                                        <CheckBox Content="{x:Static res:Strings.EnableGlobalShortcut}" IsChecked="{Binding GlobalHotkeyEnabled, Mode=TwoWay}"
                                                   IsCheckedChanged="EnableHotkey_Changed" />
-                                        <Button Content="Reset to Default" Command="{Binding ResetGlobalHotkeyCommand}"
+                                        <Button Content="{x:Static res:Strings.ResetToDefault}" Command="{Binding ResetGlobalHotkeyCommand}"
                                                 HorizontalAlignment="Left" />
                                     </StackPanel>
                                 </Border>

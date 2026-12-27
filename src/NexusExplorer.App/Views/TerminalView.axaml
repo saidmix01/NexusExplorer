@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NexusExplorer.App.ViewModels"
+             xmlns:res="using:NexusExplorer.App.Resources"
              xmlns:term="using:NexusExplorer.App.Terminal"
              x:Class="NexusExplorer.App.Views.TerminalView"
              x:DataType="vm:TerminalViewModel"
@@ -18,21 +19,21 @@
                     Padding="10,5">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-                        <Button Content="New"
+                        <Button Content="{x:Static res:Strings.TerminalNew}"
                                 Command="{Binding NewTerminalCommand}"
                                 Background="Transparent" Foreground="{DynamicResource NexusTextSecondary}"
                                 BorderThickness="0" Padding="8,4" FontSize="11"
-                                Focusable="False" ToolTip.Tip="New Terminal" />
-                        <Button Content="Clear"
+                                Focusable="False" ToolTip.Tip="{x:Static res:Strings.TerminalNewTooltip}" />
+                        <Button Content="{x:Static res:Strings.TerminalClear}"
                                 Command="{Binding ClearOutputCommand}"
                                 Background="Transparent" Foreground="{DynamicResource NexusTextSecondary}"
                                 BorderThickness="0" Padding="8,4" FontSize="11"
-                                Focusable="False" ToolTip.Tip="Clear" />
+                                Focusable="False" ToolTip.Tip="{x:Static res:Strings.TerminalClear}" />
                         <Button Content="&#xD7;"
                                 Command="{Binding TerminateTerminalCommand}"
                                 Background="Transparent" Foreground="{DynamicResource NexusTextSecondary}"
                                 BorderThickness="0" Padding="8,4" FontSize="14"
-                                Focusable="False" ToolTip.Tip="Close Terminal" />
+                                Focusable="False" ToolTip.Tip="{x:Static res:Strings.TerminalCloseTooltip}" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">

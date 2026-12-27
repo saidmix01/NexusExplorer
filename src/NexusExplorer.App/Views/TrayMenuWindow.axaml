@@ -64,7 +64,7 @@
                 <Button Classes="trayItem trayDanger" Name="ExitItem">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <fluent:SymbolIcon Symbol="SignOut" />
-                        <TextBlock Text="Exit" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static res:Strings.Exit}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>

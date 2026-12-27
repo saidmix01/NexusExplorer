@@ -4,6 +4,7 @@
              xmlns:models="using:NexusExplorer.Core.Models"
              xmlns:controls="using:NexusExplorer.App.Controls"
              xmlns:views="using:NexusExplorer.App.Views"
+             xmlns:res="using:NexusExplorer.App.Resources"
              xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
              x:Class="NexusExplorer.App.Views.FileListView"
              x:DataType="vm:MainWindowViewModel">
@@ -12,7 +13,7 @@
              SelectionMode="Multiple" Background="Transparent" BorderThickness="0"
              DoubleTapped="FileList_DoubleTapped" SelectionChanged="FileList_SelectionChanged"
              Name="FileListBox"
-             AutomationProperties.Name="File list - compact view"
+             AutomationProperties.Name="{x:Static res:Strings.FileListCompactA11y}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Auto">
 
