@@ -12,13 +12,15 @@ public sealed class OperationHistoryService : IOperationHistoryService
     private readonly Stack<UndoableOperation> _history = new();
     private readonly Stack<UndoableOperation> _redoStack = new();
     private readonly ILogger<OperationHistoryService> _logger;
+    private readonly IRecycleBinService? _recycleBin;
     private const int MaxHistorySize = 100;
 
     public event EventHandler? HistoryChanged;
 
-    public OperationHistoryService(ILogger<OperationHistoryService> logger)
+    public OperationHistoryService(ILogger<OperationHistoryService> logger, IRecycleBinService? recycleBin = null)
     {
         _logger = logger;
+        _recycleBin = recycleBin;
     }
 
     public bool CanUndo => _history.Count > 0 && _history.Peek().IsReversible;
@@ -46,6 +48,10 @@ public sealed class OperationHistoryService : IOperationHistoryService
 
     public void AddOperation(UndoableOperation operation)
     {
+        // Never stack non-reversible operations on top of reversible ones (F-07).
+        if (!operation.IsReversible)
+            return;
+
         _history.Push(operation);
         _redoStack.Clear(); // New operation invalidates redo stack
 
@@ -79,6 +85,12 @@ public sealed class OperationHistoryService : IOperationHistoryService
             {
                 _history.Pop();
                 _redoStack.Push(operation); // Push to redo stack
+                HistoryChanged?.Invoke(this, EventArgs.Empty);
+            }
+            else
+            {
+                // Remove failing entry so it doesn't permanently block earlier undoable operations.
+                _history.Pop();
                 HistoryChanged?.Invoke(this, EventArgs.Empty);
             }
 
@@ -191,11 +203,20 @@ public sealed class OperationHistoryService : IOperationHistoryService
     }
 
     /// <summary>
-    /// Undo Copy: delete the copied file/folder (the destination).
+    /// Undo Copy: delete the copied file/folder (the destination) only if it was newly created.
     /// </summary>
     private void UndoCopy(UndoEntry entry)
     {
+        if (!entry.CreatedNew)
+            return;
+
         var path = entry.DestinationPath;
+
+        if (_recycleBin is { IsSupported: true } && (File.Exists(path) || Directory.Exists(path)))
+        {
+            if (_recycleBin.RecycleAsync(path).GetAwaiter().GetResult())
+                return;
+        }
 
         if (entry.IsDirectory)
         {
@@ -257,9 +278,9 @@ public sealed class OperationHistoryService : IOperationHistoryService
     }
 
     /// <summary>
-    /// Undo Create: delete the created file or empty folder.
+    /// Undo Create: delete the created file or empty folder only if unmodified.
     /// </summary>
-    private static void UndoCreate(UndoEntry entry)
+    private void UndoCreate(UndoEntry entry)
     {
         var path = entry.DestinationPath;
 
@@ -272,12 +293,26 @@ public sealed class OperationHistoryService : IOperationHistoryService
             if (dirInfo.EnumerateFileSystemInfos().Any())
                 throw new IOException($"Folder '{dirInfo.Name}' is not empty. Cannot undo creation safely.");
 
+            if (_recycleBin is { IsSupported: true } && _recycleBin.RecycleAsync(path).GetAwaiter().GetResult())
+                return;
+
             Directory.Delete(path, false);
         }
         else
         {
-            if (File.Exists(path))
-                File.Delete(path);
+            if (!File.Exists(path)) return;
+
+            var fi = new FileInfo(path);
+            if (fi.Length != entry.ExpectedSize
+                || (entry.ExpectedLastWriteUtc.HasValue && fi.LastWriteTimeUtc != entry.ExpectedLastWriteUtc.Value))
+            {
+                throw new IOException($"File '{fi.Name}' has been modified since creation. Cannot undo creation safely.");
+            }
+
+            if (_recycleBin is { IsSupported: true } && _recycleBin.RecycleAsync(path).GetAwaiter().GetResult())
+                return;
+
+            File.Delete(path);
         }
     }
 

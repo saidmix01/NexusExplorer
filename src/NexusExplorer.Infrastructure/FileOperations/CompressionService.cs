@@ -40,8 +40,8 @@ public sealed class CompressionService : ICompressionService
             var zipName = GenerateZipName(sourcePaths);
             zipPath = GetUniqueZipPath(outputDirectory, zipName);
 
-            // Calculate total size for progress reporting
-            var entries = CollectEntries(sourcePaths, cancellationToken);
+            // Calculate total size for progress reporting off the UI thread (M-07)
+            var entries = await Task.Run(() => CollectEntries(sourcePaths, cancellationToken), cancellationToken);
             var totalBytes = entries.Sum(e => e.Size);
             var totalItems = entries.Count;
 
@@ -61,6 +61,8 @@ public sealed class CompressionService : ICompressionService
                     cancellationToken.ThrowIfCancellationRequested();
 
                     var zipEntry = archive.CreateEntry(entry.RelativePath, CompressionLevel.Optimal);
+                    if (entry.LastModified.HasValue)
+                        zipEntry.LastWriteTime = new DateTimeOffset(entry.LastModified.Value);
 
                     if (entry.IsDirectory)
                     {
@@ -166,10 +168,13 @@ public sealed class CompressionService : ICompressionService
     {
         if (sourcePaths.Count == 1)
         {
-            // Single item: use its name without extension
-            var name = Path.GetFileNameWithoutExtension(sourcePaths[0]);
+            var single = Path.TrimEndingDirectorySeparator(sourcePaths[0]);
+            // Directories like "mi.proyecto" must keep their full name (M-05).
+            var name = Directory.Exists(single)
+                ? Path.GetFileName(single)
+                : Path.GetFileNameWithoutExtension(single);
             if (string.IsNullOrWhiteSpace(name))
-                name = Path.GetFileName(sourcePaths[0]);
+                name = Path.GetFileName(single);
             return name;
         }
 
@@ -209,12 +214,15 @@ public sealed class CompressionService : ICompressionService
                     FullPath = sourcePath,
                     RelativePath = fileInfo.Name,
                     Size = fileInfo.Length,
-                    IsDirectory = false
+                    IsDirectory = false,
+                    LastModified = fileInfo.LastWriteTime
                 });
             }
             else if (Directory.Exists(sourcePath))
             {
                 var dirInfo = new DirectoryInfo(sourcePath);
+                if (dirInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    continue;
                 var baseName = dirInfo.Name;
 
                 // Add directory entry
@@ -223,7 +231,8 @@ public sealed class CompressionService : ICompressionService
                     FullPath = sourcePath,
                     RelativePath = baseName + "/",
                     Size = 0,
-                    IsDirectory = true
+                    IsDirectory = true,
+                    LastModified = dirInfo.LastWriteTime
                 });
 
                 // Recursively add all contents
@@ -238,11 +247,15 @@ public sealed class CompressionService : ICompressionService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Add subdirectories
+        // Add subdirectories (skip junctions/symlinks to avoid loops — M-06)
         foreach (var subDir in Directory.EnumerateDirectories(directoryPath))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var subDirName = Path.GetFileName(subDir);
+            var subInfo = new DirectoryInfo(subDir);
+            if (subInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                continue;
+
+            var subDirName = subInfo.Name;
             var subRelative = relativePath + "/" + subDirName;
 
             entries.Add(new ZipEntryInfo
@@ -250,7 +263,8 @@ public sealed class CompressionService : ICompressionService
                 FullPath = subDir,
                 RelativePath = subRelative + "/",
                 Size = 0,
-                IsDirectory = true
+                IsDirectory = true,
+                LastModified = subInfo.LastWriteTime
             });
 
             CollectDirectoryEntries(subDir, subRelative, entries, cancellationToken);
@@ -266,7 +280,8 @@ public sealed class CompressionService : ICompressionService
                 FullPath = file,
                 RelativePath = relativePath + "/" + fileInfo.Name,
                 Size = fileInfo.Length,
-                IsDirectory = false
+                IsDirectory = false,
+                LastModified = fileInfo.LastWriteTime
             });
         }
     }
@@ -510,5 +525,6 @@ public sealed class CompressionService : ICompressionService
         public required string RelativePath { get; init; }
         public long Size { get; init; }
         public bool IsDirectory { get; init; }
+        public DateTime? LastModified { get; init; }
     }
 }

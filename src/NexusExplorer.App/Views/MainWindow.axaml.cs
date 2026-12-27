@@ -322,6 +322,19 @@ public partial class MainWindow : Window
     /// hidden in the tray: it saves the last known normal bounds and the maximized flag, never
     /// a minimized state.
     /// </summary>
+    public void SaveWindowStateSync()
+    {
+        if (DataContext is not MainWindowViewModel vm) return;
+        CaptureNormalBoundsIfApplicable();
+        var hasPos = _lastNormalPosition.X != int.MinValue && _lastNormalPosition.Y != int.MinValue;
+        Task.Run(() => vm.SaveSessionAsync(
+            _lastNormalWidth,
+            _lastNormalHeight,
+            hasPos ? _lastNormalPosition.X : double.NaN,
+            hasPos ? _lastNormalPosition.Y : double.NaN,
+            WindowState == WindowState.Maximized)).GetAwaiter().GetResult();
+    }
+
     public async Task SaveWindowStateAsync()
     {
         if (DataContext is not MainWindowViewModel vm) return;
@@ -356,7 +369,11 @@ public partial class MainWindow : Window
 
                 if (!double.IsNaN(windowState.X) && !double.IsNaN(windowState.Y))
                 {
-                    Position = new PixelPoint((int)windowState.X, (int)windowState.Y);
+                    var target = new PixelPoint((int)windowState.X, (int)windowState.Y);
+                    var screens = Screens?.All;
+                    // Only restore position if it intersects at least one active monitor (M-20).
+                    if (screens is null || screens.Any(s => s.WorkingArea.Contains(target)))
+                        Position = target;
                 }
             }
         }
@@ -418,10 +435,12 @@ public partial class MainWindow : Window
                 break;
 
             case LayoutMode.Split when orientation == SplitOrientation.Vertical:
+            {
+                var ratio = Math.Clamp(vm.ActiveTabSplitRatio, 0.15, 0.85);
                 // Side by side: Explorer left | Splitter | Terminal right (columns)
-                contentGrid.ColumnDefinitions[0].Width = new GridLength(3, GridUnitType.Star);
+                contentGrid.ColumnDefinitions[0].Width = new GridLength(ratio, GridUnitType.Star);
                 contentGrid.ColumnDefinitions[1].Width = new GridLength(5, GridUnitType.Pixel);
-                contentGrid.ColumnDefinitions[2].Width = new GridLength(2, GridUnitType.Star);
+                contentGrid.ColumnDefinitions[2].Width = new GridLength(1.0 - ratio, GridUnitType.Star);
                 contentGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
                 contentGrid.RowDefinitions[1].Height = new GridLength(0);
                 contentGrid.RowDefinitions[2].Height = new GridLength(0);
@@ -436,15 +455,18 @@ public partial class MainWindow : Window
                     splitter.ResizeDirection = Avalonia.Controls.GridResizeDirection.Columns;
                 }
                 break;
+            }
 
             case LayoutMode.Split: // Horizontal orientation
+            {
+                var ratio = Math.Clamp(vm.ActiveTabSplitRatio, 0.15, 0.85);
                 // Stacked: Explorer top | Splitter | Terminal bottom (rows)
                 contentGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
                 contentGrid.ColumnDefinitions[1].Width = new GridLength(0);
                 contentGrid.ColumnDefinitions[2].Width = new GridLength(0);
-                contentGrid.RowDefinitions[0].Height = new GridLength(3, GridUnitType.Star);
+                contentGrid.RowDefinitions[0].Height = new GridLength(ratio, GridUnitType.Star);
                 contentGrid.RowDefinitions[1].Height = new GridLength(5, GridUnitType.Pixel);
-                contentGrid.RowDefinitions[2].Height = new GridLength(2, GridUnitType.Star);
+                contentGrid.RowDefinitions[2].Height = new GridLength(1.0 - ratio, GridUnitType.Star);
 
                 if (explorerGrid is not null) { explorerGrid.IsVisible = true; Grid.SetColumnSpan(explorerGrid, 3); }
                 if (splitter is not null)
@@ -465,6 +487,7 @@ public partial class MainWindow : Window
                     Grid.SetColumnSpan(terminalPanel, 3);
                 }
                 break;
+            }
         }
     }
 
@@ -991,7 +1014,7 @@ public partial class MainWindow : Window
         var isTerminalFocused = IsTerminalFocused();
         var focusedElement = FocusManager?.GetFocusedElement();
         var isTextInput = focusedElement is TextBox;
-        if (isTerminalFocused || isTextInput) return;
+        if (isTerminalFocused || isTextInput || vm.HasOpenDialog) return;
 
         // File operation shortcuts (Tunnel so they fire before ListBox consumes them)
         switch (e.KeyModifiers)
@@ -1009,11 +1032,18 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case KeyModifiers.Control when e.Key == Key.A:
-                vm.SelectedItems.Clear();
-                foreach (var item in vm.Items)
-                    vm.SelectedItems.Add(item);
-                e.Handled = true;
-                break;
+                {
+                    var visibleList = this.GetVisualDescendants()
+                        .OfType<ListBox>()
+                        .FirstOrDefault(lb => lb.IsEffectivelyVisible);
+                    if (visibleList is not null)
+                        visibleList.SelectAll();
+                    vm.SelectedItems.Clear();
+                    foreach (var item in vm.Items.Where(i => !i.IsGroupHeader))
+                        vm.SelectedItems.Add(item);
+                    e.Handled = true;
+                    break;
+                }
             case KeyModifiers.Control | KeyModifiers.Shift when e.Key == Key.C:
                 vm.CopyPathCommand.Execute(null);
                 e.Handled = true;
@@ -1034,6 +1064,46 @@ public partial class MainWindow : Window
                 vm.StartRenameCommand.Execute(null);
                 e.Handled = true;
                 break;
+            case KeyModifiers.None when e.Key == Key.Enter:
+                if (vm.SelectedItem is not null && !vm.SelectedItem.IsGroupHeader)
+                {
+                    vm.OpenItemCommand.Execute(vm.SelectedItem);
+                    e.Handled = true;
+                }
+                break;
+            case KeyModifiers.None when e.Key == Key.Back:
+                if (vm.GoBackCommand.CanExecute(null))
+                {
+                    vm.GoBackCommand.Execute(null);
+                    e.Handled = true;
+                }
+                break;
+        }
+    }
+
+    protected override void OnTextInput(TextInputEventArgs e)
+    {
+        base.OnTextInput(e);
+        if (e.Handled || string.IsNullOrWhiteSpace(e.Text)) return;
+        if (DataContext is not MainWindowViewModel vm) return;
+        if (IsTerminalFocused() || FocusManager?.GetFocusedElement() is TextBox || vm.HasOpenDialog) return;
+
+        var prefix = e.Text;
+        var items = vm.Items;
+        if (items.Count == 0) return;
+
+        var startIndex = vm.SelectedItem is not null ? items.IndexOf(vm.SelectedItem) + 1 : 0;
+        for (int offset = 0; offset < items.Count; offset++)
+        {
+            var idx = (startIndex + offset) % items.Count;
+            var candidate = items[idx];
+            if (candidate.IsGroupHeader) continue;
+            if (candidate.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                vm.SelectedItem = candidate;
+                e.Handled = true;
+                return;
+            }
         }
     }
 

@@ -321,11 +321,13 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
             if (System.IO.Directory.Exists(binPath))
             {
                 System.IO.Directory.Delete(binPath, recursive: true);
+                TryDeleteCompanionMetaFile(binPath);
                 return true;
             }
             if (System.IO.File.Exists(binPath))
             {
                 System.IO.File.Delete(binPath);
+                TryDeleteCompanionMetaFile(binPath);
                 return true;
             }
         }
@@ -336,8 +338,34 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
         return false;
     }
 
+    private static void TryDeleteCompanionMetaFile(string binPath)
+    {
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(binPath);
+            var name = System.IO.Path.GetFileName(binPath);
+            if (!string.IsNullOrEmpty(dir) && name.StartsWith("$R", StringComparison.OrdinalIgnoreCase))
+            {
+                var infoFile = System.IO.Path.Combine(dir, "$I" + name[2..]);
+                if (System.IO.File.Exists(infoFile))
+                    System.IO.File.Delete(infoFile);
+            }
+        }
+        catch { /* best effort */ }
+    }
+
     private static bool InvokeDeleteVerb(Type itemType, object item)
     {
+        try
+        {
+            itemType.InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, item, ["undelete"]);
+            return true;
+        }
+        catch
+        {
+            // Fall back to verb enumeration if canonical "undelete" verb fails
+        }
+
         var verbs = itemType.InvokeMember("Verbs", BindingFlags.InvokeMethod, null, item, null);
         if (verbs is null) return false;
         var verbsType = verbs.GetType();
@@ -365,6 +393,16 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
 
     private static bool InvokeRestoreVerb(Type itemType, object item)
     {
+        try
+        {
+            itemType.InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, item, ["undelete"]);
+            return true;
+        }
+        catch
+        {
+            // Fall back to verb enumeration if canonical "undelete" verb fails
+        }
+
         var verbs = itemType.InvokeMember("Verbs", BindingFlags.InvokeMethod, null, item, null);
         if (verbs is null) return false;
         var verbsType = verbs.GetType();

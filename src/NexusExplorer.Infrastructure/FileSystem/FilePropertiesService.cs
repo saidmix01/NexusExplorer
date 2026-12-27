@@ -345,6 +345,8 @@ public sealed class FilePropertiesService : IFilePropertiesService
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
+                        if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                            continue;
                         folderCount++;
                         stack.Push(dir.FullName);
                     }

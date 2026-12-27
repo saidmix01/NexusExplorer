@@ -43,8 +43,16 @@ public sealed class WindowsTerminalSessionService : ITerminalSessionService
         var columns = (short)Math.Clamp(options.Columns, 1, 500);
         var rows = (short)Math.Clamp(options.Rows, 1, 200);
 
-        // Build command line — use -NoLogo for cleaner startup
-        var commandLine = $"\"{shellPath}\" -NoLogo";
+        // Build command line — use -NoLogo -NoExit -Command to wrap the user's prompt for OSC 9;9
+        // without injecting keystrokes into running programs or overwriting custom prompts (T-03).
+        const string oscPromptInit =
+            "if (Test-Path function:prompt) { $script:__nexusOrigPrompt = $function:prompt }; " +
+            "function global:prompt { " +
+            "$p = $executionContext.SessionState.Path.CurrentLocation.Path; " +
+            "[Console]::Write(\\\"$([char]27)]9;9;$p$([char]7)\\\"); " +
+            "if ($script:__nexusOrigPrompt) { & $script:__nexusOrigPrompt } else { \\\"PS $p> \\\" } " +
+            "}";
+        var commandLine = $"\"{shellPath}\" -NoLogo -NoExit -Command \"{oscPromptInit}\"";
 
         var process = ConPtyProcess.Start(commandLine, options.WorkingDirectory, columns, rows);
         var session = new ConPtyTerminalSession(process, options.WorkingDirectory);

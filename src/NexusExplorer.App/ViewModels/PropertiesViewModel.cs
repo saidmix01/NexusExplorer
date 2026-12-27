@@ -328,10 +328,16 @@ public partial class PropertiesViewModel : ObservableObject
             IsCalculatingSize = false;
         }
 
-        // For multiple items, show combined attributes
+        // For multiple items, show combined attributes without marking dirty (M-17)
         IsReadOnly = _items.All(i => i.IsReadOnly);
         IsHidden = _items.All(i => i.IsHidden);
+        _readOnlyChanged = false;
+        _hiddenChanged = false;
+        AttributesChanged = false;
     }
+
+    private bool _readOnlyChanged;
+    private bool _hiddenChanged;
 
     [RelayCommand]
     private async Task ApplyAttributesAsync()
@@ -340,8 +346,12 @@ public partial class PropertiesViewModel : ObservableObject
         {
             foreach (var item in _items)
             {
-                await _propertiesService.SetAttributesAsync(item.Path, IsReadOnly, IsHidden);
+                var targetReadOnly = _readOnlyChanged ? IsReadOnly : item.IsReadOnly;
+                var targetHidden = _hiddenChanged ? IsHidden : item.IsHidden;
+                await _propertiesService.SetAttributesAsync(item.Path, targetReadOnly, targetHidden);
             }
+            _readOnlyChanged = false;
+            _hiddenChanged = false;
             AttributesChanged = false;
             AttributesApplied?.Invoke();
         }
@@ -404,8 +414,17 @@ public partial class PropertiesViewModel : ObservableObject
         NavigationRequested?.Invoke(path);
     }
 
-    partial void OnIsReadOnlyChanged(bool value) => AttributesChanged = true;
-    partial void OnIsHiddenChanged(bool value) => AttributesChanged = true;
+    partial void OnIsReadOnlyChanged(bool value)
+    {
+        _readOnlyChanged = true;
+        AttributesChanged = true;
+    }
+
+    partial void OnIsHiddenChanged(bool value)
+    {
+        _hiddenChanged = true;
+        AttributesChanged = true;
+    }
 
     public void CancelCalculation()
     {

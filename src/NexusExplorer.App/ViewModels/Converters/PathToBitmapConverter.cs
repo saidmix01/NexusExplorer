@@ -26,7 +26,8 @@ public sealed class PathToBitmapConverter : IValueConverter
             if (!File.Exists(path))
                 return null;
 
-            return new Bitmap(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return Bitmap.DecodeToWidth(stream, 800);
         }
         catch
         {

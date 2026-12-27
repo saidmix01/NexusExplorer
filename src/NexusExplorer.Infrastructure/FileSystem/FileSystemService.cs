@@ -33,7 +33,7 @@ public sealed class FileSystemService : IFileSystemService
             if (!dirInfo.Exists)
             {
                 _logger.LogWarning("Directory does not exist: {Path}", path);
-                return Array.Empty<FileSystemItem>();
+                throw new DirectoryNotFoundException($"Directory does not exist: {path}");
             }
 
             foreach (var dir in dirInfo.EnumerateDirectories())
@@ -132,29 +132,41 @@ public sealed class FileSystemService : IFileSystemService
 
     public Task<IReadOnlyList<NavigationItem>> GetDrivesAsync(CancellationToken cancellationToken = default)
     {
-        var drives = DriveInfo.GetDrives()
-            .Where(d => d.IsReady)
-            .Select(d => new NavigationItem
+        return Task.Run<IReadOnlyList<NavigationItem>>(() =>
+        {
+            var drives = new List<NavigationItem>();
+            foreach (var d in DriveInfo.GetDrives())
             {
-                Name = string.IsNullOrWhiteSpace(d.VolumeLabel)
-                    ? d.Name
-                    : $"{d.VolumeLabel} ({d.Name.TrimEnd(Path.DirectorySeparatorChar)})",
-                Path = d.RootDirectory.FullName,
-                Kind = d.DriveType == DriveType.Network ? NavigationItemKind.Network : NavigationItemKind.Drive,
-                Section = d.DriveType == DriveType.Network ? NavigationSection.Network : NavigationSection.Locations
-            })
-            .ToList();
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    if (!d.IsReady) continue;
+                    drives.Add(new NavigationItem
+                    {
+                        Name = string.IsNullOrWhiteSpace(d.VolumeLabel)
+                            ? d.Name
+                            : $"{d.VolumeLabel} ({d.Name.TrimEnd(Path.DirectorySeparatorChar)})",
+                        Path = d.RootDirectory.FullName,
+                        Kind = d.DriveType == DriveType.Network ? NavigationItemKind.Network : NavigationItemKind.Drive,
+                        Section = d.DriveType == DriveType.Network ? NavigationSection.Network : NavigationSection.Locations
+                    });
+                }
+                catch
+                {
+                    // Disconnected network drive or inaccessible media — skip safely.
+                }
+            }
 
-        return Task.FromResult<IReadOnlyList<NavigationItem>>(drives.AsReadOnly());
+            return drives.AsReadOnly();
+        }, cancellationToken);
     }
 
     internal static FileSystemItem MapDirectory(DirectoryInfo dir) => new()
     {
         Name = dir.Name,
         Path = dir.FullName,
-        Type = dir.Attributes.HasFlag(FileAttributes.ReparsePoint)
-            ? FileSystemItemType.SymbolicLink
-            : FileSystemItemType.Directory,
+        Type = FileSystemItemType.Directory,
+        IsLink = dir.Attributes.HasFlag(FileAttributes.ReparsePoint),
         LastModified = dir.LastWriteTime,
         Created = dir.CreationTime,
         IsHidden = dir.Attributes.HasFlag(FileAttributes.Hidden),

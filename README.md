@@ -7,7 +7,7 @@ A modern, cross-platform desktop file manager built with .NET 10 and Avalonia UI
 The solution follows a clean, layered architecture with strict separation of concerns:
 
 ```
-NexusExplorer.sln
+NexusExplorer.slnx
 src/
   NexusExplorer.App/            UI layer (Avalonia, Views, ViewModels)
   NexusExplorer.Core/           Domain layer (models, abstractions, pure logic)
@@ -118,8 +118,8 @@ public sealed class MyService(ILogger<MyService> logger)
 | Platform | Status |
 |----------|--------|
 | Windows | Supported |
-| Linux | Supported |
-| macOS | Supported |
+| Linux | Experimental |
+| macOS | Experimental |
 
 ## Design Principles
 
@@ -140,6 +140,19 @@ Infrastructure → Platform
 Platform → Core
 ```
 
+## Default File Manager (Windows)
+
+If Nexus Explorer is registered as the default file manager and you move or delete the executable, you can restore Windows Explorer by running:
+
+```powershell
+NexusExplorer.App.exe --restore-explorer
+```
+
+Or manually remove these registry keys under `HKEY_CURRENT_USER\Software\Classes`:
+- `Directory\shell\open`
+- `Drive\shell\open`
+- `CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\opennewwindow`
+
 ## License
 
-Proprietary. All rights reserved.
+GNU General Public License v3.0 (GPLv3). See [LICENSE](LICENSE) for details.

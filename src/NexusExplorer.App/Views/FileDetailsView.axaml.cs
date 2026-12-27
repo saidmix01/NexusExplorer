@@ -211,7 +211,7 @@ public partial class FileDetailsView : UserControl
 
     private void FileList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox listBox && DataContext is MainWindowViewModel vm)
+        if (sender is ListBox listBox && listBox.IsEffectivelyVisible && DataContext is MainWindowViewModel vm)
         {
             vm.SelectedItems.Clear();
             if (listBox.SelectedItems is not null)

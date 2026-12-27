@@ -11,7 +11,8 @@ namespace NexusExplorer.App.Services;
 public sealed class SingleInstanceManager : IDisposable
 {
     private const string MutexName = @"Local\NexusExplorer_SingleInstance";
-    private const string PipeName = "NexusExplorer_ActivationPipe";
+    private static readonly string PipeName =
+        $"NexusExplorer_ActivationPipe_{System.Diagnostics.Process.GetCurrentProcess().SessionId}";
 
     private readonly Mutex _mutex;
     private CancellationTokenSource? _cts;
@@ -64,16 +65,23 @@ public sealed class SingleInstanceManager : IDisposable
         while (!token.IsCancellationRequested)
         {
             var server = new NamedPipeServerStream(
-                PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
             try
             {
                 await server.WaitForConnectionAsync(token);
             }
-            catch
+            catch (OperationCanceledException)
             {
                 server.Dispose();
                 break;
+            }
+            catch
+            {
+                server.Dispose();
+                try { await Task.Delay(250, token); } catch (OperationCanceledException) { break; }
+                continue;
             }
 
             string? path = null;

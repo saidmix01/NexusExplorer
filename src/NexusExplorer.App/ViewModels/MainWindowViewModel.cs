@@ -313,6 +313,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     private TaskCompletionSource<ConflictAction>? _conflictTcs;
     private ConflictAction? _applyToAllAction;
+    private readonly SemaphoreSlim _conflictDialogLock = new(1, 1);
+    private bool _suppressSearchClearReload;
 
     [ObservableProperty]
     private ExplorerViewMode _viewMode = ExplorerViewMode.Details;
@@ -324,13 +326,38 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private ExplorerContentMode _contentMode = ExplorerContentMode.Files;
 
-    private bool _isPermanentDelete;
-    private bool _isEmptyRecycleBin;
-    private bool _isDeleteFromBin;
+    private enum PendingDeleteMode
+    {
+        Recycle,
+        Permanent,
+        EmptyRecycleBin,
+        DeleteFromRecycleBin
+    }
+
+    private sealed record PendingDelete(PendingDeleteMode Mode, IReadOnlyList<string> Paths);
+
+    private PendingDelete? _pendingDelete;
+
+    public bool HasOpenDialog =>
+        IsDeleteConfirmationVisible ||
+        IsCloseConfirmationVisible ||
+        IsCreateDialogVisible ||
+        IsGroupDialogVisible ||
+        IsMoveToDialogVisible ||
+        IsConflictResolutionVisible;
 
     partial void OnCurrentPathChanged(string value)
     {
         OnPropertyChanged(nameof(IsRecycleBinView));
+        OnPropertyChanged(nameof(CanModifyCurrentDirectory));
+        CutSelectedCommand.NotifyCanExecuteChanged();
+        CopySelectedCommand.NotifyCanExecuteChanged();
+        PasteCommand.NotifyCanExecuteChanged();
+        StartRenameCommand.NotifyCanExecuteChanged();
+        DuplicateSelectedCommand.NotifyCanExecuteChanged();
+        CompressSelectedCommand.NotifyCanExecuteChanged();
+        ShowMoveToCommand.NotifyCanExecuteChanged();
+        ShowCopyToCommand.NotifyCanExecuteChanged();
 
         // Persist navigation (the active tab's path changed) so the restored session matches.
         ScheduleSessionSave();
@@ -688,264 +715,16 @@ public partial class MainWindowViewModel : ObservableObject
     public bool CanGoForward => _tabService?.ActiveTab?.CanGoForward ?? false;
     public bool CanGoUp => _tabService?.ActiveTab?.CanGoUp ?? false;
 
-    // --- Session persistence ---
-
-    private async Task RestoreSessionAsync()
-    {
-        var launchPath = App.InitialLaunchPath;
-        var hasLaunchPath = !string.IsNullOrWhiteSpace(launchPath) && Directory.Exists(launchPath);
-        var restoredTabs = false;
-        try
-        {
-            var state = await _statePersistence.LoadAsync();
-            if (state is not null && state.Tabs.Count > 0)
-            {
-                restoredTabs = true;
-                // Restore preferences
-                IsPreviewVisible = state.Preferences.ShowPreviewPanel;
-                IconZoomLevel = state.Preferences.IconZoomLevel;
-                // Normalize legacy persisted theme values (Light/Dark/System) onto the
-                // current four-theme set so the Settings selection reflects reality.
-                CurrentTheme = NormalizeTheme(state.Preferences.Theme);
-
-                if (!string.IsNullOrWhiteSpace(state.Preferences.GlobalHotkeyShortcut))
-                    GlobalHotkeyShortcut = state.Preferences.GlobalHotkeyShortcut;
-                GlobalHotkeyEnabled = state.Preferences.GlobalHotkeyEnabled;
-
-                // Reflect the real OS startup state (registry is the source of truth).
-                StartWithWindows = OperatingSystem.IsWindows()
-                    && NexusExplorer.Platform.Windows.StartupService.IsEnabled();
-
-                // Restore tabs
-                for (int i = 0; i < state.Tabs.Count; i++)
-                {
-                    var ts = state.Tabs[i];
-                    var path = Directory.Exists(ts.CurrentPath) ? ts.CurrentPath : _platformService.HomePath;
-                    // Keep the saved title only if the tab reopens at the same location; otherwise
-                    // (virtual paths such as color groups, or a deleted folder) let the tab derive
-                    // its title from the path it actually opens.
-                    var title = string.Equals(path, ts.CurrentPath, StringComparison.OrdinalIgnoreCase) ? ts.Title : null;
-                    var tab = new TabItem(path, title, ts.BackStack, ts.ForwardStack)
-                    {
-                        // List mode was removed from the UI; coerce legacy saves to Details.
-                        ViewMode = ts.ViewMode == ExplorerViewMode.List ? ExplorerViewMode.Details : ts.ViewMode,
-                        LayoutMode = ts.LayoutMode,
-                        SplitOrientation = ts.SplitOrientation,
-                        SplitRatio = ts.SplitRatio,
-                        SortMode = ts.SortMode,
-                        SortDirection = ts.SortDirection,
-                        GroupMode = ts.GroupMode,
-                        ShowHiddenFiles = ts.ShowHiddenFiles,
-                        IsTerminalOpen = ts.IsTerminalOpen
-                    };
-                    _tabService.AddTab(tab, activate: i == state.ActiveTabIndex);
-                }
-            }
-            else if (!hasLaunchPath)
-            {
-                // No saved state and no launch path: create default Home tab.
-                _tabService.CreateTab(_platformService.HomePath, "Home");
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to restore session; falling back to default tab");
-            // Fallback to default if restore fails (unless we have a launch path to open).
-            if (_tabService.Tabs.Count == 0 && !hasLaunchPath)
-                _tabService.CreateTab(_platformService.HomePath, "Home");
-        }
-
-        // If launched with a folder (e.g. "Reveal in Explorer" or a folder double-click):
-        //  - if we restored/have existing tabs, open it in a NEW tab (keep the user's tabs);
-        //  - if this is a fresh launch with no tabs yet, open it as the single tab (no extra Home).
-        if (hasLaunchPath)
-        {
-            App.InitialLaunchPath = null;
-            if (restoredTabs || _tabService.Tabs.Count > 0)
-                OpenFolder(launchPath);
-            else
-            {
-                _tabService.CreateTab(launchPath!);
-                LoadDirectory(launchPath!);
-            }
-        }
-
-        RegisterGlobalHotkeyOnStartup();
-
-        // Restore is complete: from now on, persist tab changes as they happen so a PC shutdown
-        // (which kills the process without a window-close) never resurrects stale tabs.
-        _sessionRestored = true;
-    }
-
-    private bool _sessionRestored;
-
-    /// <summary>
-    /// Opens the given folder in a NEW tab (used for external launches: shell "open"/"reveal",
-    /// folder double-click, and single-instance activation). Creating a new tab preserves
-    /// whatever the user was already looking at.
-    /// </summary>
-    [RelayCommand]
-    private void OpenFolder(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path)) return;
-        if (!Directory.Exists(path) && !VirtualPaths.IsVirtual(path)) return;
-
-        // If this folder is already open in a tab, activate that tab instead of duplicating it.
-        var existing = _tabService.Tabs.FirstOrDefault(t =>
-            string.Equals(t.CurrentPath, path, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
-        {
-            _tabService.ActivateTab(existing.Id);
-            return;
-        }
-
-        _tabService.CreateTab(path);
-        LoadDirectory(path);
-    }
-
-    /// <summary>
-    /// Saves the current session state. Called from the View on window closing.
-    /// </summary>
-    public async Task SaveSessionAsync(double windowWidth, double windowHeight, double windowX, double windowY, bool isMaximized)
-    {
-        var window = new WindowBoundsState
-        {
-            Width = windowWidth,
-            Height = windowHeight,
-            X = windowX,
-            Y = windowY,
-            IsMaximized = isMaximized
-        };
-        _lastWindowBounds = window;
-        await _statePersistence.SaveAsync(BuildAppState(window));
-    }
-
-    /// <summary>
-    /// Builds the full <see cref="AppState"/> snapshot (tabs, preferences, sidebar) for the
-    /// given window bounds.
-    /// </summary>
-    private AppState BuildAppState(WindowBoundsState window)
-    {
-        var state = new AppState
-        {
-            Window = window,
-            ActiveTabIndex = Math.Max(0, _tabService.Tabs.ToList().FindIndex(t => t.IsActive)),
-            Preferences = new UserPreferences
-            {
-                ShowPreviewPanel = IsPreviewVisible,
-                IconZoomLevel = IconZoomLevel,
-                PinnedFavorites = _pinnedFavorites.ToList(),
-                Theme = CurrentTheme,
-                GlobalHotkeyEnabled = GlobalHotkeyEnabled,
-                GlobalHotkeyShortcut = GlobalHotkeyShortcut,
-                StartWithWindows = StartWithWindows
-            },
-            SidebarGroups = SidebarGroups.Select(g => new SidebarGroupState
-            {
-                Id = g.Id,
-                Name = g.Name,
-                IsSystem = g.IsSystem,
-                IsExpanded = g.IsExpanded,
-                Items = g.IsSystem
-                    ? []
-                    : g.Items.Select(i => new SidebarItemState
-                    {
-                        Path = i.Path,
-                        DisplayName = i.Name
-                    }).ToList()
-            }).ToList()
-        };
-
-        foreach (var tab in _tabService.Tabs)
-        {
-            state.Tabs.Add(new TabState
-            {
-                CurrentPath = tab.CurrentPath,
-                Title = tab.Title,
-                ViewMode = tab.ViewMode,
-                LayoutMode = tab.LayoutMode,
-                SplitOrientation = tab.SplitOrientation,
-                SplitRatio = tab.SplitRatio,
-                SortMode = tab.SortMode,
-                SortDirection = tab.SortDirection,
-                GroupMode = tab.GroupMode,
-                ShowHiddenFiles = tab.ShowHiddenFiles,
-                IsTerminalOpen = tab.IsTerminalOpen,
-                BackStack = tab.BackStackSnapshot.ToList(),
-                ForwardStack = tab.ForwardStackSnapshot.ToList()
-            });
-        }
-
-        return state;
-    }
-
-    // Last window bounds captured on a window-close save; reused when persisting mid-session
-    // (tab open/close/navigation) so the saved state always reflects the current tabs even if
-    // the process is later killed by a PC shutdown while sitting in the tray.
-    private WindowBoundsState? _lastWindowBounds;
-    private CancellationTokenSource? _sessionSaveCts;
-
-    /// <summary>
-    /// Debounced "save the session now" used whenever tabs change or we navigate, so the
-    /// persisted tab set stays current without waiting for the window to close.
-    /// </summary>
-    private void ScheduleSessionSave()
-    {
-        // Don't start persisting until the initial session restore has populated the tabs,
-        // otherwise an early (empty) save could wipe the user's saved tabs.
-        if (!_sessionRestored) return;
-
-        _sessionSaveCts?.Cancel();
-        _sessionSaveCts?.Dispose();
-        _sessionSaveCts = new CancellationTokenSource();
-        var ct = _sessionSaveCts.Token;
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Task.Delay(600, ct);
-                await SaveSessionStateOnlyAsync();
-            }
-            catch (OperationCanceledException) { /* superseded by a newer change */ }
-            catch (Exception ex) { _logger.LogWarning(ex, "Debounced session save failed."); }
-        }, ct);
-    }
-
-    /// <summary>
-    /// Persists tabs/preferences immediately, reusing the last known window bounds (or the
-    /// persisted ones) so we never need the live window to save tab changes.
-    /// </summary>
-    public async Task SaveSessionStateOnlyAsync()
-    {
-        try
-        {
-            var window = _lastWindowBounds
-                ?? (await _statePersistence.LoadAsync())?.Window
-                ?? new WindowBoundsState { Width = 1100, Height = 720, X = double.NaN, Y = double.NaN };
-            await _statePersistence.SaveAsync(BuildAppState(window));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to persist session state.");
-        }
-    }
-
-    /// <summary>
-    /// Loads window bounds from persisted state. Called from the View on startup.
-    /// </summary>
-    public async Task<WindowBoundsState?> GetPersistedWindowStateAsync()
-    {
-        var state = await _statePersistence.LoadAsync();
-        return state?.Window;
-    }
-
     // --- Selection changed handler ---
 
     partial void OnSelectedItemChanged(FileSystemItem? value)
     {
         if (_tabService?.ActiveTab is not null)
+        {
             _tabService.ActiveTab.SelectedItem = value;
+            if (!IsLoading)
+                _tabService.ActiveTab.SelectedItemPath = value?.Path;
+        }
 
         if (IsPreviewVisible)
             LoadPreviewAsync(value);
@@ -1033,8 +812,9 @@ public partial class MainWindowViewModel : ObservableObject
             catch { }
         }
 
-        // Normalize path separators
-        path = path.Replace('/', '\\');
+        // Normalize path separators (Windows only) and bare drive letters (F-04, A-07)
+        if (OperatingSystem.IsWindows())
+            path = Helpers.LaunchArgsHelper.NormalizeDrivePath(path.Replace('/', '\\'));
 
         IsAddressBarEditing = false;
 
@@ -1059,158 +839,6 @@ public partial class MainWindowViewModel : ObservableObject
             // Check if it's a potential UNC path or unmapped drive
             StatusText = $"Path not found: {path}";
         }
-    }
-
-    // --- Tab commands ---
-
-    [RelayCommand]
-    private void NewTab()
-    {
-        var path = _platformService.HomePath;
-        _tabService.CreateTab(path);
-    }
-
-    [RelayCommand]
-    private void NewTabAtPath(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path)) return;
-        _tabService.CreateTab(path);
-    }
-
-    [RelayCommand]
-    private void CloseTab(string? tabId)
-    {
-        if (string.IsNullOrEmpty(tabId)) return;
-
-        var tab = _tabService.Tabs.FirstOrDefault(t => t.Id == tabId);
-        if (tab is null) return;
-
-        // If terminal is running, show confirmation
-        // Use IsTerminalOpen + check IsSessionActive via Terminal ViewModel if it's the active tab
-        // to avoid calling native IsRunning on the UI thread
-        var isTerminalBusy = tab.IsTerminalOpen && (
-            _tabService.ActiveTab.Id == tabId
-                ? Terminal.IsSessionActive
-                : tab.TerminalSession is not null);
-
-        if (isTerminalBusy)
-        {
-            _pendingCloseTabId = tabId;
-            IsTerminalCloseConfirmVisible = true;
-            return;
-        }
-
-        Terminal.DisposeTabTerminal(tab);
-        _tabService.CloseTab(tabId);
-    }
-
-    // --- Terminal close confirmation ---
-
-    [ObservableProperty]
-    private bool _isTerminalCloseConfirmVisible;
-
-    private string? _pendingCloseTabId;
-
-    [RelayCommand]
-    private void ConfirmTerminalClose()
-    {
-        IsTerminalCloseConfirmVisible = false;
-        if (_pendingCloseTabId is null) return;
-
-        var tab = _tabService.Tabs.FirstOrDefault(t => t.Id == _pendingCloseTabId);
-        if (tab is not null)
-            Terminal.DisposeTabTerminal(tab);
-        _tabService.CloseTab(_pendingCloseTabId);
-        _pendingCloseTabId = null;
-    }
-
-    [RelayCommand]
-    private void CancelTerminalClose()
-    {
-        IsTerminalCloseConfirmVisible = false;
-        _pendingCloseTabId = null;
-    }
-
-    [RelayCommand]
-    private void CloseActiveTab()
-    {
-        var tab = _tabService.ActiveTab;
-        if (tab.IsTerminalOpen && Terminal.IsSessionActive)
-        {
-            _pendingCloseTabId = tab.Id;
-            IsTerminalCloseConfirmVisible = true;
-            return;
-        }
-        Terminal.DisposeTabTerminal(tab);
-        _tabService.CloseTab(tab.Id);
-    }
-
-    [RelayCommand]
-    private void DuplicateTab(string? tabId)
-    {
-        if (string.IsNullOrEmpty(tabId)) return;
-        var source = _tabService.Tabs.FirstOrDefault(t => t.Id == tabId);
-        if (source is null) return;
-        _tabService.CreateTab(source.CurrentPath, source.Title);
-    }
-
-    [RelayCommand]
-    private void CloseOtherTabs(string? tabId)
-    {
-        if (string.IsNullOrEmpty(tabId)) return;
-        var idsToClose = _tabService.Tabs
-            .Where(t => t.Id != tabId)
-            .Select(t => t.Id)
-            .ToList();
-        foreach (var id in idsToClose)
-        {
-            var tab = _tabService.Tabs.FirstOrDefault(t => t.Id == id);
-            if (tab is not null) Terminal.DisposeTabTerminal(tab);
-            _tabService.CloseTab(id);
-        }
-    }
-
-    [RelayCommand]
-    private void CloseAllTabs()
-    {
-        // Close all except the last one (at least one must remain), then navigate to home
-        var ids = _tabService.Tabs.Select(t => t.Id).ToList();
-        for (int i = ids.Count - 1; i >= 1; i--)
-        {
-            var tab = _tabService.Tabs.FirstOrDefault(t => t.Id == ids[i]);
-            if (tab is not null) Terminal.DisposeTabTerminal(tab);
-            _tabService.CloseTab(ids[i]);
-        }
-        // Navigate the remaining tab to home
-        var remaining = _tabService.ActiveTab;
-        remaining.NavigateTo(_platformService.HomePath);
-        LoadDirectory(_platformService.HomePath);
-    }
-
-    [RelayCommand]
-    private void ActivateTab(string? tabId)
-    {
-        if (string.IsNullOrEmpty(tabId)) return;
-        _tabService.ActivateTab(tabId);
-    }
-
-    [RelayCommand]
-    private void NextTab()
-    {
-        _tabService.ActivateNextTab();
-    }
-
-    [RelayCommand]
-    private void PreviousTab()
-    {
-        _tabService.ActivatePreviousTab();
-    }
-
-    [RelayCommand]
-    private void MoveTab(int[]? indices)
-    {
-        if (indices is not { Length: 2 }) return;
-        _tabService.MoveTab(indices[0], indices[1]);
     }
 
     // --- Terminal commands ---
@@ -1291,139 +919,6 @@ public partial class MainWindowViewModel : ObservableObject
     private void TogglePreview()
     {
         IsPreviewVisible = !IsPreviewVisible;
-    }
-
-    // --- File operation commands ---
-
-    [RelayCommand]
-    private void CopySelected()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count > 0)
-        {
-            _clipboardService.SetCopy(paths);
-            StatusText = $"{_clipboardService.Count} item(s) in clipboard";
-        }
-    }
-
-    [RelayCommand]
-    private void ClearClipboard()
-    {
-        _clipboardService.Clear();
-        StatusText = "Clipboard cleared";
-    }
-
-    [RelayCommand]
-    private void CopyPath()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-        var text = string.Join(Environment.NewLine, paths);
-        CopyTextToClipboardRequested?.Invoke(text);
-        StatusText = paths.Count == 1 ? "Path copied" : $"{paths.Count} paths copied";
-    }
-
-    /// <summary>
-    /// Fired when CopyPath needs to set text on the system clipboard.
-    /// The View subscribes to this to perform the actual clipboard write.
-    /// </summary>
-    public event Action<string>? CopyTextToClipboardRequested;
-
-    // --- Compress command ---
-
-    [RelayCommand]
-    private async Task CompressSelectedAsync()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        var title = paths.Count == 1
-            ? $"Compressing '{Path.GetFileName(paths[0])}'"
-            : $"Compressing {paths.Count} items";
-
-        // Managed background operation (File Operation Center, survives tray, cancellable).
-        var result = await _fileOperationManager.CompressAsync(paths, title);
-
-        if (result.Success)
-            StatusText = $"Created {Path.GetFileName(result.ArchivePath)}";
-        else if (!result.Cancelled && result.Error is not null)
-            StatusText = result.Error;
-
-        await RefreshCurrentDirectoryAsync();
-    }
-
-    [RelayCommand]
-    private async Task ExtractSelectedAsync()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        // Only extract ZIP files
-        var archivePath = paths.FirstOrDefault(p =>
-            p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
-        if (archivePath is null)
-        {
-            StatusText = "No ZIP file selected for extraction.";
-            return;
-        }
-
-        var title = $"Extracting '{Path.GetFileName(archivePath)}'";
-
-        // Suppress watcher refreshes during extraction to avoid list churn.
-        using var _suppress = _fileWatcherService.Suppress();
-
-        // Managed background operation (File Operation Center, survives tray, cancellable).
-        var result = await _fileOperationManager.ExtractAsync(archivePath, null, title);
-
-        if (result.Success)
-            StatusText = $"Extracted to {Path.GetFileName(result.ArchivePath)}";
-        else if (!result.Cancelled && result.Error is not null)
-            StatusText = result.Error;
-
-        await RefreshCurrentDirectoryAsync();
-    }
-
-    // --- WinRAR integration ---
-
-    public bool IsWinRarAvailable =>
-        OperatingSystem.IsWindows() && NexusExplorer.Platform.Windows.WinRarService.IsAvailable;
-
-    [RelayCommand]
-    private void OpenWithWinRar()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        var item = SelectedItem;
-        if (item is null) return;
-        NexusExplorer.Platform.Windows.WinRarService.OpenInWinRar(item.Path);
-    }
-
-    [RelayCommand]
-    private void ExtractHereWithWinRar()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        var item = SelectedItem;
-        if (item is null) return;
-        NexusExplorer.Platform.Windows.WinRarService.ExtractHere(item.Path);
-        _ = RefreshCurrentDirectoryAsync();
-    }
-
-    [RelayCommand]
-    private void ExtractToFolderWithWinRar()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        var item = SelectedItem;
-        if (item is null) return;
-        NexusExplorer.Platform.Windows.WinRarService.ExtractToFolder(item.Path);
-        _ = RefreshCurrentDirectoryAsync();
-    }
-
-    [RelayCommand]
-    private void AddToArchiveWithWinRar()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-        NexusExplorer.Platform.Windows.WinRarService.AddToArchiveDialog(paths);
     }
 
     // --- Default Explorer registration ---
@@ -1523,7 +1018,7 @@ public partial class MainWindowViewModel : ObservableObject
     // --- Global hotkey ---
 
     private const string GlobalHotkeyId = "open-nexus";
-    private const string DefaultGlobalHotkey = "Ctrl+Alt+E";
+    private const string DefaultGlobalHotkey = "Ctrl+Shift+Space";
 
     [ObservableProperty]
     private string _globalHotkeyShortcut = DefaultGlobalHotkey;
@@ -1775,816 +1270,6 @@ public partial class MainWindowViewModel : ObservableObject
         LoadDirectory(CurrentPath);
     }
 
-    // --- Move To / Copy To dialog ---
-
-    [RelayCommand]
-    private void ShowMoveTo()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-        _isMoveToModeCopy = false;
-        MoveToDialogTitle = "Move To";
-        MoveToCurrentPath = _platformService.HomePath;
-        LoadMoveToItems(MoveToCurrentPath);
-        IsMoveToDialogVisible = true;
-    }
-
-    [RelayCommand]
-    private void ShowCopyTo()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-        _isMoveToModeCopy = true;
-        MoveToDialogTitle = "Copy To";
-        MoveToCurrentPath = _platformService.HomePath;
-        LoadMoveToItems(MoveToCurrentPath);
-        IsMoveToDialogVisible = true;
-    }
-
-    [RelayCommand]
-    private void MoveToNavigate(string? path)
-    {
-        if (string.IsNullOrEmpty(path)) return;
-        if (!Directory.Exists(path)) return;
-        MoveToCurrentPath = path;
-        LoadMoveToItems(path);
-    }
-
-    [RelayCommand]
-    private void MoveToGoUp()
-    {
-        var parent = Path.GetDirectoryName(MoveToCurrentPath);
-        if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
-        {
-            MoveToCurrentPath = parent;
-            LoadMoveToItems(parent);
-        }
-    }
-
-    [RelayCommand]
-    private async Task ConfirmMoveToAsync()
-    {
-        IsMoveToDialogVisible = false;
-        var destination = MoveToCurrentPath;
-        if (string.IsNullOrEmpty(destination) || !Directory.Exists(destination)) return;
-
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        // Use SendToService to perform the actual copy/move
-        var target = new SendToTarget { Name = Path.GetFileName(destination), Path = destination };
-        if (_isMoveToModeCopy)
-        {
-            await _sendToService.SendToAsync(paths, target);
-            StatusText = $"Copied {paths.Count} item(s) to {Path.GetFileName(destination)}";
-        }
-        else
-        {
-            // Move: copy then delete originals
-            var result = await _sendToService.SendToAsync(paths, target);
-            if (result.Success)
-            {
-                foreach (var p in paths)
-                {
-                    try
-                    {
-                        if (Directory.Exists(p)) Directory.Delete(p, true);
-                        else if (File.Exists(p)) File.Delete(p);
-                    }
-                    catch { /* Best effort delete */ }
-                }
-                StatusText = $"Moved {paths.Count} item(s) to {Path.GetFileName(destination)}";
-                await RefreshCurrentDirectoryAsync();
-            }
-            else
-            {
-                StatusText = result.Error ?? "Move failed";
-            }
-        }
-    }
-
-    [RelayCommand]
-    private void CancelMoveTo()
-    {
-        IsMoveToDialogVisible = false;
-    }
-
-    private void LoadMoveToItems(string path)
-    {
-        MoveToItems.Clear();
-        try
-        {
-            var dirInfo = new DirectoryInfo(path);
-            foreach (var dir in dirInfo.EnumerateDirectories().OrderBy(d => d.Name))
-            {
-                if ((dir.Attributes & FileAttributes.Hidden) != 0) continue;
-                if ((dir.Attributes & FileAttributes.System) != 0) continue;
-                MoveToItems.Add(new FileSystemItem
-                {
-                    Name = dir.Name,
-                    Path = dir.FullName,
-                    Type = FileSystemItemType.Directory,
-                    LastModified = dir.LastWriteTime
-                });
-            }
-        }
-        catch
-        {
-            // Access denied or other error — show empty
-        }
-    }
-
-    [RelayCommand]
-    private void CutSelected()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count > 0)
-            _clipboardService.SetCut(paths);
-    }
-
-    [RelayCommand]
-    private async Task PasteAsync()
-    {
-        if (!_clipboardService.HasContent || _clipboardService.Current is null) return;
-
-        using var _suppress = _fileWatcherService.Suppress();
-        var op = _clipboardService.Current;
-        _applyToAllAction = null;
-        ApplyConflictToAll = false;
-
-        var sourcePaths = op.Paths.ToList();
-        var title = op.IsCut
-            ? (sourcePaths.Count == 1 ? $"Moving '{Path.GetFileName(sourcePaths[0])}'" : $"Moving {sourcePaths.Count} items")
-            : (sourcePaths.Count == 1 ? $"Copying '{Path.GetFileName(sourcePaths[0])}'" : $"Copying {sourcePaths.Count} items");
-
-        FileOperationResult result;
-        if (op.IsCut)
-        {
-            result = await _fileOperationManager.MoveAsync(sourcePaths, CurrentPath, title,
-                conflictResolver: HandleConflictAsync);
-        }
-        else
-        {
-            result = await _fileOperationManager.CopyAsync(sourcePaths, CurrentPath, title,
-                conflictResolver: HandleConflictAsync);
-        }
-
-        if (result.Success) _clipboardService.Clear();
-
-        // Record in undo history
-        if (result.Success && result.ItemsProcessed > 0)
-        {
-            var opType = op.IsCut ? UndoOperationType.Move : UndoOperationType.Copy;
-            var entries = op.Paths.Select(p => new UndoEntry
-            {
-                SourcePath = p,
-                DestinationPath = Path.Combine(CurrentPath, Path.GetFileName(p)),
-                IsDirectory = Directory.Exists(Path.Combine(CurrentPath, Path.GetFileName(p)))
-            }).ToList();
-
-            var desc = entries.Count == 1
-                ? $"{(op.IsCut ? "Move" : "Copy")} '{Path.GetFileName(entries[0].SourcePath)}'"
-                : $"{(op.IsCut ? "Move" : "Copy")} {entries.Count} items";
-
-            _historyService.AddOperation(new UndoableOperation
-            {
-                Type = opType,
-                Description = desc,
-                Entries = entries
-            });
-        }
-
-        await RefreshCurrentDirectoryAsync();
-        if (!result.Success && !result.Cancelled && result.Error is not null)
-            StatusText = result.Error;
-    }
-
-    // --- Drag & Drop ---
-
-    [ObservableProperty]
-    private bool _isDragOver;
-
-    [ObservableProperty]
-    private string? _dropTargetPath;
-
-    /// <summary>
-    /// Executes a drop operation: moves (internal) or copies (external) source files to the destination.
-    /// Reuses the same file operation infrastructure as Paste.
-    /// </summary>
-    public async Task ExecuteDropAsync(IReadOnlyList<string> sourcePaths, string destinationPath, DropEffect effect)
-    {
-        if (sourcePaths.Count == 0 || string.IsNullOrEmpty(destinationPath))
-            return;
-
-        using var _suppress = _fileWatcherService.Suppress();
-
-        _applyToAllAction = null;
-        ApplyConflictToAll = false;
-
-        var isCopy = effect == DropEffect.Copy;
-        var title = isCopy
-            ? (sourcePaths.Count == 1 ? $"Copying '{Path.GetFileName(sourcePaths[0])}'" : $"Copying {sourcePaths.Count} items")
-            : (sourcePaths.Count == 1 ? $"Moving '{Path.GetFileName(sourcePaths[0])}'" : $"Moving {sourcePaths.Count} items");
-
-        FileOperationResult result;
-        if (isCopy)
-        {
-            result = await _fileOperationManager.CopyAsync(sourcePaths, destinationPath, title,
-                conflictResolver: HandleConflictAsync);
-        }
-        else
-        {
-            result = await _fileOperationManager.MoveAsync(sourcePaths, destinationPath, title,
-                conflictResolver: HandleConflictAsync);
-        }
-
-        // Record undo
-        if (result.Success && result.ItemsProcessed > 0)
-        {
-            var opType = isCopy ? UndoOperationType.Copy : UndoOperationType.Move;
-            var entries = sourcePaths.Select(p => new UndoEntry
-            {
-                SourcePath = p,
-                DestinationPath = Path.Combine(destinationPath, Path.GetFileName(p)),
-                IsDirectory = Directory.Exists(Path.Combine(destinationPath, Path.GetFileName(p)))
-            }).ToList();
-
-            var desc = entries.Count == 1
-                ? $"{(isCopy ? "Copy" : "Move")} '{Path.GetFileName(entries[0].SourcePath)}'"
-                : $"{(isCopy ? "Copy" : "Move")} {entries.Count} items";
-
-            _historyService.AddOperation(new UndoableOperation
-            {
-                Type = opType,
-                Description = desc,
-                Entries = entries
-            });
-        }
-
-        IsDragOver = false;
-        DropTargetPath = null;
-
-        if (!result.Success && !result.Cancelled && result.Error is not null)
-            StatusText = result.Error;
-        
-        // Refresh if the current path is the destination or the source
-        LoadDirectory(CurrentPath);
-    }
-
-    /// <summary>
-    /// Gets paths of currently selected items for starting a drag operation.
-    /// If the specified item is not in the selection, selects it first.
-    /// </summary>
-    public IReadOnlyList<string> GetDragPaths(FileSystemItem? draggedItem)
-    {
-        if (draggedItem is null || draggedItem.IsGroupHeader)
-            return [];
-
-        // If the dragged item is already in the selection, drag the whole selection
-        if (SelectedItems.Contains(draggedItem))
-            return SelectedItems.Select(i => i.Path).ToList();
-
-        // Otherwise, select just this item
-        SelectedItem = draggedItem;
-        return [draggedItem.Path];
-    }
-
-    [RelayCommand]
-    private async Task DeleteSelectedAsync()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        IsDeleteConfirmationVisible = true;
-
-        // Inside the Recycle Bin, deleting is permanent (there is no further bin to move to),
-        // matching Windows Explorer behavior.
-        if (CurrentPath == VirtualPaths.RecycleBin)
-        {
-            _isDeleteFromBin = true;
-            DeleteConfirmationMessage = paths.Count == 1
-                ? $"Permanently delete '{Path.GetFileName(paths[0])}'? This cannot be undone."
-                : $"Permanently delete {paths.Count} items? This cannot be undone.";
-            return;
-        }
-
-        // Confirmation is handled by the View showing a dialog
-        DeleteConfirmationMessage = paths.Count == 1
-            ? $"Move '{Path.GetFileName(paths[0])}' to the Recycle Bin?"
-            : $"Move {paths.Count} items to the Recycle Bin?";
-    }
-
-    [RelayCommand]
-    private async Task ConfirmDeleteAsync()
-    {
-        IsDeleteConfirmationVisible = false;
-
-        // Empty-Recycle-Bin reuses this confirmation overlay.
-        if (_isEmptyRecycleBin)
-        {
-            _isEmptyRecycleBin = false;
-            if (_recycleBinQuery is not null)
-            {
-                var ok = await _recycleBinQuery.EmptyAsync();
-                StatusText = ok ? "Recycle Bin emptied." : "Couldn't empty the Recycle Bin.";
-                if (CurrentPath == VirtualPaths.RecycleBin)
-                    LoadDirectory(VirtualPaths.RecycleBin);
-            }
-            return;
-        }
-
-        // Permanent delete of selected items FROM inside the Recycle Bin.
-        if (_isDeleteFromBin)
-        {
-            _isDeleteFromBin = false;
-            var binPaths = GetSelectedPaths();
-            if (binPaths.Count == 0 || _recycleBinQuery is null) return;
-
-            int removed = 0;
-            foreach (var original in binPaths)
-            {
-                if (await _recycleBinQuery.DeleteAsync(original))
-                    removed++;
-            }
-            StatusText = removed == 0
-                ? "Nothing was deleted."
-                : removed == 1 ? "Permanently deleted 1 item." : $"Permanently deleted {removed} items.";
-
-            if (CurrentPath == VirtualPaths.RecycleBin)
-                LoadDirectory(VirtualPaths.RecycleBin);
-            return;
-        }
-
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        using var _suppress = _fileWatcherService.Suppress();
-
-        var useRecycleBin = !_isPermanentDelete;
-        var title = useRecycleBin
-            ? (paths.Count == 1 ? $"Moving '{Path.GetFileName(paths[0])}' to Recycle Bin" : $"Moving {paths.Count} items to Recycle Bin")
-            : (paths.Count == 1 ? $"Deleting '{Path.GetFileName(paths[0])}'" : $"Deleting {paths.Count} items");
-
-        var result = await _fileOperationManager.DeleteAsync(paths, useRecycleBin, title);
-
-        _isPermanentDelete = false;
-        if (result.Success)
-        {
-            // Record in undo history (delete to recycle bin is not safely reversible programmatically)
-            var entries = paths.Select(p => new UndoEntry
-            {
-                SourcePath = p,
-                DestinationPath = "",
-                IsDirectory = Directory.Exists(p) // Note: may be false since item is already deleted
-            }).ToList();
-
-            var desc = entries.Count == 1
-                ? $"Delete '{Path.GetFileName(entries[0].SourcePath)}'"
-                : $"Delete {entries.Count} items";
-
-            _historyService.AddOperation(new UndoableOperation
-            {
-                Type = UndoOperationType.Delete,
-                Description = desc,
-                Entries = entries,
-                IsReversible = false // Cannot programmatically restore from recycle bin
-            });
-
-            await RefreshCurrentDirectoryAsync();
-        }
-        else if (result.Cancelled)
-            StatusText = "Delete cancelled";
-        else if (result.Error is not null)
-            StatusText = result.Error;
-    }
-
-    [RelayCommand]
-    private void CancelDelete()
-    {
-        IsDeleteConfirmationVisible = false;
-        _isPermanentDelete = false;
-        _isEmptyRecycleBin = false;
-        _isDeleteFromBin = false;
-    }
-
-    [RelayCommand]
-    private async Task PermanentDeleteSelectedAsync()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        IsDeleteConfirmationVisible = true;
-        DeleteConfirmationMessage = paths.Count == 1
-            ? $"Permanently delete '{Path.GetFileName(paths[0])}'? This cannot be undone."
-            : $"Permanently delete {paths.Count} items? This cannot be undone.";
-        _isPermanentDelete = true;
-    }
-
-    /// <summary>True when the current view is the Recycle Bin (enables restore/empty actions).</summary>
-    public bool IsRecycleBinView => CurrentPath == VirtualPaths.RecycleBin;
-
-    /// <summary>
-    /// Restores the selected Recycle Bin items to their original locations.
-    /// Each selected item's Path is the original path (set by the loader).
-    /// </summary>
-    [RelayCommand]
-    private async Task RestoreSelectedAsync()
-    {
-        if (_recycleBinQuery is null || CurrentPath != VirtualPaths.RecycleBin) return;
-
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        int restored = 0;
-        foreach (var original in paths)
-        {
-            if (await _recycleBinQuery.RestoreAsync(original))
-                restored++;
-        }
-
-        StatusText = restored == 0
-            ? "Nothing was restored."
-            : restored == 1 ? "Restored 1 item." : $"Restored {restored} items.";
-
-        LoadDirectory(VirtualPaths.RecycleBin);
-    }
-
-    /// <summary>Permanently empties the entire Recycle Bin (asks for confirmation via overlay).</summary>
-    [RelayCommand]
-    private void EmptyRecycleBin()
-    {
-        IsDeleteConfirmationVisible = true;
-        DeleteConfirmationMessage = "Permanently empty the Recycle Bin? This cannot be undone.";
-        _isEmptyRecycleBin = true;
-    }
-
-    [RelayCommand]
-    private void StartRename()
-    {
-        if (SelectedItem is null) return;
-        RenameText = SelectedItem.Name;
-        IsRenaming = true;
-    }
-
-    [RelayCommand]
-    private async Task ConfirmRenameAsync()
-    {
-        if (!IsRenaming || SelectedItem is null) return;
-        IsRenaming = false;
-
-        var newName = RenameText.Trim();
-        if (string.IsNullOrEmpty(newName) || newName == SelectedItem.Name) return;
-
-        var oldPath = SelectedItem.Path;
-        var directory = Path.GetDirectoryName(oldPath) ?? "";
-        var newPath = Path.Combine(directory, newName);
-        var isDir = SelectedItem.Type == Core.Models.FileSystemItemType.Directory;
-
-        var result = await _fileOpService.RenameAsync(oldPath, newName);
-        if (result.Success)
-        {
-            _historyService.AddOperation(new UndoableOperation
-            {
-                Type = UndoOperationType.Rename,
-                Description = $"Rename '{Path.GetFileName(oldPath)}'",
-                Entries = [new UndoEntry { SourcePath = oldPath, DestinationPath = newPath, IsDirectory = isDir }]
-            });
-            await RefreshCurrentDirectoryAsync();
-        }
-        else if (result.Error is not null)
-            StatusText = result.Error;
-    }
-
-    [RelayCommand]
-    private void CancelRename()
-    {
-        IsRenaming = false;
-    }
-
-    [RelayCommand]
-    private void ResolveConflict(string actionString)
-    {
-        if (Enum.TryParse<ConflictAction>(actionString, out var action))
-        {
-            if (ApplyConflictToAll)
-            {
-                _applyToAllAction = action;
-            }
-
-            _conflictTcs?.TrySetResult(action);
-            IsConflictResolutionVisible = false;
-        }
-    }
-
-    private Task<ConflictAction> HandleConflictAsync(FileConflict conflict)
-    {
-        // If "Apply to All" was previously selected, use the remembered action
-        if (_applyToAllAction.HasValue)
-        {
-            return Task.FromResult(_applyToAllAction.Value);
-        }
-
-        _conflictTcs = new TaskCompletionSource<ConflictAction>();
-        
-        ConflictMessage = $"The destination already has a {(conflict.IsDirectory ? "folder" : "file")} named '{conflict.FileName}'.";
-        
-        if (conflict.IsDirectory)
-        {
-            ConflictSourceInfo = "Folder";
-            ConflictDestinationInfo = "Folder";
-        }
-        else
-        {
-            ConflictSourceInfo = $"{FormatSize(conflict.SourceSize)}\n{conflict.SourceModified:g}";
-            ConflictDestinationInfo = $"{FormatSize(conflict.DestinationSize)}\n{conflict.DestinationModified:g}";
-        }
-
-        IsConflictResolutionVisible = true;
-        return _conflictTcs.Task;
-    }
-
-    private static string FormatSize(long? bytes)
-    {
-        if (bytes is null) return "Unknown size";
-        string[] suf = { "B", "KB", "MB", "GB", "TB" };
-        if (bytes.Value == 0) return "0 B";
-        var place = Convert.ToInt32(Math.Floor(Math.Log(bytes.Value, 1024)));
-        var num = Math.Round(bytes.Value / Math.Pow(1024, place), 1);
-        return $"{num} {suf[place]}";
-    }
-
-    [RelayCommand]
-    private void CreateFolder()
-    {
-        _isCreateDialogForFolder = true;
-        CreateDialogTitle = "New Folder";
-        CreateDialogName = "New Folder";
-        CreateDialogError = string.Empty;
-        IsCreateDialogVisible = true;
-    }
-
-    [RelayCommand]
-    private void CreateFile()
-    {
-        _isCreateDialogForFolder = false;
-        CreateDialogTitle = "New File";
-        CreateDialogName = "New Text Document.txt";
-        CreateDialogError = string.Empty;
-        IsCreateDialogVisible = true;
-    }
-
-    [RelayCommand]
-    private async Task ConfirmCreateAsync()
-    {
-        var name = CreateDialogName?.Trim();
-
-        // Validation
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            CreateDialogError = "Name cannot be empty.";
-            return;
-        }
-
-        var invalidChars = Path.GetInvalidFileNameChars();
-        if (name.IndexOfAny(invalidChars) >= 0)
-        {
-            CreateDialogError = "Name contains invalid characters.";
-            return;
-        }
-
-        var targetPath = Path.Combine(CurrentPath, name);
-        if (Directory.Exists(targetPath) || File.Exists(targetPath))
-        {
-            CreateDialogError = _isCreateDialogForFolder
-                ? "A folder with this name already exists."
-                : "A file with this name already exists.";
-            return;
-        }
-
-        IsCreateDialogVisible = false;
-
-        if (_isCreateDialogForFolder)
-        {
-            var (result, createdPath) = await _fileOpService.CreateDirectoryAsync(CurrentPath, name);
-            if (result.Success && createdPath is not null)
-            {
-                _historyService.AddOperation(new UndoableOperation
-                {
-                    Type = UndoOperationType.CreateFolder,
-                    Description = $"Create folder '{name}'",
-                    Entries = [new UndoEntry { SourcePath = createdPath, DestinationPath = createdPath, IsDirectory = true }]
-                });
-                await RefreshCurrentDirectoryAsync();
-                var newItem = Items.FirstOrDefault(i => i.Name == name);
-                if (newItem is not null) SelectedItem = newItem;
-            }
-            else if (result.Error is not null)
-            {
-                StatusText = result.Error;
-            }
-        }
-        else
-        {
-            var (result, createdPath) = await _fileOpService.CreateFileAsync(CurrentPath, name);
-            if (result.Success && createdPath is not null)
-            {
-                _historyService.AddOperation(new UndoableOperation
-                {
-                    Type = UndoOperationType.CreateFile,
-                    Description = $"Create '{name}'",
-                    Entries = [new UndoEntry { SourcePath = createdPath, DestinationPath = createdPath, IsDirectory = false }]
-                });
-                await RefreshCurrentDirectoryAsync();
-                var newItem = Items.FirstOrDefault(i => i.Name == name);
-                if (newItem is not null) SelectedItem = newItem;
-            }
-            else if (result.Error is not null)
-            {
-                StatusText = result.Error;
-            }
-        }
-    }
-
-    [RelayCommand]
-    private void CancelCreate()
-    {
-        IsCreateDialogVisible = false;
-        CreateDialogError = string.Empty;
-    }
-
-    // --- File Operation Center commands ---
-
-    [RelayCommand]
-    private void MinimizeFileOperationCenter() => IsFileOperationCenterVisible = false;
-
-    [RelayCommand]
-    private void ShowFileOperationCenter() => IsFileOperationCenterVisible = true;
-
-    public void RequestCloseConfirmation()
-    {
-        CloseConfirmationMessage = "A file operation is currently running.\nClosing Nexus now may interrupt it.";
-        IsCloseConfirmationVisible = true;
-    }
-
-    [RelayCommand]
-    private void ContinueUsing() => IsCloseConfirmationVisible = false;
-
-    /// <summary>
-    /// Keeps the app open until the running operations finish, then exits automatically.
-    /// The File Operation Center stays visible so the user can watch progress.
-    /// </summary>
-    [RelayCommand]
-    private async Task WaitForOperation()
-    {
-        IsCloseConfirmationVisible = false;
-        IsFileOperationCenterVisible = true;
-
-        await _fileOperationManager.WaitForAllAsync();
-        ApplicationExitRequested?.Invoke();
-    }
-
-    [RelayCommand]
-    private async Task CancelAndExitAsync()
-    {
-        IsCloseConfirmationVisible = false;
-        await _fileOperationManager.CancelAllAndWaitAsync();
-        ApplicationExitRequested?.Invoke();
-    }
-
-    // --- Undo ---
-
-    public bool CanUndo => _historyService?.CanUndo ?? false;
-    public string? UndoDescription => _historyService?.UndoDescription;
-    public bool CanRedo => _historyService?.CanRedo ?? false;
-    public string? RedoDescription => _historyService?.RedoDescription;
-
-    [RelayCommand]
-    private async Task UndoAsync()
-    {
-        if (_historyService is null || !_historyService.CanUndo) return;
-
-        var result = await _historyService.UndoAsync();
-        if (result.Success)
-        {
-            await RefreshCurrentDirectoryAsync();
-            StatusText = $"Undone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
-        }
-        else if (result.Error is not null)
-        {
-            StatusText = result.Error;
-        }
-    }
-
-    [RelayCommand]
-    private async Task RedoAsync()
-    {
-        if (_historyService is null || !_historyService.CanRedo) return;
-
-        var result = await _historyService.RedoAsync();
-        if (result.Success)
-        {
-            await RefreshCurrentDirectoryAsync();
-            StatusText = $"Redone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
-        }
-        else if (result.Error is not null)
-        {
-            StatusText = result.Error;
-        }
-    }
-
-    [RelayCommand]
-    private async Task DuplicateSelectedAsync()
-    {
-        var paths = GetSelectedPaths();
-        if (paths.Count == 0) return;
-
-        foreach (var path in paths)
-        {
-            try
-            {
-                var dir = Path.GetDirectoryName(path) ?? CurrentPath;
-                var name = Path.GetFileNameWithoutExtension(path);
-                var ext = Path.GetExtension(path);
-                var newPath = Path.Combine(dir, $"{name} - Copy{ext}");
-                var counter = 1;
-                while (File.Exists(newPath) || Directory.Exists(newPath))
-                {
-                    newPath = Path.Combine(dir, $"{name} - Copy ({counter}){ext}");
-                    counter++;
-                }
-
-                if (Directory.Exists(path))
-                    await Task.Run(() => CopyDirectoryRecursive(path, newPath));
-                else if (File.Exists(path))
-                    File.Copy(path, newPath);
-            }
-            catch (Exception ex)
-            {
-                StatusText = $"Duplicate failed: {ex.Message}";
-                return;
-            }
-        }
-
-        await RefreshCurrentDirectoryAsync();
-        StatusText = $"Duplicated {paths.Count} item{(paths.Count != 1 ? "s" : "")}";
-    }
-
-    private static void CopyDirectoryRecursive(string source, string destination)
-    {
-        Directory.CreateDirectory(destination);
-        foreach (var file in Directory.GetFiles(source))
-            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
-        foreach (var dir in Directory.GetDirectories(source))
-            CopyDirectoryRecursive(dir, Path.Combine(destination, Path.GetFileName(dir)));
-    }
-
-    [RelayCommand]
-    private void SetExtraLargeIconsView() => SetViewMode(ExplorerViewMode.ExtraLargeIcons);
-
-    [RelayCommand]
-    private void SetLargeIconsView() => SetViewMode(ExplorerViewMode.LargeIcons);
-
-    [RelayCommand]
-    private void SetMediumIconsView() => SetViewMode(ExplorerViewMode.MediumIcons);
-
-    [RelayCommand]
-    private void SetSmallIconsView() => SetViewMode(ExplorerViewMode.SmallIcons);
-
-    [RelayCommand]
-    private void SetListView() => SetViewMode(ExplorerViewMode.List);
-
-    [RelayCommand]
-    private void SetDetailsView() => SetViewMode(ExplorerViewMode.Details);
-
-    private void SetViewMode(ExplorerViewMode mode)
-    {
-        // The List and Tiles toolbar entries were removed; coerce any legacy/List value
-        // to Details so no view ever renders in the removed List mode.
-        if (mode == ExplorerViewMode.List)
-            mode = ExplorerViewMode.Details;
-
-        ViewMode = mode;
-        if (_tabService?.ActiveTab is not null)
-            _tabService.ActiveTab.ViewMode = mode;
-
-        // Selecting a content view (Icons/Details) implies the explorer-only layout:
-        // leave Split/Terminal if we were in it.
-        if (LayoutMode != LayoutMode.ExplorerOnly)
-            _ = SetLayoutModeAsync(LayoutMode.ExplorerOnly);
-    }
-
-    [RelayCommand]
-    private async Task OpenInTerminalAsync(FileSystemItem? item)
-    {
-        if (item is null) return;
-
-        // Determine the target directory
-        var targetPath = Helpers.TerminalPathHelper.GetTerminalWorkingDirectory(item, CurrentPath);
-        if (targetPath is null) return;
-
-        await OpenTerminalAtDirectoryAsync(targetPath);
-    }
-
     // --- Project commands in the context menu (Developer Mode / Nexus Actions entry point) ---
 
     /// <summary>
@@ -2742,11 +1427,19 @@ public partial class MainWindowViewModel : ObservableObject
         if (result.Success && createdPath is not null)
         {
             var name = Path.GetFileName(createdPath);
+            var fi = !isDirectory && File.Exists(createdPath) ? new FileInfo(createdPath) : null;
             _historyService.AddOperation(new UndoableOperation
             {
                 Type = isDirectory ? UndoOperationType.CreateFolder : UndoOperationType.CreateFile,
                 Description = isDirectory ? $"Create folder '{name}'" : $"Create '{name}'",
-                Entries = [new UndoEntry { SourcePath = createdPath, DestinationPath = createdPath, IsDirectory = isDirectory }]
+                Entries = [new UndoEntry
+                {
+                    SourcePath = createdPath,
+                    DestinationPath = createdPath,
+                    IsDirectory = isDirectory,
+                    ExpectedSize = fi?.Length ?? 0,
+                    ExpectedLastWriteUtc = fi?.LastWriteTimeUtc
+                }]
             });
             await RefreshCurrentDirectoryAsync();
             var newItem = Items.FirstOrDefault(i => i.Name == name);
@@ -2893,19 +1586,64 @@ public partial class MainWindowViewModel : ObservableObject
         return Task.CompletedTask;
     }
 
+    private IReadOnlyList<string> GetSelectedRecycleBinIds()
+    {
+        if (SelectedItems.Count > 0)
+            return SelectedItems.Select(i => i.RecycleBinId).Where(id => !string.IsNullOrWhiteSpace(id)).Cast<string>().ToList();
+        if (SelectedItem?.RecycleBinId is { Length: > 0 } singleId)
+            return [singleId];
+        return [];
+    }
+
     private IReadOnlyList<string> GetSelectedPaths()
     {
         if (SelectedItems.Count > 0)
-            return SelectedItems.Select(i => i.Path).ToList();
-        if (SelectedItem is not null)
+            return SelectedItems.Select(i => i.Path).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        if (SelectedItem is not null && !string.IsNullOrWhiteSpace(SelectedItem.Path))
             return [SelectedItem.Path];
         return [];
     }
 
+    private IReadOnlyList<string> GetDeletableSelectedPaths()
+    {
+        if (VirtualPaths.IsVirtual(CurrentPath))
+            return [];
+
+        IEnumerable<FileSystemItem> items = SelectedItems.Count > 0
+            ? SelectedItems
+            : (SelectedItem is not null ? [SelectedItem] : []);
+
+        return items
+            .Where(i => i.Type != FileSystemItemType.Drive
+                        && !i.IsGroupHeader
+                        && !string.IsNullOrWhiteSpace(i.Path)
+                        && !VirtualPaths.IsVirtual(i.Path)
+                        && !IsRootPath(i.Path))
+            .Select(i => i.Path)
+            .ToList();
+    }
+
+    private static bool IsRootPath(string path)
+    {
+        try
+        {
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            var root = Path.GetPathRoot(full);
+            return string.IsNullOrEmpty(root)
+                || string.Equals(full, Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    public double ActiveTabSplitRatio => _tabService?.ActiveTab?.SplitRatio ?? 0.6;
+
     private async Task RefreshCurrentDirectoryAsync()
     {
         var path = _tabService.ActiveTab.Refresh();
-        LoadDirectory(path);
+        LoadDirectory(path, silent: true);
         await Task.CompletedTask;
     }
 
@@ -2965,7 +1703,11 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 await _platformService.OpenWithDefaultAsync(item.Path);
             }
-            catch
+            catch (System.ComponentModel.Win32Exception wex) when (wex.NativeErrorCode == 1223)
+            {
+                // User cancelled UAC prompt — do not open "Open With" (M-02).
+            }
+            catch (System.ComponentModel.Win32Exception wex) when (wex.NativeErrorCode == 1155)
             {
                 // No default app associated — open "Open With" dialog instead
                 try
@@ -2976,6 +1718,10 @@ public partial class MainWindowViewModel : ObservableObject
                 {
                     StatusText = $"Cannot open file: {ex2.Message}";
                 }
+            }
+            catch (Exception ex)
+            {
+                StatusText = $"Cannot open file: {ex.Message}";
             }
         }
     }
@@ -3043,6 +1789,7 @@ public partial class MainWindowViewModel : ObservableObject
         });
 
         StatusText = $"Pinned '{Path.GetFileName(path)}' to Quick Access";
+        ScheduleSessionSave();
     }
 
     [RelayCommand]
@@ -3061,6 +1808,7 @@ public partial class MainWindowViewModel : ObservableObject
             favorites!.Items.Remove(item);
 
         StatusText = $"Unpinned '{Path.GetFileName(path)}' from Quick Access";
+        ScheduleSessionSave();
     }
 
     /// <summary>
@@ -3104,6 +1852,9 @@ public partial class MainWindowViewModel : ObservableObject
     /// Gets autocomplete suggestions for the current address bar text.
     /// Returns the first matching subdirectory path, or null if no match.
     /// </summary>
+    public Task<string?> GetAutocompleteSuggestionAsync(string text, CancellationToken ct = default)
+        => Task.Run(() => GetAutocompleteSuggestion(text), ct);
+
     public string? GetAutocompleteSuggestion(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
@@ -3283,8 +2034,35 @@ public partial class MainWindowViewModel : ObservableObject
         _loadCts = new CancellationTokenSource();
         var ct = _loadCts.Token;
 
+        var savedSelectionPath = _tabService?.ActiveTab?.SelectedItem?.Path
+                                 ?? _tabService?.ActiveTab?.SelectedItemPath;
+
         if (!silent)
         {
+            // Cancel any in-flight search when navigating so stale results don't overwrite the folder (F-10).
+            _searchCts?.Cancel();
+            _searchCts?.Dispose();
+            _searchCts = null;
+
+            if (IsSearchActive || !string.IsNullOrEmpty(SearchQuery))
+            {
+                _suppressSearchClearReload = true;
+                try
+                {
+                    IsSearchActive = false;
+                    SearchQuery = string.Empty;
+                    if (_tabService?.ActiveTab is not null)
+                    {
+                        _tabService.ActiveTab.SearchActive = false;
+                        _tabService.ActiveTab.SearchQuery = string.Empty;
+                    }
+                }
+                finally
+                {
+                    _suppressSearchClearReload = false;
+                }
+            }
+
             CurrentPath = path;
             AddressBarText = VirtualPaths.IsVirtual(path) ? VirtualPaths.GetDisplayName(path) : path;
             IsAddressBarEditing = false;
@@ -3357,6 +2135,14 @@ public partial class MainWindowViewModel : ObservableObject
                 // Batch add: a single Reset notification instead of one CollectionChanged per
                 // item, so the bound view realizes containers in one layout pass.
                 Items.AddRange(sortedItems);
+            }
+
+            if (!silent && !string.IsNullOrEmpty(savedSelectionPath))
+            {
+                var match = Items.FirstOrDefault(i =>
+                    string.Equals(i.Path, savedSelectionPath, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                    SelectedItem = match;
             }
 
             ItemCount = Items.Count;
@@ -3707,6 +2493,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 Name = e.Name,
                 Path = e.OriginalPath,
+                RecycleBinId = e.OriginalPath,
                 Type = e.IsDirectory ? FileSystemItemType.Directory : FileSystemItemType.File,
                 Size = e.Size,
                 LastModified = e.DeletedAt,
@@ -3728,7 +2515,9 @@ public partial class MainWindowViewModel : ObservableObject
         // (e.g. same modified date, same size) always appear in a deterministic order instead
         // of the OS enumeration order, which changes between loads.
         var asc = SortDirection == SortDirection.Ascending;
-        var nameComparer = StringComparer.OrdinalIgnoreCase;
+        IComparer<string> nameComparer = OperatingSystem.IsWindows()
+            ? NaturalNameComparer.Instance
+            : StringComparer.OrdinalIgnoreCase;
 
         // 1. Primary sort by the selected property, 2. directories first, 3. tie-break by name.
         //    We start with the directories-first key so folders always lead regardless of mode.
@@ -3896,601 +2685,4 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(CanGoUp));
     }
 
-    private async void LoadSidebarAsync()
-    {
-        // Load pinned favorites from persisted state
-        var savedState = await _statePersistence.LoadAsync();
-        if (savedState?.Preferences.PinnedFavorites is { Count: > 0 } pinned)
-        {
-            foreach (var path in pinned)
-            {
-                if (Directory.Exists(path))
-                    _pinnedFavorites.Add(path);
-            }
-        }
-
-        var persistedGroups = savedState?.SidebarGroups ?? [];
-
-        // FAVORITES group
-        var favorites = CreateSystemGroup(SidebarGroupIds.Favorites, "FAVORITES", persistedGroups);
-        var quickAccess = _platformService.GetQuickAccessFolders();
-        foreach (var item in quickAccess)
-            favorites.Items.Add(item);
-
-        // Add user-pinned favorites
-        foreach (var path in _pinnedFavorites)
-        {
-            favorites.Items.Add(new NavigationItem
-            {
-                Name = Path.GetFileName(path) ?? path,
-                Path = path,
-                Kind = NavigationItemKind.Favorite,
-                Section = NavigationSection.Favorites
-            });
-        }
-
-        // LOCATIONS group
-        var locations = CreateSystemGroup(SidebarGroupIds.Locations, "LOCATIONS", persistedGroups);
-        locations.Items.Add(new NavigationItem
-        {
-            Name = "This PC",
-            Path = VirtualPaths.ThisPC,
-            Kind = NavigationItemKind.SpecialLocation,
-            Section = NavigationSection.Locations
-        });
-        locations.Items.Add(new NavigationItem
-        {
-            Name = "Recycle Bin",
-            Path = VirtualPaths.RecycleBin,
-            Kind = NavigationItemKind.SpecialLocation,
-            Section = NavigationSection.Locations
-        });
-
-        var drives = await _fileSystemService.GetDrivesAsync();
-        foreach (var drive in drives)
-        {
-            if (drive.Kind != NavigationItemKind.Network)
-                locations.Items.Add(drive);
-        }
-
-        // NETWORK group
-        var network = CreateSystemGroup(SidebarGroupIds.Network, "NETWORK", persistedGroups);
-        network.Items.Add(new NavigationItem
-        {
-            Name = "Network",
-            Path = VirtualPaths.Network,
-            Kind = NavigationItemKind.SpecialLocation,
-            Section = NavigationSection.Network
-        });
-
-        // Add network drives to network section
-        foreach (var drive in drives)
-        {
-            if (drive.Kind == NavigationItemKind.Network)
-                network.Items.Add(drive);
-        }
-
-        // COLORS group: one entry per color currently in use. Clicking navigates to a virtual
-        // view that lists every folder with that color.
-        var colorsGroup = CreateSystemGroup(SidebarGroupIds.Colors, "COLORS", persistedGroups);
-        RefreshColorGroups(colorsGroup);
-
-        // Custom (user-created) groups, restored from persistence
-        foreach (var groupState in persistedGroups.Where(g => !g.IsSystem))
-        {
-            var group = new SidebarGroup
-            {
-                Id = groupState.Id,
-                Name = groupState.Name,
-                IsSystem = false,
-                IsExpanded = groupState.IsExpanded
-            };
-
-            foreach (var itemState in groupState.Items)
-            {
-                if (string.IsNullOrWhiteSpace(itemState.Path)) continue;
-                group.Items.Add(CreateCustomNavigationItem(itemState.Path, itemState.DisplayName));
-            }
-
-            SidebarGroups.Add(group);
-        }
-    }
-
-    /// <summary>
-    /// Rebuilds the COLORS sidebar group: one clickable entry per distinct color currently
-    /// assigned to at least one folder. Each entry navigates to the color's virtual view.
-    /// </summary>
-    private void RefreshColorGroups(SidebarGroup? colorsGroup = null)
-    {
-        var group = colorsGroup ?? FindGroup(SidebarGroupIds.Colors);
-        if (group is null || _folderColorService is null) return;
-
-        var presets = _folderColorService.GetPresetColors();
-        var allColors = _folderColorService.GetAllColors();
-        if (presets is null || allColors is null) return;
-
-        group.Items.Clear();
-
-        var presetsByHex = presets
-            .GroupBy(p => p.ColorHex, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().Name, StringComparer.OrdinalIgnoreCase);
-
-        // Distinct colors in use, ordered by name/hex for a stable list.
-        var usedColors = allColors.Values
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(hex => presetsByHex.TryGetValue(hex, out var n) ? n : hex, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var hex in usedColors)
-        {
-            var name = presetsByHex.TryGetValue(hex, out var presetName) ? presetName : hex;
-            group.Items.Add(new NavigationItem
-            {
-                Name = name,
-                Path = VirtualPaths.ColorGroup(hex),
-                Kind = NavigationItemKind.SpecialLocation,
-                Section = NavigationSection.Locations,
-                ColorHex = hex
-            });
-        }
-    }
-
-    private SidebarGroup CreateSystemGroup(string id, string name, List<SidebarGroupState> persistedGroups)
-    {
-        var persisted = persistedGroups.FirstOrDefault(g => g.Id == id);
-        var group = new SidebarGroup
-        {
-            Id = id,
-            Name = name,
-            IsSystem = true,
-            IsExpanded = persisted?.IsExpanded ?? true
-        };
-        SidebarGroups.Add(group);
-        return group;
-    }
-
-    private static NavigationItem CreateCustomNavigationItem(string path, string displayName)
-    {
-        return new NavigationItem
-        {
-            Name = string.IsNullOrWhiteSpace(displayName)
-                ? (Path.GetFileName(path) ?? path)
-                : displayName,
-            Path = path,
-            Kind = NavigationItemKind.Custom,
-            Section = NavigationSection.Favorites,
-            IsAvailable = VirtualPaths.IsVirtual(path) || Directory.Exists(path) || File.Exists(path)
-        };
-    }
-
-    private SidebarGroup? FindGroup(string id) =>
-        SidebarGroups.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
-
-    // --- Sidebar group commands ---
-
-    [RelayCommand]
-    private void ToggleGroup(SidebarGroup? group)
-    {
-        if (group is not null)
-            group.IsExpanded = !group.IsExpanded;
-    }
-
-    [RelayCommand]
-    private void NewGroup()
-    {
-        BeginGroupDialog(null);
-    }
-
-    [RelayCommand]
-    private void RenameGroup(SidebarGroup? group)
-    {
-        if (group is null || group.IsSystem) return;
-        BeginGroupDialog(group);
-    }
-
-    [RelayCommand]
-    private void DeleteGroup(SidebarGroup? group)
-    {
-        if (group is null || group.IsSystem) return;
-        SidebarGroups.Remove(group);
-        StatusText = $"Deleted group '{group.Name}'";
-    }
-
-    private void BeginGroupDialog(SidebarGroup? group)
-    {
-        _groupDialogTarget = group;
-        GroupDialogTitle = group is null ? "New Group" : "Rename Group";
-        GroupDialogName = group?.Name ?? string.Empty;
-        GroupDialogConfirmText = group is null ? "Create" : "Save";
-        GroupDialogError = string.Empty;
-        IsGroupDialogVisible = true;
-    }
-
-    [RelayCommand]
-    private void ConfirmGroupDialog()
-    {
-        var name = GroupDialogName?.Trim() ?? string.Empty;
-
-        if (name.Length == 0)
-        {
-            GroupDialogError = "Group name cannot be empty.";
-            return;
-        }
-
-        // Avoid duplicate custom group names (system groups are case-insensitive excluded).
-        if (SidebarGroups.Any(g => !g.IsSystem && !ReferenceEquals(g, _groupDialogTarget)
-                                   && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            GroupDialogError = "A group with this name already exists.";
-            return;
-        }
-
-        if (_groupDialogTarget is not null)
-        {
-            _groupDialogTarget.Name = name;
-            StatusText = $"Renamed group to '{name}'";
-        }
-        else
-        {
-            var group = new SidebarGroup
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                Name = name,
-                IsSystem = false,
-                IsExpanded = true
-            };
-            SidebarGroups.Add(group);
-            StatusText = $"Created group '{name}'";
-        }
-
-        IsGroupDialogVisible = false;
-        GroupDialogError = string.Empty;
-    }
-
-    [RelayCommand]
-    private void CancelGroupDialog()
-    {
-        IsGroupDialogVisible = false;
-        GroupDialogError = string.Empty;
-        _groupDialogTarget = null;
-    }
-
-    [RelayCommand]
-    private void RemoveFromGroup(NavigationItem? item)
-    {
-        if (item is null) return;
-
-        var group = SidebarGroups.FirstOrDefault(g => g.Items.Contains(item));
-        if (group is null) return;
-
-        group.Items.Remove(item);
-        StatusText = $"Removed '{item.Name}' from group '{group.Name}'";
-    }
-
-    [RelayCommand]
-    private void MoveGroupUp(SidebarGroup? group)
-    {
-        MoveGroup(group, -1);
-    }
-
-    [RelayCommand]
-    private void MoveGroupDown(SidebarGroup? group)
-    {
-        MoveGroup(group, +1);
-    }
-
-    private void MoveGroup(SidebarGroup? group, int direction)
-    {
-        if (group is null || group.IsSystem) return;
-
-        var index = SidebarGroups.IndexOf(group);
-        if (index < 0) return;
-
-        var newIndex = index + direction;
-        if (newIndex < 0 || newIndex >= SidebarGroups.Count) return;
-
-        // Keep system groups pinned to the top: custom groups cannot move above them.
-        if (SidebarGroups[newIndex].IsSystem) return;
-
-        SidebarGroups.Move(index, newIndex);
-    }
-
-    /// <summary>Adds a filesystem path to a custom group (used by the "Add to Sidebar Group" menu).</summary>
-    public void AddPathToGroup(string? path, SidebarGroup group)
-    {
-        if (string.IsNullOrWhiteSpace(path) || group.IsSystem) return;
-        if (group.Items.Any(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase))) return;
-
-        group.Items.Add(CreateCustomNavigationItem(path, Path.GetFileName(path) ?? path));
-        StatusText = $"Added '{Path.GetFileName(path)}' to group '{group.Name}'";
-    }
-
-    /// <summary>Adds the currently selected folder to the given custom group.</summary>
-    [RelayCommand]
-    private void AddToGroup(SidebarGroup? group)
-    {
-        if (group is null) return;
-        AddPathToGroup(SelectedItem?.Path, group);
-    }
-
-    // --- Sorting & Grouping Commands ---
-
-    [RelayCommand]
-    private void SetSortMode(FileSortMode mode)
-    {
-        SortMode = mode;
-        if (_tabService.ActiveTab != null)
-        {
-            _tabService.ActiveTab.SortMode = mode;
-        }
-        NotifySortIndicators();
-        LoadDirectory(CurrentPath);
-    }
-
-    /// <summary>
-    /// Sorts by the given column (from a details-view header click). Clicking the current sort
-    /// column toggles the direction; clicking a different column sorts it ascending.
-    /// </summary>
-    [RelayCommand]
-    private void SortByColumn(FileSortMode mode)
-    {
-        if (SortMode == mode)
-            SortDirection = SortDirection == SortDirection.Ascending
-                ? SortDirection.Descending
-                : SortDirection.Ascending;
-        else
-        {
-            SortMode = mode;
-            SortDirection = SortDirection.Ascending;
-        }
-
-        if (_tabService.ActiveTab is { } tab)
-        {
-            tab.SortMode = SortMode;
-            tab.SortDirection = SortDirection;
-        }
-
-        NotifySortIndicators();
-        LoadDirectory(CurrentPath);
-    }
-
-    // --- Details-view header sort indicators (arrow shown on the active column) ---
-    public bool IsSortedByName => SortMode == FileSortMode.Name;
-    public bool IsSortedByModified => SortMode == FileSortMode.DateModified;
-    public bool IsSortedBySize => SortMode == FileSortMode.Size;
-    public bool IsSortedByColor => SortMode == FileSortMode.Color;
-    public string SortDirectionGlyph => SortDirection == SortDirection.Ascending ? "\u25B2" : "\u25BC"; // ▲ / ▼
-
-    private void NotifySortIndicators()
-    {
-        OnPropertyChanged(nameof(IsSortedByName));
-        OnPropertyChanged(nameof(IsSortedByModified));
-        OnPropertyChanged(nameof(IsSortedBySize));
-        OnPropertyChanged(nameof(IsSortedByColor));
-        OnPropertyChanged(nameof(SortDirectionGlyph));
-    }
-
-    [RelayCommand]
-    private void SetSortDirection(SortDirection direction)
-    {
-        SortDirection = direction;
-        if (_tabService.ActiveTab != null)
-        {
-            _tabService.ActiveTab.SortDirection = direction;
-        }
-        NotifySortIndicators();
-        LoadDirectory(CurrentPath);
-    }
-
-    [RelayCommand]
-    private void SetGroupMode(FileGroupMode mode)
-    {
-        GroupMode = mode;
-        if (_tabService.ActiveTab != null)
-        {
-            _tabService.ActiveTab.GroupMode = mode;
-        }
-        LoadDirectory(CurrentPath);
-    }
-
-    [RelayCommand]
-    private void ToggleShowHiddenFiles()
-    {
-        ShowHiddenFiles = !ShowHiddenFiles;
-        if (_tabService.ActiveTab != null)
-        {
-            _tabService.ActiveTab.ShowHiddenFiles = ShowHiddenFiles;
-        }
-        LoadDirectory(CurrentPath);
-    }
-
-    [RelayCommand]
-    private void ToggleShowItemInfo()
-    {
-        ShowItemInfo = !ShowItemInfo;
-    }
-
-    /// <summary>
-    /// Maps any <see cref="ThemeMode"/> (including legacy Light/Dark/System) to one of the
-    /// four current themes, matching the normalization done by <see cref="ThemeService"/>.
-    /// </summary>
-    private static ThemeMode NormalizeTheme(ThemeMode mode) => mode switch
-    {
-        ThemeMode.RefinedMinimalism or
-        ThemeMode.ModernPastel or
-        ThemeMode.AdvancedHierarchy or
-        ThemeMode.ContextualDark => mode,
-        ThemeMode.Dark => ThemeMode.ContextualDark,
-        _ => ThemeMode.RefinedMinimalism
-    };
-
-    [RelayCommand]
-    private void SetThemeRefinedMinimalism() => CurrentTheme = ThemeMode.RefinedMinimalism;
-
-    [RelayCommand]
-    private void SetThemeModernPastel() => CurrentTheme = ThemeMode.ModernPastel;
-
-    [RelayCommand]
-    private void SetThemeAdvancedHierarchy() => CurrentTheme = ThemeMode.AdvancedHierarchy;
-
-    [RelayCommand]
-    private void SetThemeContextualDark() => CurrentTheme = ThemeMode.ContextualDark;
-
-    /// <summary>
-    /// Cycles through the four themes in order (used by the toolbar quick-switch button).
-    /// </summary>
-    [RelayCommand]
-    private void ToggleTheme()
-    {
-        CurrentTheme = CurrentTheme switch
-        {
-            ThemeMode.RefinedMinimalism => ThemeMode.ModernPastel,
-            ThemeMode.ModernPastel => ThemeMode.AdvancedHierarchy,
-            ThemeMode.AdvancedHierarchy => ThemeMode.ContextualDark,
-            ThemeMode.ContextualDark => ThemeMode.RefinedMinimalism,
-            // Legacy values collapse onto the cycle start
-            _ => ThemeMode.RefinedMinimalism
-        };
-    }
-
-    // --- Search logic ---
-    
-    partial void OnSearchQueryChanged(string value)
-    {
-        if (_tabService.ActiveTab != null)
-        {
-            _tabService.ActiveTab.SearchQuery = value;
-        }
-        
-        // Cancel any previous search
-        _searchCts?.Cancel();
-        _searchCts?.Dispose();
-        _searchCts = new CancellationTokenSource();
-
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            // Immediately clear search and restore directory view
-            ExecuteSearch(value, _searchCts.Token);
-        }
-        else
-        {
-            // Debounce: wait briefly before starting search to avoid cancelling on every keystroke
-            var cts = _searchCts;
-            _ = DebounceSearchAsync(value, cts);
-        }
-    }
-
-    private async Task DebounceSearchAsync(string query, CancellationTokenSource cts)
-    {
-        try
-        {
-            await Task.Delay(300, cts.Token);
-            ExecuteSearch(query, cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected when user types quickly
-        }
-    }
-
-    private async void ExecuteSearch(string query, CancellationToken? token = null)
-    {
-        // Use the token captured when this search was launched, not the current field,
-        // so a newer search's CTS can't be mistaken for this one (cancellation race).
-        var ct = token ?? _searchCts?.Token ?? CancellationToken.None;
-
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            IsSearchActive = false;
-            if (_tabService.ActiveTab != null)
-                _tabService.ActiveTab.SearchActive = false;
-            
-            LoadDirectory(CurrentPath);
-            return;
-        }
-
-        // Cannot search in virtual paths — use home directory as fallback
-        var searchPath = CurrentPath;
-        if (string.IsNullOrEmpty(searchPath) || VirtualPaths.IsVirtual(searchPath))
-            searchPath = _platformService.HomePath;
-
-        IsSearchActive = true;
-        if (_tabService.ActiveTab != null)
-            _tabService.ActiveTab.SearchActive = true;
-
-        IsLoading = true;
-        IsEmpty = false;
-        Items.Clear();
-        ItemCount = 0;
-        StatusText = "Searching...";
-
-        try
-        {
-            var searchResults = new List<FileSystemItem>();
-
-            // First: quickly show matches from immediate directory
-            try
-            {
-                var immediateItems = await _fileSystemService.GetItemsAsync(searchPath, ct);
-                var immediateMatches = immediateItems
-                    .Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-                if (immediateMatches.Count > 0)
-                {
-                    searchResults.AddRange(immediateMatches);
-                    UpdateSearchUI(searchResults);
-                    StatusText = $"{searchResults.Count} results";
-                }
-            }
-            catch (OperationCanceledException) { throw; }
-            catch { /* Directory might not be accessible */ }
-
-            // Then: recursive search for deeper results
-            await foreach (var item in _searchService.SearchAsync(searchPath, query, ct))
-            {
-                // Skip items we already found in immediate directory
-                if (searchResults.Any(r => string.Equals(r.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
-                    continue;
-
-                searchResults.Add(item);
-                
-                if (searchResults.Count % 20 == 0)
-                {
-                    UpdateSearchUI(searchResults);
-                    StatusText = $"{searchResults.Count} results...";
-                }
-            }
-            
-            UpdateSearchUI(searchResults);
-            
-            IsEmpty = searchResults.Count == 0;
-            StatusText = IsEmpty ? "No items found" : $"{searchResults.Count} results";
-        }
-        catch (OperationCanceledException)
-        {
-            // Ignore
-        }
-        catch (Exception ex)
-        {
-            HasError = true;
-            ErrorMessage = $"Search failed: {ex.Message}";
-            StatusText = "Error";
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    private void UpdateSearchUI(List<FileSystemItem> results)
-    {
-        var sorted = SortItems(results);
-        Items.ReplaceAll(sorted);
-        ItemCount = Items.Count;
-    }
-
-    [RelayCommand]
-    private void ClearSearch()
-    {
-        SearchQuery = string.Empty; // Triggers OnSearchQueryChanged
-    }
 }

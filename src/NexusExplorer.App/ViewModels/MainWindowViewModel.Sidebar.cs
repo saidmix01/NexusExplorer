@@ -1,0 +1,343 @@
+using System.Collections.ObjectModel;
+using System.Runtime.Versioning;
+using NexusExplorer.App.Collections;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using NexusExplorer.App.Services;
+using NexusExplorer.Core.Abstractions;
+using NexusExplorer.Core.Models;
+using NexusExplorer.Core.Models.Projects;
+
+namespace NexusExplorer.App.ViewModels;
+
+public partial class MainWindowViewModel
+{
+    private async void LoadSidebarAsync()
+    {
+        try
+        {
+            // Load pinned favorites from persisted state (keep unavailable paths so disconnected drives aren't wiped)
+            var savedState = await _statePersistence.LoadAsync();
+            if (savedState?.Preferences.PinnedFavorites is { Count: > 0 } pinned)
+            {
+                foreach (var path in pinned)
+                {
+                    if (!_pinnedFavorites.Contains(path, StringComparer.OrdinalIgnoreCase))
+                        _pinnedFavorites.Add(path);
+                }
+            }
+
+            var persistedGroups = savedState?.SidebarGroups ?? [];
+
+            // FAVORITES group
+            var favorites = CreateSystemGroup(SidebarGroupIds.Favorites, "FAVORITES", persistedGroups);
+            var quickAccess = _platformService.GetQuickAccessFolders();
+            foreach (var item in quickAccess)
+                favorites.Items.Add(item);
+
+            // Add user-pinned favorites
+            foreach (var path in _pinnedFavorites)
+            {
+                favorites.Items.Add(new NavigationItem
+                {
+                    Name = Path.GetFileName(path) is { Length: > 0 } name ? name : path,
+                    Path = path,
+                    Kind = NavigationItemKind.Favorite,
+                    Section = NavigationSection.Favorites,
+                    IsAvailable = VirtualPaths.IsVirtual(path) || Directory.Exists(path) || File.Exists(path)
+                });
+            }
+
+        // LOCATIONS group
+        var locations = CreateSystemGroup(SidebarGroupIds.Locations, "LOCATIONS", persistedGroups);
+        locations.Items.Add(new NavigationItem
+        {
+            Name = "This PC",
+            Path = VirtualPaths.ThisPC,
+            Kind = NavigationItemKind.SpecialLocation,
+            Section = NavigationSection.Locations
+        });
+        locations.Items.Add(new NavigationItem
+        {
+            Name = "Recycle Bin",
+            Path = VirtualPaths.RecycleBin,
+            Kind = NavigationItemKind.SpecialLocation,
+            Section = NavigationSection.Locations
+        });
+
+        var drives = await _fileSystemService.GetDrivesAsync();
+        foreach (var drive in drives)
+        {
+            if (drive.Kind != NavigationItemKind.Network)
+                locations.Items.Add(drive);
+        }
+
+        // NETWORK group
+        var network = CreateSystemGroup(SidebarGroupIds.Network, "NETWORK", persistedGroups);
+        network.Items.Add(new NavigationItem
+        {
+            Name = "Network",
+            Path = VirtualPaths.Network,
+            Kind = NavigationItemKind.SpecialLocation,
+            Section = NavigationSection.Network
+        });
+
+            // Add network drives to network section
+            foreach (var drive in drives)
+            {
+                if (drive.Kind == NavigationItemKind.Network)
+                    network.Items.Add(drive);
+            }
+
+            // COLORS group: one entry per color currently in use. Clicking navigates to a virtual
+        // view that lists every folder with that color.
+        var colorsGroup = CreateSystemGroup(SidebarGroupIds.Colors, "COLORS", persistedGroups);
+        RefreshColorGroups(colorsGroup);
+
+        // Custom (user-created) groups, restored from persistence
+        foreach (var groupState in persistedGroups.Where(g => !g.IsSystem))
+        {
+            var group = new SidebarGroup
+            {
+                Id = groupState.Id,
+                Name = groupState.Name,
+                IsSystem = false,
+                IsExpanded = groupState.IsExpanded
+            };
+
+            foreach (var itemState in groupState.Items)
+            {
+                if (string.IsNullOrWhiteSpace(itemState.Path)) continue;
+                group.Items.Add(CreateCustomNavigationItem(itemState.Path, itemState.DisplayName));
+            }
+
+            SidebarGroups.Add(group);
+        }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to load sidebar.");
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds the COLORS sidebar group: one clickable entry per distinct color currently
+    /// assigned to at least one folder. Each entry navigates to the color's virtual view.
+    /// </summary>
+    private void RefreshColorGroups(SidebarGroup? colorsGroup = null)
+    {
+        var group = colorsGroup ?? FindGroup(SidebarGroupIds.Colors);
+        if (group is null || _folderColorService is null) return;
+
+        var presets = _folderColorService.GetPresetColors();
+        var allColors = _folderColorService.GetAllColors();
+        if (presets is null || allColors is null) return;
+
+        group.Items.Clear();
+
+        var presetsByHex = presets
+            .GroupBy(p => p.ColorHex, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Name, StringComparer.OrdinalIgnoreCase);
+
+        // Distinct colors in use, ordered by name/hex for a stable list.
+        var usedColors = allColors.Values
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(hex => presetsByHex.TryGetValue(hex, out var n) ? n : hex, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var hex in usedColors)
+        {
+            var name = presetsByHex.TryGetValue(hex, out var presetName) ? presetName : hex;
+            group.Items.Add(new NavigationItem
+            {
+                Name = name,
+                Path = VirtualPaths.ColorGroup(hex),
+                Kind = NavigationItemKind.SpecialLocation,
+                Section = NavigationSection.Locations,
+                ColorHex = hex
+            });
+        }
+    }
+
+    private SidebarGroup CreateSystemGroup(string id, string name, List<SidebarGroupState> persistedGroups)
+    {
+        var persisted = persistedGroups.FirstOrDefault(g => g.Id == id);
+        var group = new SidebarGroup
+        {
+            Id = id,
+            Name = name,
+            IsSystem = true,
+            IsExpanded = persisted?.IsExpanded ?? true
+        };
+        SidebarGroups.Add(group);
+        return group;
+    }
+
+    private static NavigationItem CreateCustomNavigationItem(string path, string displayName)
+    {
+        return new NavigationItem
+        {
+            Name = string.IsNullOrWhiteSpace(displayName)
+                ? (Path.GetFileName(path) ?? path)
+                : displayName,
+            Path = path,
+            Kind = NavigationItemKind.Custom,
+            Section = NavigationSection.Favorites,
+            IsAvailable = VirtualPaths.IsVirtual(path) || Directory.Exists(path) || File.Exists(path)
+        };
+    }
+
+    private SidebarGroup? FindGroup(string id) =>
+        SidebarGroups.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    // --- Sidebar group commands ---
+
+    [RelayCommand]
+    private void ToggleGroup(SidebarGroup? group)
+    {
+        if (group is not null)
+            group.IsExpanded = !group.IsExpanded;
+    }
+
+    [RelayCommand]
+    private void NewGroup()
+    {
+        BeginGroupDialog(null);
+    }
+
+    [RelayCommand]
+    private void RenameGroup(SidebarGroup? group)
+    {
+        if (group is null || group.IsSystem) return;
+        BeginGroupDialog(group);
+    }
+
+    [RelayCommand]
+    private void DeleteGroup(SidebarGroup? group)
+    {
+        if (group is null || group.IsSystem) return;
+        SidebarGroups.Remove(group);
+        StatusText = $"Deleted group '{group.Name}'";
+        ScheduleSessionSave();
+    }
+
+    private void BeginGroupDialog(SidebarGroup? group)
+    {
+        _groupDialogTarget = group;
+        GroupDialogTitle = group is null ? "New Group" : "Rename Group";
+        GroupDialogName = group?.Name ?? string.Empty;
+        GroupDialogConfirmText = group is null ? "Create" : "Save";
+        GroupDialogError = string.Empty;
+        IsGroupDialogVisible = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmGroupDialog()
+    {
+        var name = GroupDialogName?.Trim() ?? string.Empty;
+
+        if (name.Length == 0)
+        {
+            GroupDialogError = "Group name cannot be empty.";
+            return;
+        }
+
+        // Avoid duplicate custom group names (system groups are case-insensitive excluded).
+        if (SidebarGroups.Any(g => !g.IsSystem && !ReferenceEquals(g, _groupDialogTarget)
+                                   && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            GroupDialogError = "A group with this name already exists.";
+            return;
+        }
+
+        if (_groupDialogTarget is not null)
+        {
+            _groupDialogTarget.Name = name;
+            StatusText = $"Renamed group to '{name}'";
+        }
+        else
+        {
+            var group = new SidebarGroup
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Name = name,
+                IsSystem = false,
+                IsExpanded = true
+            };
+            SidebarGroups.Add(group);
+            StatusText = $"Created group '{name}'";
+        }
+
+        IsGroupDialogVisible = false;
+        GroupDialogError = string.Empty;
+        ScheduleSessionSave();
+    }
+
+    [RelayCommand]
+    private void CancelGroupDialog()
+    {
+        IsGroupDialogVisible = false;
+        GroupDialogError = string.Empty;
+        _groupDialogTarget = null;
+    }
+
+    [RelayCommand]
+    private void RemoveFromGroup(NavigationItem? item)
+    {
+        if (item is null) return;
+
+        var group = SidebarGroups.FirstOrDefault(g => g.Items.Contains(item));
+        if (group is null) return;
+
+        group.Items.Remove(item);
+        StatusText = $"Removed '{item.Name}' from group '{group.Name}'";
+    }
+
+    [RelayCommand]
+    private void MoveGroupUp(SidebarGroup? group)
+    {
+        MoveGroup(group, -1);
+    }
+
+    [RelayCommand]
+    private void MoveGroupDown(SidebarGroup? group)
+    {
+        MoveGroup(group, +1);
+    }
+
+    private void MoveGroup(SidebarGroup? group, int direction)
+    {
+        if (group is null || group.IsSystem) return;
+
+        var index = SidebarGroups.IndexOf(group);
+        if (index < 0) return;
+
+        var newIndex = index + direction;
+        if (newIndex < 0 || newIndex >= SidebarGroups.Count) return;
+
+        // Keep system groups pinned to the top: custom groups cannot move above them.
+        if (SidebarGroups[newIndex].IsSystem) return;
+
+        SidebarGroups.Move(index, newIndex);
+    }
+
+    /// <summary>Adds a filesystem path to a custom group (used by the "Add to Sidebar Group" menu).</summary>
+    public void AddPathToGroup(string? path, SidebarGroup group)
+    {
+        if (string.IsNullOrWhiteSpace(path) || group.IsSystem) return;
+        if (group.Items.Any(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase))) return;
+
+        group.Items.Add(CreateCustomNavigationItem(path, Path.GetFileName(path) ?? path));
+        StatusText = $"Added '{Path.GetFileName(path)}' to group '{group.Name}'";
+    }
+
+    /// <summary>Adds the currently selected folder to the given custom group.</summary>
+    [RelayCommand]
+    private void AddToGroup(SidebarGroup? group)
+    {
+        if (group is null) return;
+        AddPathToGroup(SelectedItem?.Path, group);
+    }
+
+}

@@ -1553,6 +1553,8 @@
                                 Padding="14,6" FontSize="13" Background="{DynamicResource NexusAccent}" Foreground="White" CornerRadius="5" />
                         <Button Content="Keep Both" Command="{Binding ResolveConflictCommand}" CommandParameter="RenameAutomatically"
                                 Classes="navBtn" Padding="14,6" FontSize="13" />
+                        <Button Content="Cancel" Command="{Binding ResolveConflictCommand}" CommandParameter="Cancel"
+                                Classes="navBtn" Padding="14,6" FontSize="13" />
                     </StackPanel>
                 </StackPanel>
             </Border>

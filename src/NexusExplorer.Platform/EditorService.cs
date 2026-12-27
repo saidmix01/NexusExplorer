@@ -66,12 +66,13 @@ public sealed class EditorService : IEditorService
         if (string.IsNullOrWhiteSpace(editor.ExecutablePath) || string.IsNullOrWhiteSpace(folderPath))
             return;
 
-        Process.Start(new ProcessStartInfo
+        var psi = new ProcessStartInfo
         {
             FileName = editor.ExecutablePath,
-            Arguments = $"\"{folderPath}\"",
             UseShellExecute = false
-        });
+        };
+        psi.ArgumentList.Add(folderPath);
+        Process.Start(psi);
     }
 
     private static string? FindInSpecificPaths(IEnumerable<string> paths)

@@ -99,8 +99,32 @@ public sealed partial class RichTerminalBuffer
     [GeneratedRegex(@"\x1b\]9;9;([^\x07\x1b]*?)(?:\x07|\x1b\\)")]
     private static partial Regex OscCwdRegex();
 
+    private string _pendingEscape = string.Empty;
+
     public void Write(string rawText)
     {
+        if (!string.IsNullOrEmpty(_pendingEscape))
+        {
+            rawText = _pendingEscape + rawText;
+            _pendingEscape = string.Empty;
+        }
+
+        // Buffer incomplete trailing ESC / CSI / OSC sequences across chunk boundaries (T-02).
+        var lastEsc = rawText.LastIndexOf('\x1b');
+        if (lastEsc >= 0 && lastEsc >= rawText.Length - 64)
+        {
+            var tail = rawText[lastEsc..];
+            var isComplete =
+                (tail.Length >= 2 && tail[1] == '[' && CsiRegex().IsMatch(tail)) ||
+                (tail.Length >= 2 && tail[1] == ']' && (tail.Contains('\x07') || tail.Contains("\x1b\\"))) ||
+                (tail.Length == 2 && tail[1] is '7' or '8' or 'M');
+            if (!isComplete)
+            {
+                _pendingEscape = tail;
+                rawText = rawText[..lastEsc];
+            }
+        }
+
         // Extract OSC 9;9 (CWD notification) before stripping OSC
         foreach (System.Text.RegularExpressions.Match match in OscCwdRegex().Matches(rawText))
         {

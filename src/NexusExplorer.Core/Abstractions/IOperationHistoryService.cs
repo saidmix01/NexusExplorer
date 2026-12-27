@@ -120,6 +120,21 @@ public sealed class UndoEntry
     /// Whether this entry is a directory.
     /// </summary>
     public bool IsDirectory { get; init; }
+
+    /// <summary>
+    /// Whether the destination was newly created by the operation (false for skipped or merged/overwritten targets).
+    /// </summary>
+    public bool CreatedNew { get; init; } = true;
+
+    /// <summary>
+    /// Expected file size at creation time (used to prevent undoing creation of modified files).
+    /// </summary>
+    public long ExpectedSize { get; init; }
+
+    /// <summary>
+    /// Expected last write timestamp in UTC at creation time.
+    /// </summary>
+    public DateTime? ExpectedLastWriteUtc { get; init; }
 }
 
 /// <summary>

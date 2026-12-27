@@ -18,8 +18,15 @@ internal sealed class ConPtyProcess : IDisposable
     private int _processId;
 
     public int ProcessId => _processId;
+    public IntPtr ProcessHandle => _processHandle;
     public FileStream InputStream => _inputStream ?? throw new ObjectDisposedException(nameof(ConPtyProcess));
     public FileStream OutputStream => _outputStream ?? throw new ObjectDisposedException(nameof(ConPtyProcess));
+
+    public void ClosePseudoConsole()
+    {
+        var pc = Interlocked.Exchange(ref _pseudoConsole, null);
+        pc?.Dispose();
+    }
 
     public bool IsRunning
     {

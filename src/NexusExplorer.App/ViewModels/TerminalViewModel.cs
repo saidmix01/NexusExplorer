@@ -15,6 +15,7 @@ namespace NexusExplorer.App.ViewModels;
 public partial class TerminalViewModel : ObservableObject
 {
     private readonly ITerminalSessionService _terminalSessionService;
+    private readonly Dictionary<string, RichTerminalBuffer> _tabBuffers = new();
     private RichTerminalBuffer _buffer = new();
     private TerminalControl? _control;
 
@@ -88,13 +89,21 @@ public partial class TerminalViewModel : ObservableObject
         }
 
         // Wire CWD detection from terminal output
-        _buffer.WorkingDirectoryChanged += path =>
-        {
-            WorkingDirectory = path;
-            if (_currentTab is not null)
-                _currentTab.TerminalWorkingDirectory = path;
-            TerminalDirectoryChanged?.Invoke(path);
-        };
+        WireBufferEvents(_buffer);
+    }
+
+    private void WireBufferEvents(RichTerminalBuffer buffer)
+    {
+        buffer.WorkingDirectoryChanged -= OnBufferWorkingDirectoryChanged;
+        buffer.WorkingDirectoryChanged += OnBufferWorkingDirectoryChanged;
+    }
+
+    private void OnBufferWorkingDirectoryChanged(string path)
+    {
+        WorkingDirectory = path;
+        if (_currentTab is not null)
+            _currentTab.TerminalWorkingDirectory = path;
+        TerminalDirectoryChanged?.Invoke(path);
     }
 
     /// <summary>
@@ -135,8 +144,15 @@ public partial class TerminalViewModel : ObservableObject
             ErrorMessage = tab.TerminalError;
         }
 
-        // Each tab gets a fresh buffer view (we don't persist rendered output per tab for now)
-        _buffer.Clear();
+        // Preserve per-tab terminal buffer so switching tabs doesn't wipe output (M-22).
+        if (!_tabBuffers.TryGetValue(tab.Id, out var tabBuffer))
+        {
+            tabBuffer = new RichTerminalBuffer(_buffer.Columns, _buffer.Rows);
+            WireBufferEvents(tabBuffer);
+            _tabBuffers[tab.Id] = tabBuffer;
+        }
+        _buffer = tabBuffer;
+        _control?.SetBuffer(_buffer);
         _control?.NotifyOutputChanged();
     }
 
@@ -276,7 +292,7 @@ public partial class TerminalViewModel : ObservableObject
         if (_currentSession is null || !_currentSession.IsRunning) return;
         if (string.Equals(WorkingDirectory, path, StringComparison.OrdinalIgnoreCase)) return;
 
-        var escapedPath = path.Replace("'", "''");
+        var escapedPath = System.Text.RegularExpressions.Regex.Replace(path, "['\u2018\u2019\u201A\u201B]", "$0$0");
         var command = $"Set-Location -LiteralPath '{escapedPath}'\r";
 
         try
@@ -305,6 +321,7 @@ public partial class TerminalViewModel : ObservableObject
             tab.TerminalSession.Dispose();
             tab.TerminalSession = null;
         }
+        _tabBuffers.Remove(tab.Id);
     }
 
     private async Task CreateSessionAsync(string workingDirectory)
@@ -356,14 +373,11 @@ public partial class TerminalViewModel : ObservableObject
                 _currentTab.TerminalError = null;
             }
 
+            _utf8Decoder = Encoding.UTF8.GetDecoder();
             WorkingDirectory = workingDirectory;
             IsSessionActive = true;
             HasError = false;
             ErrorMessage = null;
-
-            // Inject a prompt hook that reports CWD via OSC 9;9 after each command.
-            // This enables Terminal→Explorer directory synchronization.
-            _ = InjectCwdReportingAsync();
         }
         catch (Exception ex)
         {
@@ -374,10 +388,15 @@ public partial class TerminalViewModel : ObservableObject
         }
     }
 
+    private Decoder _utf8Decoder = Encoding.UTF8.GetDecoder();
+
     private void OnOutputReceived(object? sender, ReadOnlyMemory<byte> data)
     {
         _lastOutputTime = DateTime.UtcNow;
-        var rawText = Encoding.UTF8.GetString(data.Span);
+        var span = data.Span;
+        var charBuf = new char[Encoding.UTF8.GetMaxCharCount(span.Length)];
+        var charCount = _utf8Decoder.GetChars(span, charBuf, flush: false);
+        var rawText = new string(charBuf, 0, charCount);
         Dispatcher.UIThread.Post(() =>
         {
             _buffer.Write(rawText);

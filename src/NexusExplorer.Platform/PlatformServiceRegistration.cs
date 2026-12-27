@@ -29,6 +29,7 @@ public static class PlatformServiceRegistration
                 services.AddSingleton<ISendToService, WindowsSendToService>();
                 if (OperatingSystem.IsWindows())
                 {
+                    services.AddSingleton<IClipboardService, WindowsClipboardService>();
                     services.AddSingleton<IShellMetadataProvider, WindowsShellPropertyProvider>();
                     services.AddSingleton<IShellNewTemplateService, WindowsShellNewTemplateService>();
                 }

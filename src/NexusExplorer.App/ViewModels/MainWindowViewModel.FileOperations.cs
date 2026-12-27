@@ -1,0 +1,1059 @@
+using System.Collections.ObjectModel;
+using System.Runtime.Versioning;
+using NexusExplorer.App.Collections;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using NexusExplorer.App.Services;
+using NexusExplorer.Core.Abstractions;
+using NexusExplorer.Core.Models;
+using NexusExplorer.Core.Models.Projects;
+
+namespace NexusExplorer.App.ViewModels;
+
+public partial class MainWindowViewModel
+{
+    // --- File operation commands ---
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private void CopySelected()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count > 0)
+        {
+            _clipboardService.SetCopy(paths);
+            StatusText = $"{_clipboardService.Count} item(s) in clipboard";
+        }
+    }
+
+    [RelayCommand]
+    private void ClearClipboard()
+    {
+        _clipboardService.Clear();
+        StatusText = "Clipboard cleared";
+    }
+
+    [RelayCommand]
+    private void CopyPath()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+        var text = string.Join(Environment.NewLine, paths);
+        CopyTextToClipboardRequested?.Invoke(text);
+        StatusText = paths.Count == 1 ? "Path copied" : $"{paths.Count} paths copied";
+    }
+
+    /// <summary>
+    /// Fired when CopyPath needs to set text on the system clipboard.
+    /// The View subscribes to this to perform the actual clipboard write.
+    /// </summary>
+    public event Action<string>? CopyTextToClipboardRequested;
+
+    // --- Compress command ---
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private async Task CompressSelectedAsync()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+
+        var title = paths.Count == 1
+            ? $"Compressing '{Path.GetFileName(paths[0])}'"
+            : $"Compressing {paths.Count} items";
+
+        // Managed background operation (File Operation Center, survives tray, cancellable).
+        var result = await _fileOperationManager.CompressAsync(paths, title);
+
+        if (result.Success)
+            StatusText = $"Created {Path.GetFileName(result.ArchivePath)}";
+        else if (!result.Cancelled && result.Error is not null)
+            StatusText = result.Error;
+
+        await RefreshCurrentDirectoryAsync();
+    }
+
+    [RelayCommand]
+    private async Task ExtractSelectedAsync()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+
+        // Only extract ZIP files
+        var archivePath = paths.FirstOrDefault(p =>
+            p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        if (archivePath is null)
+        {
+            StatusText = "No ZIP file selected for extraction.";
+            return;
+        }
+
+        var title = $"Extracting '{Path.GetFileName(archivePath)}'";
+
+        // Suppress watcher refreshes during extraction to avoid list churn.
+        using var _suppress = _fileWatcherService.Suppress();
+
+        // Managed background operation (File Operation Center, survives tray, cancellable).
+        var result = await _fileOperationManager.ExtractAsync(archivePath, null, title);
+
+        if (result.Success)
+            StatusText = $"Extracted to {Path.GetFileName(result.ArchivePath)}";
+        else if (!result.Cancelled && result.Error is not null)
+            StatusText = result.Error;
+
+        await RefreshCurrentDirectoryAsync();
+    }
+
+    // --- WinRAR integration ---
+
+    public bool IsWinRarAvailable =>
+        OperatingSystem.IsWindows() && NexusExplorer.Platform.Windows.WinRarService.IsAvailable;
+
+    [RelayCommand]
+    private void OpenWithWinRar()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var item = SelectedItem;
+        if (item is null) return;
+        NexusExplorer.Platform.Windows.WinRarService.OpenInWinRar(item.Path);
+    }
+
+    [RelayCommand]
+    private void ExtractHereWithWinRar()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var item = SelectedItem;
+        if (item is null) return;
+        NexusExplorer.Platform.Windows.WinRarService.ExtractHere(item.Path);
+        _ = RefreshCurrentDirectoryAsync();
+    }
+
+    [RelayCommand]
+    private void ExtractToFolderWithWinRar()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var item = SelectedItem;
+        if (item is null) return;
+        NexusExplorer.Platform.Windows.WinRarService.ExtractToFolder(item.Path);
+        _ = RefreshCurrentDirectoryAsync();
+    }
+
+    [RelayCommand]
+    private void AddToArchiveWithWinRar()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+        NexusExplorer.Platform.Windows.WinRarService.AddToArchiveDialog(paths);
+    }
+
+    // --- Move To / Copy To dialog ---
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private void ShowMoveTo()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+        _isMoveToModeCopy = false;
+        MoveToDialogTitle = "Move To";
+        MoveToCurrentPath = _platformService.HomePath;
+        LoadMoveToItems(MoveToCurrentPath);
+        IsMoveToDialogVisible = true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private void ShowCopyTo()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+        _isMoveToModeCopy = true;
+        MoveToDialogTitle = "Copy To";
+        MoveToCurrentPath = _platformService.HomePath;
+        LoadMoveToItems(MoveToCurrentPath);
+        IsMoveToDialogVisible = true;
+    }
+
+    [RelayCommand]
+    private void MoveToNavigate(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        if (!Directory.Exists(path)) return;
+        MoveToCurrentPath = path;
+        LoadMoveToItems(path);
+    }
+
+    [RelayCommand]
+    private void MoveToGoUp()
+    {
+        var parent = Path.GetDirectoryName(MoveToCurrentPath);
+        if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
+        {
+            MoveToCurrentPath = parent;
+            LoadMoveToItems(parent);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ConfirmMoveToAsync()
+    {
+        IsMoveToDialogVisible = false;
+        var destination = MoveToCurrentPath;
+        if (string.IsNullOrEmpty(destination) || !Directory.Exists(destination)) return;
+
+        var paths = GetSelectedPaths();
+        if (paths.Count == 0) return;
+
+        // Use SendToService to perform the actual copy/move
+        var title = _isMoveToModeCopy
+            ? (paths.Count == 1 ? $"Copying '{Path.GetFileName(paths[0])}'" : $"Copying {paths.Count} items")
+            : (paths.Count == 1 ? $"Moving '{Path.GetFileName(paths[0])}'" : $"Moving {paths.Count} items");
+
+        _applyToAllAction = null;
+        ApplyConflictToAll = false;
+
+        using var _suppress = _fileWatcherService.Suppress();
+        var result = _isMoveToModeCopy
+            ? await _fileOperationManager.CopyAsync(paths, destination, title, conflictResolver: HandleConflictAsync)
+            : await _fileOperationManager.MoveAsync(paths, destination, title, conflictResolver: HandleConflictAsync);
+
+        if (result.Success && result.Completed.Count > 0)
+        {
+            var opType = _isMoveToModeCopy ? UndoOperationType.Copy : UndoOperationType.Move;
+            var entries = result.Completed
+                .Where(c => c.CreatedNew || opType == UndoOperationType.Move)
+                .Select(c => new UndoEntry
+                {
+                    SourcePath = c.Source,
+                    DestinationPath = c.Destination,
+                    IsDirectory = c.IsDirectory,
+                    CreatedNew = c.CreatedNew
+                })
+                .ToList();
+
+            if (entries.Count > 0)
+            {
+                var desc = entries.Count == 1
+                    ? $"{(_isMoveToModeCopy ? "Copy" : "Move")} '{Path.GetFileName(entries[0].SourcePath)}'"
+                    : $"{(_isMoveToModeCopy ? "Copy" : "Move")} {entries.Count} items";
+
+                _historyService.AddOperation(new UndoableOperation
+                {
+                    Type = opType,
+                    Description = desc,
+                    Entries = entries
+                });
+            }
+        }
+
+        if (result.Success)
+        {
+            StatusText = _isMoveToModeCopy
+                ? $"Copied {result.ItemsProcessed} item(s) to {Path.GetFileName(destination)}"
+                : $"Moved {result.ItemsProcessed} item(s) to {Path.GetFileName(destination)}";
+            await RefreshCurrentDirectoryAsync();
+        }
+        else if (result.Cancelled)
+        {
+            StatusText = _isMoveToModeCopy ? "Copy cancelled" : "Move cancelled";
+        }
+        else
+        {
+            StatusText = result.Error ?? (_isMoveToModeCopy ? "Copy failed" : "Move failed");
+        }
+    }
+
+    [RelayCommand]
+    private void CancelMoveTo()
+    {
+        IsMoveToDialogVisible = false;
+    }
+
+    private void LoadMoveToItems(string path)
+    {
+        MoveToItems.Clear();
+        try
+        {
+            var dirInfo = new DirectoryInfo(path);
+            foreach (var dir in dirInfo.EnumerateDirectories().OrderBy(d => d.Name))
+            {
+                if ((dir.Attributes & FileAttributes.Hidden) != 0) continue;
+                if ((dir.Attributes & FileAttributes.System) != 0) continue;
+                MoveToItems.Add(new FileSystemItem
+                {
+                    Name = dir.Name,
+                    Path = dir.FullName,
+                    Type = FileSystemItemType.Directory,
+                    LastModified = dir.LastWriteTime
+                });
+            }
+        }
+        catch
+        {
+            // Access denied or other error — show empty
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private void CutSelected()
+    {
+        var paths = GetSelectedPaths();
+        if (paths.Count > 0)
+            _clipboardService.SetCut(paths);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private async Task PasteAsync()
+    {
+        if (!_clipboardService.HasContent || _clipboardService.Current is null) return;
+
+        var destination = CurrentPath;
+        using var _suppress = _fileWatcherService.Suppress();
+        var op = _clipboardService.Current;
+        _applyToAllAction = null;
+        ApplyConflictToAll = false;
+
+        var sourcePaths = op.Paths.ToList();
+        var title = op.IsCut
+            ? (sourcePaths.Count == 1 ? $"Moving '{Path.GetFileName(sourcePaths[0])}'" : $"Moving {sourcePaths.Count} items")
+            : (sourcePaths.Count == 1 ? $"Copying '{Path.GetFileName(sourcePaths[0])}'" : $"Copying {sourcePaths.Count} items");
+
+        FileOperationResult result;
+        if (op.IsCut)
+        {
+            result = await _fileOperationManager.MoveAsync(sourcePaths, destination, title,
+                conflictResolver: HandleConflictAsync);
+        }
+        else
+        {
+            result = await _fileOperationManager.CopyAsync(sourcePaths, destination, title,
+                conflictResolver: HandleConflictAsync);
+        }
+
+        if (result.Success && op.IsCut) _clipboardService.Clear();
+
+        // Record in undo history
+        if (result.Success && result.ItemsProcessed > 0)
+        {
+            var opType = op.IsCut ? UndoOperationType.Move : UndoOperationType.Copy;
+            var entries = result.Completed.Count > 0
+                ? result.Completed
+                    .Where(c => c.CreatedNew || opType == UndoOperationType.Move)
+                    .Select(c => new UndoEntry
+                    {
+                        SourcePath = c.Source,
+                        DestinationPath = c.Destination,
+                        IsDirectory = c.IsDirectory,
+                        CreatedNew = c.CreatedNew
+                    }).ToList()
+                : op.Paths.Select(p => new UndoEntry
+                    {
+                        SourcePath = p,
+                        DestinationPath = Path.Combine(destination, Path.GetFileName(p)),
+                        IsDirectory = Directory.Exists(Path.Combine(destination, Path.GetFileName(p)))
+                    }).ToList();
+
+            if (entries.Count > 0)
+            {
+                var desc = entries.Count == 1
+                    ? $"{(op.IsCut ? "Move" : "Copy")} '{Path.GetFileName(entries[0].SourcePath)}'"
+                    : $"{(op.IsCut ? "Move" : "Copy")} {entries.Count} items";
+
+                _historyService.AddOperation(new UndoableOperation
+                {
+                    Type = opType,
+                    Description = desc,
+                    Entries = entries
+                });
+            }
+        }
+
+        await RefreshCurrentDirectoryAsync();
+        if (!result.Success && !result.Cancelled && result.Error is not null)
+            StatusText = result.Error;
+    }
+
+    // --- Drag & Drop ---
+
+    [ObservableProperty]
+    private bool _isDragOver;
+
+    [ObservableProperty]
+    private string? _dropTargetPath;
+
+    /// <summary>
+    /// Executes a drop operation: moves (internal) or copies (external) source files to the destination.
+    /// Reuses the same file operation infrastructure as Paste.
+    /// </summary>
+    public async Task ExecuteDropAsync(IReadOnlyList<string> sourcePaths, string destinationPath, DropEffect effect)
+    {
+        if (sourcePaths.Count == 0 || string.IsNullOrEmpty(destinationPath))
+            return;
+
+        using var _suppress = _fileWatcherService.Suppress();
+
+        _applyToAllAction = null;
+        ApplyConflictToAll = false;
+
+        var isCopy = effect == DropEffect.Copy;
+        var title = isCopy
+            ? (sourcePaths.Count == 1 ? $"Copying '{Path.GetFileName(sourcePaths[0])}'" : $"Copying {sourcePaths.Count} items")
+            : (sourcePaths.Count == 1 ? $"Moving '{Path.GetFileName(sourcePaths[0])}'" : $"Moving {sourcePaths.Count} items");
+
+        FileOperationResult result;
+        if (isCopy)
+        {
+            result = await _fileOperationManager.CopyAsync(sourcePaths, destinationPath, title,
+                conflictResolver: HandleConflictAsync);
+        }
+        else
+        {
+            result = await _fileOperationManager.MoveAsync(sourcePaths, destinationPath, title,
+                conflictResolver: HandleConflictAsync);
+        }
+
+        // Record undo
+        if (result.Success && result.ItemsProcessed > 0)
+        {
+            var opType = isCopy ? UndoOperationType.Copy : UndoOperationType.Move;
+            var entries = result.Completed.Count > 0
+                ? result.Completed
+                    .Where(c => c.CreatedNew || opType == UndoOperationType.Move)
+                    .Select(c => new UndoEntry
+                    {
+                        SourcePath = c.Source,
+                        DestinationPath = c.Destination,
+                        IsDirectory = c.IsDirectory,
+                        CreatedNew = c.CreatedNew
+                    }).ToList()
+                : sourcePaths.Select(p => new UndoEntry
+                    {
+                        SourcePath = p,
+                        DestinationPath = Path.Combine(destinationPath, Path.GetFileName(p)),
+                        IsDirectory = Directory.Exists(Path.Combine(destinationPath, Path.GetFileName(p)))
+                    }).ToList();
+
+            if (entries.Count > 0)
+            {
+                var desc = entries.Count == 1
+                    ? $"{(isCopy ? "Copy" : "Move")} '{Path.GetFileName(entries[0].SourcePath)}'"
+                    : $"{(isCopy ? "Copy" : "Move")} {entries.Count} items";
+
+                _historyService.AddOperation(new UndoableOperation
+                {
+                    Type = opType,
+                    Description = desc,
+                    Entries = entries
+                });
+            }
+        }
+
+        IsDragOver = false;
+        DropTargetPath = null;
+
+        if (!result.Success && !result.Cancelled && result.Error is not null)
+            StatusText = result.Error;
+        
+        // Refresh if the current path is the destination or the source
+        LoadDirectory(CurrentPath);
+    }
+
+    /// <summary>
+    /// Gets paths of currently selected items for starting a drag operation.
+    /// If the specified item is not in the selection, selects it first.
+    /// </summary>
+    public IReadOnlyList<string> GetDragPaths(FileSystemItem? draggedItem)
+    {
+        if (IsRecycleBinView || draggedItem is null || draggedItem.IsGroupHeader)
+            return [];
+
+        // If the dragged item is already in the selection, drag the whole selection
+        if (SelectedItems.Contains(draggedItem))
+            return SelectedItems.Select(i => i.Path).ToList();
+
+        // Otherwise, select just this item
+        SelectedItem = draggedItem;
+        return [draggedItem.Path];
+    }
+
+    [RelayCommand]
+    private Task DeleteSelectedAsync()
+    {
+        if (IsDeleteConfirmationVisible) return Task.CompletedTask;
+
+        if (CurrentPath == VirtualPaths.RecycleBin)
+        {
+            var binIds = GetSelectedRecycleBinIds();
+            if (binIds.Count == 0) return Task.CompletedTask;
+
+            _pendingDelete = new PendingDelete(PendingDeleteMode.DeleteFromRecycleBin, binIds);
+            DeleteConfirmationMessage = binIds.Count == 1
+                ? $"Permanently delete '{Path.GetFileName(binIds[0])}'? This cannot be undone."
+                : $"Permanently delete {binIds.Count} items? This cannot be undone.";
+            IsDeleteConfirmationVisible = true;
+            return Task.CompletedTask;
+        }
+
+        var paths = GetDeletableSelectedPaths();
+        if (paths.Count == 0) return Task.CompletedTask;
+
+        _pendingDelete = new PendingDelete(PendingDeleteMode.Recycle, paths);
+        DeleteConfirmationMessage = paths.Count == 1
+            ? $"Move '{Path.GetFileName(paths[0])}' to the Recycle Bin?"
+            : $"Move {paths.Count} items to the Recycle Bin?";
+        IsDeleteConfirmationVisible = true;
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmDeleteAsync()
+    {
+        var pending = _pendingDelete;
+        _pendingDelete = null;
+        IsDeleteConfirmationVisible = false;
+
+        if (pending is null) return;
+
+        if (pending.Mode == PendingDeleteMode.EmptyRecycleBin)
+        {
+            if (_recycleBinQuery is not null)
+            {
+                var ok = await _recycleBinQuery.EmptyAsync();
+                StatusText = ok ? "Recycle Bin emptied." : "Couldn't empty the Recycle Bin.";
+                if (CurrentPath == VirtualPaths.RecycleBin)
+                    LoadDirectory(VirtualPaths.RecycleBin);
+            }
+            return;
+        }
+
+        if (pending.Mode == PendingDeleteMode.DeleteFromRecycleBin)
+        {
+            if (pending.Paths.Count == 0 || _recycleBinQuery is null) return;
+
+            int removed = 0;
+            foreach (var original in pending.Paths)
+            {
+                if (await _recycleBinQuery.DeleteAsync(original))
+                    removed++;
+            }
+            StatusText = removed == 0
+                ? "Nothing was deleted."
+                : removed == 1 ? "Permanently deleted 1 item." : $"Permanently deleted {removed} items.";
+
+            if (CurrentPath == VirtualPaths.RecycleBin)
+                LoadDirectory(VirtualPaths.RecycleBin);
+            return;
+        }
+
+        var paths = pending.Paths;
+        if (paths.Count == 0) return;
+
+        using var _suppress = _fileWatcherService.Suppress();
+
+        var useRecycleBin = pending.Mode == PendingDeleteMode.Recycle;
+        var title = useRecycleBin
+            ? (paths.Count == 1 ? $"Moving '{Path.GetFileName(paths[0])}' to Recycle Bin" : $"Moving {paths.Count} items to Recycle Bin")
+            : (paths.Count == 1 ? $"Deleting '{Path.GetFileName(paths[0])}'" : $"Deleting {paths.Count} items");
+
+        try
+        {
+            var result = await _fileOperationManager.DeleteAsync(paths, useRecycleBin, title);
+
+            if (result.Success && result.Errors.Count > 0)
+            {
+                StatusText = $"{result.ItemsProcessed} deleted, {result.Errors.Count} failed: {result.Errors[0]}";
+            }
+            else if (result.Cancelled)
+                StatusText = "Delete cancelled";
+            else if (!result.Success && result.Error is not null)
+                StatusText = result.Error;
+        }
+        finally
+        {
+            await RefreshCurrentDirectoryAsync();
+        }
+    }
+
+    [RelayCommand]
+    private void CancelDelete()
+    {
+        IsDeleteConfirmationVisible = false;
+        _pendingDelete = null;
+    }
+
+    [RelayCommand]
+    private Task PermanentDeleteSelectedAsync()
+    {
+        if (IsDeleteConfirmationVisible) return Task.CompletedTask;
+
+        if (CurrentPath == VirtualPaths.RecycleBin)
+            return DeleteSelectedAsync();
+
+        var paths = GetDeletableSelectedPaths();
+        if (paths.Count == 0) return Task.CompletedTask;
+
+        _pendingDelete = new PendingDelete(PendingDeleteMode.Permanent, paths);
+        DeleteConfirmationMessage = paths.Count == 1
+            ? $"Permanently delete '{Path.GetFileName(paths[0])}'? This cannot be undone."
+            : $"Permanently delete {paths.Count} items? This cannot be undone.";
+        IsDeleteConfirmationVisible = true;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>True when the current view is the Recycle Bin (enables restore/empty actions).</summary>
+    public bool IsRecycleBinView => CurrentPath == VirtualPaths.RecycleBin;
+
+    /// <summary>True when file modification commands are allowed in the current view.</summary>
+    public bool CanModifyCurrentDirectory => !IsRecycleBinView;
+
+    /// <summary>
+    /// Restores the selected Recycle Bin items to their original locations.
+    /// Each selected item's Path is the original path (set by the loader).
+    /// </summary>
+    [RelayCommand]
+    private async Task RestoreSelectedAsync()
+    {
+        if (_recycleBinQuery is null || CurrentPath != VirtualPaths.RecycleBin) return;
+
+        var binIds = GetSelectedRecycleBinIds();
+        if (binIds.Count == 0) return;
+
+        int restored = 0;
+        foreach (var id in binIds)
+        {
+            if (await _recycleBinQuery.RestoreAsync(id))
+                restored++;
+        }
+
+        StatusText = restored == 0
+            ? "Nothing was restored."
+            : restored == 1 ? "Restored 1 item." : $"Restored {restored} items.";
+
+        LoadDirectory(VirtualPaths.RecycleBin);
+    }
+
+    /// <summary>Permanently empties the entire Recycle Bin (asks for confirmation via overlay).</summary>
+    [RelayCommand]
+    private void EmptyRecycleBin()
+    {
+        if (IsDeleteConfirmationVisible) return;
+
+        _pendingDelete = new PendingDelete(PendingDeleteMode.EmptyRecycleBin, []);
+        DeleteConfirmationMessage = "Permanently empty the Recycle Bin? This cannot be undone.";
+        IsDeleteConfirmationVisible = true;
+    }
+
+    private FileSystemItem? _renameTarget;
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private void StartRename()
+    {
+        if (SelectedItem is null) return;
+        _renameTarget = SelectedItem;
+        RenameText = SelectedItem.Name;
+        IsRenaming = true;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmRenameAsync()
+    {
+        var target = _renameTarget ?? SelectedItem;
+        _renameTarget = null;
+        if (!IsRenaming || target is null) return;
+        IsRenaming = false;
+
+        var newName = RenameText.Trim();
+        if (string.IsNullOrEmpty(newName) || newName == target.Name) return;
+
+        var oldPath = target.Path;
+        var origExt = Path.GetExtension(oldPath);
+        if ((string.Equals(origExt, ".lnk", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(origExt, ".url", StringComparison.OrdinalIgnoreCase))
+            && !newName.EndsWith(origExt, StringComparison.OrdinalIgnoreCase))
+        {
+            newName += origExt;
+        }
+
+        var directory = Path.GetDirectoryName(oldPath) ?? "";
+        var newPath = Path.Combine(directory, newName);
+        var isDir = target.Type == Core.Models.FileSystemItemType.Directory;
+
+        var result = await _fileOpService.RenameAsync(oldPath, newName);
+        if (result.Success && !string.Equals(oldPath, newPath, StringComparison.Ordinal))
+        {
+            _historyService.AddOperation(new UndoableOperation
+            {
+                Type = UndoOperationType.Rename,
+                Description = $"Rename '{Path.GetFileName(oldPath)}'",
+                Entries = [new UndoEntry { SourcePath = oldPath, DestinationPath = newPath, IsDirectory = isDir }]
+            });
+            await RefreshCurrentDirectoryAsync();
+        }
+        else if (result.Success)
+        {
+            await RefreshCurrentDirectoryAsync();
+        }
+        else if (result.Error is not null)
+            StatusText = result.Error;
+    }
+
+    [RelayCommand]
+    private void CancelRename()
+    {
+        IsRenaming = false;
+        _renameTarget = null;
+    }
+
+    [RelayCommand]
+    private void ResolveConflict(string actionString)
+    {
+        if (Enum.TryParse<ConflictAction>(actionString, out var action))
+        {
+            if (ApplyConflictToAll)
+            {
+                _applyToAllAction = action;
+            }
+
+            _conflictTcs?.TrySetResult(action);
+            IsConflictResolutionVisible = false;
+        }
+    }
+
+    private async Task<ConflictAction> HandleConflictAsync(FileConflict conflict)
+    {
+        // If "Apply to All" was previously selected, use the remembered action
+        if (_applyToAllAction.HasValue)
+            return _applyToAllAction.Value;
+
+        await _conflictDialogLock.WaitAsync();
+        try
+        {
+            if (_applyToAllAction.HasValue)
+                return _applyToAllAction.Value;
+
+            var tcs = new TaskCompletionSource<ConflictAction>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            void ShowOnUi()
+            {
+                _conflictTcs = tcs;
+                ConflictMessage = $"The destination already has a {(conflict.IsDirectory ? "folder" : "file")} named '{conflict.FileName}'.";
+                if (conflict.IsDirectory)
+                {
+                    ConflictSourceInfo = "Folder";
+                    ConflictDestinationInfo = "Folder";
+                }
+                else
+                {
+                    ConflictSourceInfo = $"{FormatSize(conflict.SourceSize)}\n{conflict.SourceModified:g}";
+                    ConflictDestinationInfo = $"{FormatSize(conflict.DestinationSize)}\n{conflict.DestinationModified:g}";
+                }
+                IsConflictResolutionVisible = true;
+            }
+
+            if (Avalonia.Application.Current is not null && !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(ShowOnUi);
+            else
+                ShowOnUi();
+
+            return await tcs.Task;
+        }
+        finally
+        {
+            _conflictDialogLock.Release();
+        }
+    }
+
+    private static string FormatSize(long? bytes)
+    {
+        if (bytes is null) return "Unknown size";
+        string[] suf = { "B", "KB", "MB", "GB", "TB" };
+        if (bytes.Value == 0) return "0 B";
+        var place = Convert.ToInt32(Math.Floor(Math.Log(bytes.Value, 1024)));
+        var num = Math.Round(bytes.Value / Math.Pow(1024, place), 1);
+        return $"{num} {suf[place]}";
+    }
+
+    [RelayCommand]
+    private void CreateFolder()
+    {
+        _isCreateDialogForFolder = true;
+        CreateDialogTitle = "New Folder";
+        CreateDialogName = "New Folder";
+        CreateDialogError = string.Empty;
+        IsCreateDialogVisible = true;
+    }
+
+    [RelayCommand]
+    private void CreateFile()
+    {
+        _isCreateDialogForFolder = false;
+        CreateDialogTitle = "New File";
+        CreateDialogName = "New Text Document.txt";
+        CreateDialogError = string.Empty;
+        IsCreateDialogVisible = true;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmCreateAsync()
+    {
+        var name = CreateDialogName?.Trim();
+
+        // Validation
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            CreateDialogError = "Name cannot be empty.";
+            return;
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (name.IndexOfAny(invalidChars) >= 0)
+        {
+            CreateDialogError = "Name contains invalid characters.";
+            return;
+        }
+
+        var targetPath = Path.Combine(CurrentPath, name);
+        if (Directory.Exists(targetPath) || File.Exists(targetPath))
+        {
+            CreateDialogError = _isCreateDialogForFolder
+                ? "A folder with this name already exists."
+                : "A file with this name already exists.";
+            return;
+        }
+
+        IsCreateDialogVisible = false;
+
+        if (_isCreateDialogForFolder)
+        {
+            var (result, createdPath) = await _fileOpService.CreateDirectoryAsync(CurrentPath, name);
+            if (result.Success && createdPath is not null)
+            {
+                _historyService.AddOperation(new UndoableOperation
+                {
+                    Type = UndoOperationType.CreateFolder,
+                    Description = $"Create folder '{name}'",
+                    Entries = [new UndoEntry { SourcePath = createdPath, DestinationPath = createdPath, IsDirectory = true }]
+                });
+                await RefreshCurrentDirectoryAsync();
+                var newItem = Items.FirstOrDefault(i => i.Name == name);
+                if (newItem is not null) SelectedItem = newItem;
+            }
+            else if (result.Error is not null)
+            {
+                StatusText = result.Error;
+            }
+        }
+        else
+        {
+            var (result, createdPath) = await _fileOpService.CreateFileAsync(CurrentPath, name);
+            if (result.Success && createdPath is not null)
+            {
+                var fi = File.Exists(createdPath) ? new FileInfo(createdPath) : null;
+                _historyService.AddOperation(new UndoableOperation
+                {
+                    Type = UndoOperationType.CreateFile,
+                    Description = $"Create '{name}'",
+                    Entries = [new UndoEntry
+                    {
+                        SourcePath = createdPath,
+                        DestinationPath = createdPath,
+                        IsDirectory = false,
+                        ExpectedSize = fi?.Length ?? 0,
+                        ExpectedLastWriteUtc = fi?.LastWriteTimeUtc
+                    }]
+                });
+                await RefreshCurrentDirectoryAsync();
+                var newItem = Items.FirstOrDefault(i => i.Name == name);
+                if (newItem is not null) SelectedItem = newItem;
+            }
+            else if (result.Error is not null)
+            {
+                StatusText = result.Error;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void CancelCreate()
+    {
+        IsCreateDialogVisible = false;
+        CreateDialogError = string.Empty;
+    }
+
+    // --- File Operation Center commands ---
+
+    [RelayCommand]
+    private void MinimizeFileOperationCenter() => IsFileOperationCenterVisible = false;
+
+    [RelayCommand]
+    private void ShowFileOperationCenter() => IsFileOperationCenterVisible = true;
+
+    public void RequestCloseConfirmation()
+    {
+        CloseConfirmationMessage = "A file operation is currently running.\nClosing Nexus now may interrupt it.";
+        IsCloseConfirmationVisible = true;
+    }
+
+    [RelayCommand]
+    private void ContinueUsing() => IsCloseConfirmationVisible = false;
+
+    /// <summary>
+    /// Keeps the app open until the running operations finish, then exits automatically.
+    /// The File Operation Center stays visible so the user can watch progress.
+    /// </summary>
+    [RelayCommand]
+    private async Task WaitForOperation()
+    {
+        IsCloseConfirmationVisible = false;
+        IsFileOperationCenterVisible = true;
+
+        await _fileOperationManager.WaitForAllAsync();
+        ApplicationExitRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    private async Task CancelAndExitAsync()
+    {
+        IsCloseConfirmationVisible = false;
+        await _fileOperationManager.CancelAllAndWaitAsync();
+        ApplicationExitRequested?.Invoke();
+    }
+
+    // --- Undo ---
+
+    public bool CanUndo => _historyService?.CanUndo ?? false;
+    public string? UndoDescription => _historyService?.UndoDescription;
+    public bool CanRedo => _historyService?.CanRedo ?? false;
+    public string? RedoDescription => _historyService?.RedoDescription;
+
+    [RelayCommand]
+    private async Task UndoAsync()
+    {
+        if (_historyService is null || !_historyService.CanUndo) return;
+
+        var result = await _historyService.UndoAsync();
+        if (result.Success)
+        {
+            await RefreshCurrentDirectoryAsync();
+            StatusText = $"Undone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
+        }
+        else if (result.Error is not null)
+        {
+            StatusText = result.Error;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RedoAsync()
+    {
+        if (_historyService is null || !_historyService.CanRedo) return;
+
+        var result = await _historyService.RedoAsync();
+        if (result.Success)
+        {
+            await RefreshCurrentDirectoryAsync();
+            StatusText = $"Redone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
+        }
+        else if (result.Error is not null)
+        {
+            StatusText = result.Error;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModifyCurrentDirectory))]
+    private async Task DuplicateSelectedAsync()
+    {
+        var paths = GetDeletableSelectedPaths();
+        if (paths.Count == 0 || string.IsNullOrEmpty(CurrentPath)) return;
+
+        var destination = CurrentPath;
+        var title = paths.Count == 1
+            ? $"Duplicating '{Path.GetFileName(paths[0])}'"
+            : $"Duplicating {paths.Count} items";
+
+        using var _suppress = _fileWatcherService.Suppress();
+        var result = await _fileOperationManager.CopyAsync(
+            paths, destination, title,
+            conflictResolver: _ => Task.FromResult(ConflictAction.RenameAutomatically));
+
+        if (result.Success && result.Completed.Count > 0)
+        {
+            var entries = result.Completed
+                .Where(c => c.CreatedNew)
+                .Select(c => new UndoEntry
+                {
+                    SourcePath = c.Source,
+                    DestinationPath = c.Destination,
+                    IsDirectory = c.IsDirectory,
+                    CreatedNew = true
+                })
+                .ToList();
+
+            if (entries.Count > 0)
+            {
+                _historyService.AddOperation(new UndoableOperation
+                {
+                    Type = UndoOperationType.Copy,
+                    Description = entries.Count == 1
+                        ? $"Duplicate '{Path.GetFileName(entries[0].SourcePath)}'"
+                        : $"Duplicate {entries.Count} items",
+                    Entries = entries
+                });
+            }
+
+            await RefreshCurrentDirectoryAsync();
+            StatusText = $"Duplicated {paths.Count} item{(paths.Count != 1 ? "s" : "")}";
+        }
+        else if (!result.Success && !result.Cancelled && result.Error is not null)
+        {
+            StatusText = result.Error;
+        }
+    }
+
+    [RelayCommand]
+    private void SetExtraLargeIconsView() => SetViewMode(ExplorerViewMode.ExtraLargeIcons);
+
+    [RelayCommand]
+    private void SetLargeIconsView() => SetViewMode(ExplorerViewMode.LargeIcons);
+
+    [RelayCommand]
+    private void SetMediumIconsView() => SetViewMode(ExplorerViewMode.MediumIcons);
+
+    [RelayCommand]
+    private void SetSmallIconsView() => SetViewMode(ExplorerViewMode.SmallIcons);
+
+    [RelayCommand]
+    private void SetListView() => SetViewMode(ExplorerViewMode.List);
+
+    [RelayCommand]
+    private void SetDetailsView() => SetViewMode(ExplorerViewMode.Details);
+
+    private void SetViewMode(ExplorerViewMode mode)
+    {
+        // The List and Tiles toolbar entries were removed; coerce any legacy/List value
+        // to Details so no view ever renders in the removed List mode.
+        if (mode == ExplorerViewMode.List)
+            mode = ExplorerViewMode.Details;
+
+        ViewMode = mode;
+        if (_tabService?.ActiveTab is not null)
+            _tabService.ActiveTab.ViewMode = mode;
+
+        // Selecting a content view (Icons/Details) implies the explorer-only layout:
+        // leave Split/Terminal if we were in it.
+        if (LayoutMode != LayoutMode.ExplorerOnly)
+            _ = SetLayoutModeAsync(LayoutMode.ExplorerOnly);
+    }
+
+    [RelayCommand]
+    private async Task OpenInTerminalAsync(FileSystemItem? item)
+    {
+        if (item is null) return;
+
+        // Determine the target directory
+        var targetPath = Helpers.TerminalPathHelper.GetTerminalWorkingDirectory(item, CurrentPath);
+        if (targetPath is null) return;
+
+        await OpenTerminalAtDirectoryAsync(targetPath);
+    }
+
+}

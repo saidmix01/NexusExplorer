@@ -97,6 +97,33 @@ public sealed class WindowsSendToService : ISendToService
             };
         }
 
+        // Handle standard Windows shell SendTo targets (.ZFSendToTarget, .DeskLink, .mydocs) (A-04)
+        if (path.EndsWith(".ZFSendToTarget", StringComparison.OrdinalIgnoreCase))
+        {
+            return new SendToTarget
+            {
+                Name = name,
+                Path = null,
+                Type = SendToTargetType.CompressedFolder
+            };
+        }
+
+        if (path.EndsWith(".DeskLink", StringComparison.OrdinalIgnoreCase))
+        {
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (!string.IsNullOrEmpty(desktop) && Directory.Exists(desktop))
+                return new SendToTarget { Name = name, Path = desktop, Type = SendToTargetType.Folder };
+            return null;
+        }
+
+        if (path.EndsWith(".mydocs", StringComparison.OrdinalIgnoreCase))
+        {
+            var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrEmpty(docs) && Directory.Exists(docs))
+                return new SendToTarget { Name = name, Path = docs, Type = SendToTargetType.Folder };
+            return null;
+        }
+
         // Handle .lnk shortcuts
         if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
         {
@@ -197,7 +224,7 @@ public sealed class WindowsSendToService : ISendToService
             var hasLinkInfo = (flags & 0x02) != 0;
 
             // Skip file attributes, timestamps, file size, icon index, show command, hotkey, reserved
-            reader.ReadBytes(40);
+            reader.ReadBytes(52);
 
             // Skip LinkTargetIDList if present
             if (hasLinkTargetIdList)
@@ -213,6 +240,7 @@ public sealed class WindowsSendToService : ISendToService
                 var linkInfoSize = reader.ReadInt32();
                 var linkInfoHeaderSize = reader.ReadInt32();
                 var linkInfoFlags = reader.ReadInt32();
+                reader.ReadInt32(); // VolumeIDOffset
                 var localBasePathOffset = reader.ReadInt32();
 
                 if ((linkInfoFlags & 0x01) != 0 && localBasePathOffset > 0) // VolumeIDAndLocalBasePath

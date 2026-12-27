@@ -102,9 +102,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel
 
     private void EnsureItemMetrics(IReadOnlyList<object?> items, Size availableSize)
     {
-        if (_itemWidth > 0 && _itemHeight > 0)
-            return;
-
         // Find the first non-header item to measure as the representative tile.
         var probeIndex = -1;
         for (var i = 0; i < items.Count; i++)
@@ -116,6 +113,13 @@ public class VirtualizingWrapPanel : VirtualizingPanel
             }
         }
         if (probeIndex < 0) probeIndex = 0;
+
+        if (_itemWidth > 0 && _itemHeight > 0)
+        {
+            // Re-measure if the realized probe was invalidated (e.g., IconZoomLevel changed) (U-03).
+            if (!_realized.TryGetValue(probeIndex, out var realizedProbe) || realizedProbe.IsMeasureValid)
+                return;
+        }
 
         var probe = GetOrCreateContainer(items, probeIndex);
         // Measure the width with no constraint to learn the tile's natural (fixed) width, which is
@@ -377,15 +381,26 @@ public class VirtualizingWrapPanel : VirtualizingPanel
         if (index < 0 || index >= items.Count)
             return null;
 
-        // Ensure slots are up to date, then bring the row into view and realize the container.
+        // Bring the row into view minimally (only if outside the visible viewport) (U-03).
         if (index < _slots.Count)
         {
             var slot = _slots[index];
             var rowTop = _rowOffsets.Count > slot.Row ? _rowOffsets[slot.Row] : 0;
-            this.FindAncestorOfType<ScrollViewer>()?.SetCurrentValue(
-                ScrollViewer.OffsetProperty, new Vector(0, rowTop));
+            var rowHeight = _rowHeights.Count > slot.Row ? _rowHeights[slot.Row] : _itemHeight;
+            var rowBottom = rowTop + rowHeight;
+
+            if (this.FindAncestorOfType<ScrollViewer>() is { } sv)
+            {
+                var viewTop = sv.Offset.Y;
+                var viewBottom = viewTop + sv.Viewport.Height;
+                if (rowTop < viewTop)
+                    sv.SetCurrentValue(ScrollViewer.OffsetProperty, new Vector(0, rowTop));
+                else if (rowBottom > viewBottom && sv.Viewport.Height > 0)
+                    sv.SetCurrentValue(ScrollViewer.OffsetProperty, new Vector(0, Math.Max(0, rowBottom - sv.Viewport.Height)));
+            }
         }
-        return _realized.TryGetValue(index, out var c) ? c : null;
+
+        return _realized.TryGetValue(index, out var c) ? c : GetOrCreateContainer(items, index);
     }
 
     protected override Control? ContainerFromIndex(int index) =>

@@ -192,6 +192,13 @@ public partial class App : Application
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        // Allow Windows shutdown / restart or explicit application shutdown to proceed.
+        if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
+        {
+            _mainWindow?.SaveWindowStateSync();
+            return;
+        }
+
         // If a file operation is running, don't close or hide silently — ask the user.
         if (_viewModel?.HasActiveOperations == true)
         {
@@ -291,16 +298,17 @@ public partial class App : Application
         _ = vm.LoadAsync();
     }
 
-    private void ExitApplication()
+    private async void ExitApplication()
     {
         // Hide tray icon
         if (_trayIcon is not null)
             _trayIcon.IsVisible = false;
 
-        // Let the window close normally (triggers session save)
+        // Persist final state before closing and shutting down.
         if (_mainWindow is not null)
         {
             _mainWindow.Closing -= OnMainWindowClosing;
+            await _mainWindow.SaveWindowStateAsync();
             _mainWindow.Close();
         }
 

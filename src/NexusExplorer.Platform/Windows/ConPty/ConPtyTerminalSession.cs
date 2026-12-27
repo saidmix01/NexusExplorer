@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 using NexusExplorer.Core.Abstractions;
 
 namespace NexusExplorer.Platform.Windows.ConPty;
@@ -12,6 +13,8 @@ internal sealed class ConPtyTerminalSession : ITerminalSession
     private readonly ConPtyProcess _process;
     private readonly CancellationTokenSource _readCts = new();
     private readonly Task _readTask;
+    private readonly WaitHandle? _processWaitHandle;
+    private readonly RegisteredWaitHandle? _registeredWait;
     private bool _disposed;
 
     public string Id { get; } = Guid.NewGuid().ToString();
@@ -28,6 +31,23 @@ internal sealed class ConPtyTerminalSession : ITerminalSession
         _process = process;
         InitialWorkingDirectory = workingDirectory;
         CurrentWorkingDirectory = workingDirectory;
+
+        // Close the pseudo console as soon as the shell process exits so ReadOutputAsync
+        // drains remaining output, sees EOF, and emits ProcessExited (T-01).
+        if (_process.ProcessHandle != IntPtr.Zero)
+        {
+            var waitHandle = new ManualResetEvent(false)
+            {
+                SafeWaitHandle = new SafeWaitHandle(_process.ProcessHandle, ownsHandle: false)
+            };
+            _processWaitHandle = waitHandle;
+            _registeredWait = ThreadPool.RegisterWaitForSingleObject(
+                waitHandle,
+                static (state, _) => ((ConPtyProcess)state!).ClosePseudoConsole(),
+                _process,
+                Timeout.Infinite,
+                executeOnlyOnce: true);
+        }
 
         // Start reading output in the background
         _readTask = ReadOutputAsync(_readCts.Token);
@@ -59,15 +79,15 @@ internal sealed class ConPtyTerminalSession : ITerminalSession
 
         _readCts.Cancel();
 
-        // Give the process a moment to exit gracefully
+        // Terminate the process and close the pseudo console BEFORE awaiting _readTask,
+        // otherwise a synchronous pipe read will block indefinitely (T-01).
         if (_process.IsRunning)
-        {
             _process.Terminate();
-        }
+        _process.ClosePseudoConsole();
 
         try
         {
-            await _readTask.ConfigureAwait(false);
+            await Task.WhenAny(_readTask, Task.Delay(1000, cancellationToken)).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -120,6 +140,8 @@ internal sealed class ConPtyTerminalSession : ITerminalSession
         if (_disposed) return;
         _disposed = true;
 
+        _registeredWait?.Unregister(null);
+        _processWaitHandle?.Dispose();
         _readCts.Cancel();
         _readCts.Dispose();
         _process.Dispose();

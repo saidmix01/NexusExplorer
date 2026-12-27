@@ -93,7 +93,7 @@ public static class DragDropBehavior
 
     public static async void StartDrag(Control source, IReadOnlyList<string> paths, string sourceDirectory)
     {
-        if (paths.Count == 0 || _dragStartArgs is null) return;
+        if (paths.Count == 0 || _dragStartArgs is null || VirtualPaths.IsVirtual(sourceDirectory)) return;
 
         var dataObject = new DataObject();
 
@@ -130,6 +130,9 @@ public static class DragDropBehavior
             if (items.Count > 0)
                 dataObject.Set(DataFormats.Files, items);
         }
+
+        if (!_isDragging || _dragStartArgs is null)
+            return;
 
         var effects = DragDropEffects.Move | DragDropEffects.Copy;
         await DragDrop.DoDragDrop(_dragStartArgs, dataObject, effects);

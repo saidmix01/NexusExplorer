@@ -21,6 +21,7 @@ public sealed class WindowsPlatformService : IPlatformService
         Process.Start(new ProcessStartInfo
         {
             FileName = path,
+            WorkingDirectory = Path.GetDirectoryName(path) ?? string.Empty,
             UseShellExecute = true
         });
         return Task.CompletedTask;
