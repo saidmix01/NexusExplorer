@@ -1195,6 +1195,9 @@ public partial class MainWindowViewModel : ObservableObject
     private const string GlobalHotkeyId = "open-nexus";
     private const string DefaultGlobalHotkey = "Ctrl+Shift+Space";
 
+    public string DefaultGlobalHotkeyDescription =>
+        $"Windows reserves Win + E for File Explorer. Nexus uses {DefaultGlobalHotkey.Replace("+", " + ")} by default.";
+
     [ObservableProperty]
     private string _globalHotkeyShortcut = DefaultGlobalHotkey;
 

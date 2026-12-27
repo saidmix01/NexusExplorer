@@ -298,7 +298,7 @@
                                                 HorizontalAlignment="Left" />
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Text="Windows reserves Win + E for File Explorer. Nexus uses Ctrl + Alt + E by default."
+                                <TextBlock Text="{Binding DefaultGlobalHotkeyDescription}"
                                            Classes="muted" TextWrapping="Wrap" />
                             </StackPanel>
                         </ScrollViewer>
