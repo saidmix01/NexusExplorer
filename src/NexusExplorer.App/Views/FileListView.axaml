@@ -185,11 +185,11 @@
                             </ContextMenu>
                         </StackPanel.ContextMenu>
 
-                        <!-- Small icon (16px, thumbnails for images in list mode) -->
-                        <controls:FileIconControl Item="{Binding}" IconSize="16"
+                        <!-- Small icon (20px, thumbnails for images in list mode) -->
+                        <controls:FileIconControl Item="{Binding}" IconSize="20"
                                    UseThumbnails="{Binding Converter={x:Static vm:IsImageFileConverter.Instance}}"
                                    FlatStyle="True"
-                                   Width="20" Height="20"
+                                   Width="24" Height="24"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center" />
 

@@ -1,6 +1,8 @@
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using FluentIcons.Avalonia.Fluent;
@@ -154,6 +156,9 @@ public class FileIconControl : Panel
 
         EnsureServices();
 
+        // Clear any previous foreground binding/value so recycled controls never inherit old colors (1.2).
+        _symbolIcon.ClearValue(TextElement.ForegroundProperty);
+
         // Folders get custom colored icon
         if (item.Type == FileSystemItemType.Directory)
         {
@@ -163,10 +168,11 @@ public class FileIconControl : Panel
 
             if (FlatStyle)
             {
-                // Flat filled folder glyph (Frame 2 card aesthetic): monochrome, centered.
                 _symbolIcon.Symbol = Symbol.Folder;
-                _symbolIcon.Foreground = new SolidColorBrush(
-                    customColor is not null ? Color.Parse(customColor) : Color.Parse("#475569"));
+                if (customColor is not null)
+                    _symbolIcon.Foreground = new SolidColorBrush(Color.Parse(customColor));
+                else
+                    _symbolIcon[!TextElement.ForegroundProperty] = new DynamicResourceExtension("NexusFolderIcon");
                 _symbolIcon.IsVisible = true;
                 return;
             }
@@ -181,7 +187,7 @@ public class FileIconControl : Panel
         // Drives get the symbol icon with a specific foreground
         if (item.Type == FileSystemItemType.Drive)
         {
-            _symbolIcon.Foreground = new SolidColorBrush(Color.Parse("#607D8B"));
+            _symbolIcon[!TextElement.ForegroundProperty] = new DynamicResourceExtension("NexusIconText");
             _symbolIcon.Symbol = Symbol.HardDrive;
             _symbolIcon.IsVisible = true;
             return;
@@ -190,7 +196,7 @@ public class FileIconControl : Panel
         // Symbolic links / shortcuts — show link icon
         if (item.Type == FileSystemItemType.SymbolicLink)
         {
-            _symbolIcon.Foreground = new SolidColorBrush(Color.Parse("#5C6BC0"));
+            _symbolIcon[!TextElement.ForegroundProperty] = new DynamicResourceExtension("NexusIconLink");
             _symbolIcon.Symbol = Symbol.Link;
             _symbolIcon.IsVisible = true;
             return;
@@ -199,7 +205,7 @@ public class FileIconControl : Panel
         // Resolve icon using the centralized service (cached statically)
         var symbol = (Symbol)(_iconService?.GetIcon(item) ?? Symbol.Document);
         _symbolIcon.Symbol = symbol;
-        _symbolIcon.Foreground = GetIconForeground(symbol);
+        _symbolIcon[!TextElement.ForegroundProperty] = new DynamicResourceExtension(GetIconResourceKey(symbol));
         _symbolIcon.IsVisible = true;
 
         // Attempt thumbnail loading if enabled
@@ -246,34 +252,23 @@ public class FileIconControl : Panel
         return ext is ".lnk" or ".url" or ".exe" or ".msi" or ".appref-ms";
     }
 
-    /// <summary>
-    /// Returns a color-coded foreground for different icon types to add visual variety
-    /// while maintaining the Finder-inspired aesthetic.
-    /// </summary>
-    private static IBrush GetIconForeground(Symbol symbol)
+    private static string GetIconResourceKey(Symbol symbol) => symbol switch
     {
-        return symbol switch
-        {
-            Symbol.Image => new SolidColorBrush(Color.Parse("#43A047")),       // Green for images
-            Symbol.Video => new SolidColorBrush(Color.Parse("#7B1FA2")),       // Purple for video
-            Symbol.MusicNote2 => new SolidColorBrush(Color.Parse("#E91E63")), // Pink for music
-            Symbol.DocumentPdf => new SolidColorBrush(Color.Parse("#D32F2F")),// Red for PDF
-            Symbol.Code => new SolidColorBrush(Color.Parse("#1565C0")),       // Blue for code
-            Symbol.BracesVariable => new SolidColorBrush(Color.Parse("#F57C00")), // Orange for JSON
-            Symbol.FolderZip => new SolidColorBrush(Color.Parse("#795548")),  // Brown for archives
-            Symbol.Table => new SolidColorBrush(Color.Parse("#2E7D32")),      // Dark green for spreadsheets
-            Symbol.AppGeneric => new SolidColorBrush(Color.Parse("#455A64")), // Blue-grey for executables
-            Symbol.Database => new SolidColorBrush(Color.Parse("#00838F")),   // Teal for databases
-            Symbol.WindowConsole => new SolidColorBrush(Color.Parse("#37474F")), // Dark for terminal/scripts
-            Symbol.DocumentText => new SolidColorBrush(Color.Parse("#546E7A")), // Grey-blue for text docs
-            Symbol.Settings => new SolidColorBrush(Color.Parse("#616161")),   // Grey for config
-            Symbol.Certificate => new SolidColorBrush(Color.Parse("#FF8F00")),// Gold for certificates
-            Symbol.BookOpen => new SolidColorBrush(Color.Parse("#4527A0")),   // Deep purple for readme
-            Symbol.HardDrive => new SolidColorBrush(Color.Parse("#607D8B")), // Blue-grey for drives
-            Symbol.Link => new SolidColorBrush(Color.Parse("#5C6BC0")),       // Indigo for shortcuts/links
-            _ => new SolidColorBrush(Color.Parse("#616161"))                  // Default grey
-        };
-    }
+        Symbol.Image => "NexusIconImage",
+        Symbol.Video => "NexusIconVideo",
+        Symbol.MusicNote2 => "NexusIconAudio",
+        Symbol.DocumentPdf => "NexusIconPdf",
+        Symbol.Code => "NexusIconCode",
+        Symbol.BracesVariable => "NexusIconData",
+        Symbol.FolderZip => "NexusIconArchive",
+        Symbol.Table => "NexusIconSheet",
+        Symbol.Database => "NexusIconDatabase",
+        Symbol.DocumentText or Symbol.HardDrive or Symbol.AppGeneric or Symbol.WindowConsole => "NexusIconText",
+        Symbol.BookOpen => "NexusIconBook",
+        Symbol.Certificate => "NexusIconCertificate",
+        Symbol.Link => "NexusIconLink",
+        _ => "NexusIconDefault"
+    };
 
     /// <summary>
     /// Creates a blue macOS Mavericks-style folder icon as a DrawingImage.

@@ -13,7 +13,7 @@
         <Border Grid.Row="0" Background="Transparent"
                 BorderBrush="{DynamicResource NexusDetailsHeaderBorder}"
                 BorderThickness="0,0,0,1" Padding="6,8">
-            <Grid Name="HeaderGrid" ColumnDefinitions="32,400,4,180,4,120,70">
+            <Grid Name="HeaderGrid" ColumnDefinitions="36,400,4,180,4,120,70">
                 <!-- Icon spacer -->
                 <Panel Grid.Column="0" />
 
@@ -268,8 +268,8 @@
                                 </Border.ContextMenu>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,1">
-                                <!-- Icon column (16px, thumbnails for images) -->
-                                <controls:FileIconControl Item="{Binding}" IconSize="16"
+                                <!-- Icon column (20px, thumbnails for images) -->
+                                <controls:FileIconControl Item="{Binding}" IconSize="20"
                                     UseThumbnails="{Binding Converter={x:Static vm:IsImageFileConverter.Instance}}"
                                     FlatStyle="True"
                                     Width="{Binding #DetailsRoot.IconColumnWidth}"

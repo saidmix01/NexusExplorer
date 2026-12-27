@@ -8,6 +8,23 @@
     <!-- accent #d97706 / text #1c1917 / secondary #78716c           -->
     <!-- ============================================================ -->
 
+    <!-- === File & Folder Icons === -->
+    <SolidColorBrush x:Key="NexusFolderIcon" Color="#2F7FC4" />
+    <SolidColorBrush x:Key="NexusIconImage" Color="#2E7D32" />
+    <SolidColorBrush x:Key="NexusIconVideo" Color="#7B1FA2" />
+    <SolidColorBrush x:Key="NexusIconAudio" Color="#C2185B" />
+    <SolidColorBrush x:Key="NexusIconPdf" Color="#C62828" />
+    <SolidColorBrush x:Key="NexusIconCode" Color="#1565C0" />
+    <SolidColorBrush x:Key="NexusIconData" Color="#B45309" />
+    <SolidColorBrush x:Key="NexusIconArchive" Color="#6D4C41" />
+    <SolidColorBrush x:Key="NexusIconSheet" Color="#2E7D32" />
+    <SolidColorBrush x:Key="NexusIconDatabase" Color="#00747F" />
+    <SolidColorBrush x:Key="NexusIconText" Color="#546E7A" />
+    <SolidColorBrush x:Key="NexusIconBook" Color="#4527A0" />
+    <SolidColorBrush x:Key="NexusIconCertificate" Color="#A35F00" />
+    <SolidColorBrush x:Key="NexusIconLink" Color="#4A5AB5" />
+    <SolidColorBrush x:Key="NexusIconDefault" Color="#5F6368" />
+
     <!-- === Core Backgrounds === -->
     <SolidColorBrush x:Key="NexusBackground" Color="#F5F2EB" />
     <SolidColorBrush x:Key="NexusSurface" Color="#FAF8F5" />

@@ -12,7 +12,7 @@ public partial class FileDetailsView : UserControl
 {
     // Column width properties that item rows bind to
     public static readonly StyledProperty<double> IconColumnWidthProperty =
-        AvaloniaProperty.Register<FileDetailsView, double>(nameof(IconColumnWidth), 32);
+        AvaloniaProperty.Register<FileDetailsView, double>(nameof(IconColumnWidth), 36);
 
     public static readonly StyledProperty<double> NameColumnWidthProperty =
         AvaloniaProperty.Register<FileDetailsView, double>(nameof(NameColumnWidth), 400);
