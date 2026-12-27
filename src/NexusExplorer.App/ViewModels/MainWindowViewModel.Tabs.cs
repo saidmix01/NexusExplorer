@@ -33,7 +33,7 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void CloseTab(string? tabId)
     {
-        if (string.IsNullOrEmpty(tabId)) return;
+        if (string.IsNullOrEmpty(tabId) || _tabService.Tabs.Count <= 1) return;
 
         var tab = _tabService.Tabs.FirstOrDefault(t => t.Id == tabId);
         if (tab is null) return;
@@ -119,7 +119,7 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void DuplicateTab(string? tabId)
     {
-        if (string.IsNullOrEmpty(tabId)) return;
+        if (string.IsNullOrEmpty(tabId) || _tabService.Tabs.Count <= 1) return;
         var source = _tabService.Tabs.FirstOrDefault(t => t.Id == tabId);
         if (source is null) return;
         _tabService.CreateTab(source.CurrentPath, source.Title);
@@ -128,7 +128,7 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void CloseOtherTabs(string? tabId)
     {
-        if (string.IsNullOrEmpty(tabId)) return;
+        if (string.IsNullOrEmpty(tabId) || _tabService.Tabs.Count <= 1) return;
         var idsToClose = _tabService.Tabs
             .Where(t => t.Id != tabId)
             .Select(t => t.Id)
@@ -193,7 +193,7 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void ActivateTab(string? tabId)
     {
-        if (string.IsNullOrEmpty(tabId)) return;
+        if (string.IsNullOrEmpty(tabId) || _tabService.Tabs.Count <= 1) return;
         _tabService.ActivateTab(tabId);
     }
 

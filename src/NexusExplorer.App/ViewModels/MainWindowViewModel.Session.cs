@@ -34,8 +34,7 @@ public partial class MainWindowViewModel
                 // current four-theme set so the Settings selection reflects reality.
                 CurrentTheme = NormalizeTheme(state.Preferences.Theme);
 
-                if (!string.IsNullOrWhiteSpace(state.Preferences.GlobalHotkeyShortcut))
-                    GlobalHotkeyShortcut = state.Preferences.GlobalHotkeyShortcut;
+                if (!string.IsNullOrWhiteSpace(state.Preferences.GlobalHotkeyShortcut)) GlobalHotkeyShortcut = string.Equals(state.Preferences.GlobalHotkeyShortcut, "Ctrl+Alt+E", StringComparison.OrdinalIgnoreCase) ? DefaultGlobalHotkey : state.Preferences.GlobalHotkeyShortcut;
                 GlobalHotkeyEnabled = state.Preferences.GlobalHotkeyEnabled;
 
                 // Reflect the real OS startup state (registry is the source of truth).
@@ -46,7 +45,7 @@ public partial class MainWindowViewModel
                 for (int i = 0; i < state.Tabs.Count; i++)
                 {
                     var ts = state.Tabs[i];
-                    var path = VirtualPaths.IsVirtual(ts.CurrentPath) || Directory.Exists(ts.CurrentPath)
+                    var path = VirtualPaths.IsVirtual(ts.CurrentPath) || Path.IsPathRooted(ts.CurrentPath)
                         ? ts.CurrentPath
                         : _platformService.HomePath;
                     // Keep the saved title only if the tab reopens at the same location; otherwise

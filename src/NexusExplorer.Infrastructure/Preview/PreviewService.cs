@@ -191,6 +191,10 @@ public sealed class PreviewService : IPreviewService
                 totalRead += n;
             }
             var span = bytes.AsSpan(0, totalRead);
+            if (span is [0xFF, 0xFE, ..])
+                return System.Text.Encoding.Unicode.GetString(span[2..]);
+            if (span is [0xFE, 0xFF, ..])
+                return System.Text.Encoding.BigEndianUnicode.GetString(span[2..]);
             // Try UTF-8 (with BOM or strict), then fall back to Windows-1252 (M-08).
             if (span.Length >= 3 && span[0] == 0xEF && span[1] == 0xBB && span[2] == 0xBF)
                 return System.Text.Encoding.UTF8.GetString(span[3..]);

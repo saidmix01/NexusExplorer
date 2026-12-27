@@ -367,6 +367,12 @@ public partial class MainWindowViewModel : ObservableObject
             _ = ProjectExplorer.LoadAsync(value);
     }
 
+    public void RefreshClipboardState()
+    {
+        OnPropertyChanged(nameof(HasClipboardContent));
+        OnPropertyChanged(nameof(ClipboardCount));
+    }
+
     public bool HasClipboardContent => _clipboardService?.HasContent ?? false;
     public int ClipboardCount => _clipboardService?.Count ?? 0;
 
@@ -2493,7 +2499,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 Name = e.Name,
                 Path = e.OriginalPath,
-                RecycleBinId = e.OriginalPath,
+                RecycleBinId = !string.IsNullOrEmpty(e.BinPath) ? e.BinPath : e.OriginalPath,
                 Type = e.IsDirectory ? FileSystemItemType.Directory : FileSystemItemType.File,
                 Size = e.Size,
                 LastModified = e.DeletedAt,

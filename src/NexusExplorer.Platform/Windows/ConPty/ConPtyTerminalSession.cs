@@ -77,13 +77,12 @@ internal sealed class ConPtyTerminalSession : ITerminalSession
     {
         if (_disposed) return;
 
-        _readCts.Cancel();
-
-        // Terminate the process and close the pseudo console BEFORE awaiting _readTask,
-        // otherwise a synchronous pipe read will block indefinitely (T-01).
+        // Terminate and close the pseudo console BEFORE cancelling _readCts so the
+        // pipe unblocks cleanly on all Windows versions (T-01).
         if (_process.IsRunning)
             _process.Terminate();
         _process.ClosePseudoConsole();
+        _readCts.Cancel();
 
         try
         {

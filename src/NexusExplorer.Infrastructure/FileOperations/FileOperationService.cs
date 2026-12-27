@@ -54,7 +54,7 @@ public sealed class FileOperationService : IFileOperationService
 
                 // Never copy an item over itself or a folder into its own subtree.
                 if (IsInsideItself(source, destinationDirectory))
-                    return FileOperationResult.Failed($"Cannot copy '{name}' into itself.");
+                    return FileOperationResult.Failed($"Cannot copy '{name}' into itself.", completed: state.Completed, skipped: state.Skipped);
                 if (PathsEqual(source, dest))
                     dest = GetUniquePath(dest);
 
@@ -72,17 +72,17 @@ public sealed class FileOperationService : IFileOperationService
                     }
                     else
                     {
-                        return FileOperationResult.Failed($"'{name}' no longer exists.");
+                        return FileOperationResult.Failed($"'{name}' no longer exists.", completed: state.Completed, skipped: state.Skipped);
                     }
                 }
                 catch (OperationCanceledException)
                 {
-                    return FileOperationResult.CancelledResult();
+                    return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Copy failed: {Source} -> {Dest}", source, dest);
-                    return FileOperationResult.Failed($"Failed to copy '{name}': {ex.Message}");
+                    return FileOperationResult.Failed($"Failed to copy '{name}': {ex.Message}", completed: state.Completed, skipped: state.Skipped);
                 }
 
                 state.ItemsProcessed++;
@@ -90,7 +90,7 @@ public sealed class FileOperationService : IFileOperationService
             }
 
             ReportCompleted(progress, FileOperationType.Copy, state.ItemsProcessed);
-            return FileOperationResult.Ok(state.ItemsProcessed, state.Completed, skipped: state.Skipped);
+            return FileOperationResult.Ok(state.ItemsProcessed, state.Completed, state.Errors, skipped: state.Skipped);
         }, cancellationToken);
     }
 
@@ -115,11 +115,11 @@ public sealed class FileOperationService : IFileOperationService
 
                 // These guards must run BEFORE the existing destination is touched.
                 if (IsProtectedOrInvalidPath(source))
-                    return FileOperationResult.Failed($"Cannot move '{source}'.");
+                    return FileOperationResult.Failed($"Cannot move '{source}'.", completed: completed, skipped: skipped);
                 if (!File.Exists(source) && !Directory.Exists(source))
-                    return FileOperationResult.Failed($"'{name}' no longer exists.");
+                    return FileOperationResult.Failed($"'{name}' no longer exists.", completed: completed, skipped: skipped);
                 if (IsInsideItself(source, destinationDirectory))
-                    return FileOperationResult.Failed($"Cannot move '{name}' into itself.");
+                    return FileOperationResult.Failed($"Cannot move '{name}' into itself.", completed: completed, skipped: skipped);
                 if (PathsEqual(source, dest))
                     continue; // already there
 
@@ -156,7 +156,6 @@ public sealed class FileOperationService : IFileOperationService
                                     }
                                     if (!Directory.EnumerateFileSystemEntries(source).Any())
                                         Directory.Delete(source, false);
-                                    completed.Add(new CompletedItem(source, dest, true, false));
                                     itemsProcessed++;
                                     ReportProgress(progress, FileOperationType.Move, name, itemsProcessed, sourcePaths.Count, 0, 0);
                                     continue;
@@ -190,7 +189,7 @@ public sealed class FileOperationService : IFileOperationService
                 catch (OperationCanceledException)
                 {
                     RestoreBackup(replacedBackup, dest);
-                    return FileOperationResult.CancelledResult();
+                    return FileOperationResult.CancelledResult(completed, skipped);
                 }
                 catch (IOException) when (IsCrossVolume(source, dest))
                 {
@@ -226,14 +225,14 @@ public sealed class FileOperationService : IFileOperationService
                     {
                         RestoreBackup(replacedBackup, dest);
                         _logger.LogError(ex, "Cross-volume move failed: {Source} -> {Dest}", source, dest);
-                        return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}");
+                        return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}", completed: completed, skipped: skipped);
                     }
                 }
                 catch (Exception ex)
                 {
                     RestoreBackup(replacedBackup, dest);
                     _logger.LogError(ex, "Move failed: {Source} -> {Dest}", source, dest);
-                    return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}");
+                    return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}", completed: completed, skipped: skipped);
                 }
 
                 itemsProcessed++;
@@ -754,8 +753,27 @@ public sealed class FileOperationService : IFileOperationService
         CopyState state,
         CancellationToken ct)
     {
-        if (new DirectoryInfo(source).Attributes.HasFlag(FileAttributes.ReparsePoint))
+        var sourceInfo = new DirectoryInfo(source);
+        if (sourceInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            if (sourceInfo.LinkTarget is { Length: > 0 } target && !Directory.Exists(dest))
+            {
+                try
+                {
+                    Directory.CreateSymbolicLink(dest, target);
+                    state.Completed.Add(new CompletedItem(source, dest, true, true));
+                    return null;
+                }
+                catch
+                {
+                    // Fall through to mark as skipped when symlink creation isn't permitted.
+                }
+            }
+
+            state.Skipped++;
+            state.Errors.Add($"Skipped link '{sourceInfo.Name}'.");
             return null;
+        }
 
         var createdNew = !Directory.Exists(dest);
         if (!createdNew)
@@ -807,6 +825,7 @@ public sealed class FileOperationService : IFileOperationService
         public int TotalItems;
         public int Skipped;
         public List<CompletedItem> Completed { get; } = [];
+        public List<string> Errors { get; } = [];
         public System.Diagnostics.Stopwatch Stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
         // Throttling: only surface a progress report every so often so multi-GB copies don't

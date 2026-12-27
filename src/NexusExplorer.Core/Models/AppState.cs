@@ -67,8 +67,8 @@ public sealed class UserPreferences
     /// <summary>Whether the "Open Nexus" global hotkey is enabled.</summary>
     public bool GlobalHotkeyEnabled { get; set; } = true;
 
-    /// <summary>The "Open Nexus" global shortcut, e.g. "Ctrl+Alt+E".</summary>
-    public string GlobalHotkeyShortcut { get; set; } = "Ctrl+Alt+E";
+    /// <summary>The "Open Nexus" global shortcut, e.g. "Ctrl+Shift+Space".</summary>
+    public string GlobalHotkeyShortcut { get; set; } = "Ctrl+Shift+Space";
 
     /// <summary>Whether Nexus Explorer launches automatically when the user signs in to Windows.</summary>
     public bool StartWithWindows { get; set; }

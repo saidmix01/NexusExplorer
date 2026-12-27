@@ -195,7 +195,7 @@ public sealed class OperationHistoryService : IOperationHistoryService
                 }
             }
 
-            if (errors.Count > 0 && reverted == 0)
+            if (errors.Count > 0)
                 return UndoResult.Failed(string.Join("\n", errors));
 
             return UndoResult.Ok(reverted);

@@ -291,7 +291,7 @@ public partial class MainWindowViewModel
         if (group is null) return;
 
         group.Items.Remove(item);
-        StatusText = $"Removed '{item.Name}' from group '{group.Name}'";
+        StatusText = $"Removed '{item.Name}' from group '{group.Name}'"; ScheduleSessionSave();
     }
 
     [RelayCommand]
@@ -319,7 +319,7 @@ public partial class MainWindowViewModel
         // Keep system groups pinned to the top: custom groups cannot move above them.
         if (SidebarGroups[newIndex].IsSystem) return;
 
-        SidebarGroups.Move(index, newIndex);
+        SidebarGroups.Move(index, newIndex); ScheduleSessionSave();
     }
 
     /// <summary>Adds a filesystem path to a custom group (used by the "Add to Sidebar Group" menu).</summary>
@@ -329,7 +329,7 @@ public partial class MainWindowViewModel
         if (group.Items.Any(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase))) return;
 
         group.Items.Add(CreateCustomNavigationItem(path, Path.GetFileName(path) ?? path));
-        StatusText = $"Added '{Path.GetFileName(path)}' to group '{group.Name}'";
+        StatusText = $"Added '{Path.GetFileName(path)}' to group '{group.Name}'"; ScheduleSessionSave();
     }
 
     /// <summary>Adds the currently selected folder to the given custom group.</summary>

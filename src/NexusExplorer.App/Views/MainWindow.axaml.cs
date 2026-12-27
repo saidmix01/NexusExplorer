@@ -81,6 +81,7 @@ public partial class MainWindow : Window
         // Restore window bounds and wire up ViewModel events
         if (DataContext is MainWindowViewModel vm)
         {
+            Activated += (_, _) => vm.RefreshClipboardState();
             _ = RestoreWindowBoundsAsync(vm);
 
             vm.CopyTextToClipboardRequested += async text =>
@@ -327,12 +328,20 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm) return;
         CaptureNormalBoundsIfApplicable();
         var hasPos = _lastNormalPosition.X != int.MinValue && _lastNormalPosition.Y != int.MinValue;
-        Task.Run(() => vm.SaveSessionAsync(
-            _lastNormalWidth,
-            _lastNormalHeight,
-            hasPos ? _lastNormalPosition.X : double.NaN,
-            hasPos ? _lastNormalPosition.Y : double.NaN,
-            WindowState == WindowState.Maximized)).GetAwaiter().GetResult();
+        // Read UI state here: WindowState throws if accessed from the thread pool (R-04).
+        var (width, height) = (_lastNormalWidth, _lastNormalHeight);
+        double x = hasPos ? _lastNormalPosition.X : double.NaN;
+        double y = hasPos ? _lastNormalPosition.Y : double.NaN;
+        var isMaximized = WindowState == WindowState.Maximized;
+        try
+        {
+            Task.Run(() => vm.SaveSessionAsync(width, height, x, y, isMaximized))
+                .Wait(TimeSpan.FromSeconds(3));
+        }
+        catch (AggregateException)
+        {
+            // Never block or crash a Windows shutdown because of a failed save.
+        }
     }
 
     public async Task SaveWindowStateAsync()

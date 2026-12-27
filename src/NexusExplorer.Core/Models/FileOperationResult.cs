@@ -30,8 +30,26 @@ public sealed class FileOperationResult
         Skipped = skipped
     };
 
-    public static FileOperationResult Failed(string error, IReadOnlyList<string>? errors = null) =>
-        new() { Success = false, Error = error, Errors = errors ?? [error] };
-    public static FileOperationResult CancelledResult() => new() { Cancelled = true };
+    public static FileOperationResult Failed(
+        string error,
+        IReadOnlyList<string>? errors = null,
+        IReadOnlyList<CompletedItem>? completed = null,
+        int skipped = 0) => new()
+    {
+        Success = false,
+        Error = error,
+        Errors = errors ?? [error],
+        Completed = completed ?? [],
+        Skipped = skipped
+    };
+
+    public static FileOperationResult CancelledResult(
+        IReadOnlyList<CompletedItem>? completed = null,
+        int skipped = 0) => new()
+    {
+        Cancelled = true,
+        Completed = completed ?? [],
+        Skipped = skipped
+    };
     public static FileOperationResult ConflictResult(FileConflict conflict) => new() { Conflict = conflict };
 }

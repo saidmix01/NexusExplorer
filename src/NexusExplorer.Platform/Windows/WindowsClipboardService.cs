@@ -56,11 +56,18 @@ public sealed class WindowsClipboardService : IClipboardService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        _fallbackIsCut = false;
-        _fallbackPaths.Clear();
-        _fallbackPaths.AddRange(distinct);
+        if (TryWriteSystemClipboard(distinct, isCut: false))
+        {
+            _fallbackPaths.Clear();
+            _fallbackIsCut = false;
+        }
+        else
+        {
+            _fallbackIsCut = false;
+            _fallbackPaths.Clear();
+            _fallbackPaths.AddRange(distinct);
+        }
 
-        TryWriteSystemClipboard(distinct, isCut: false);
         ClipboardChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -70,11 +77,18 @@ public sealed class WindowsClipboardService : IClipboardService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        _fallbackIsCut = true;
-        _fallbackPaths.Clear();
-        _fallbackPaths.AddRange(distinct);
+        if (TryWriteSystemClipboard(distinct, isCut: true))
+        {
+            _fallbackPaths.Clear();
+            _fallbackIsCut = false;
+        }
+        else
+        {
+            _fallbackIsCut = true;
+            _fallbackPaths.Clear();
+            _fallbackPaths.AddRange(distinct);
+        }
 
-        TryWriteSystemClipboard(distinct, isCut: true);
         ClipboardChanged?.Invoke(this, EventArgs.Empty);
     }
 

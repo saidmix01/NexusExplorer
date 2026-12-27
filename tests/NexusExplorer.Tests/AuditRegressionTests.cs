@@ -479,6 +479,132 @@ public sealed class AuditRegressionTests : IDisposable
         Assert.StartsWith("hola", plain);
     }
 
+    [Fact] // R-01
+    public async Task Paste_WithSkip_DoesNotAddHistoryAndKeepsExistingFile()
+    {
+        var src = NewFile("src/a.txt", "new");
+        var existing = NewFile("dest/a.txt", "old");
+        var destDir = Path.GetDirectoryName(existing)!;
+
+        var clipboard = new ClipboardService();
+        clipboard.SetCopy([src]);
+        var history = new OperationHistoryService(NullLogger<OperationHistoryService>.Instance);
+        var opManager = new Mock<IFileOperationManager>();
+        opManager.Setup(m => m.CopyAsync(
+                It.IsAny<IReadOnlyList<string>>(),
+                destDir,
+                It.IsAny<string>(),
+                It.IsAny<Func<FileConflict, Task<ConflictAction>>?>()))
+            .Returns((IReadOnlyList<string> s, string d, string _, Func<FileConflict, Task<ConflictAction>>? r) =>
+                _sut.CopyAsync(s, d, conflictResolver: _ => Task.FromResult(ConflictAction.Skip)));
+
+        var vm = CreateViewModel(opManager.Object, clipboardService: clipboard, historyService: history);
+        vm.CurrentPath = destDir;
+        await vm.PasteCommand.ExecuteAsync(null);
+
+        Assert.False(history.CanUndo);
+        Assert.Equal("old", File.ReadAllText(existing));
+    }
+
+    [Fact] // R-02
+    public async Task Move_EmptyDirIntoExistingDir_DoesNotRecordMergedDestination()
+    {
+        var srcDir = Directory.CreateDirectory(Path.Combine(_root, "src", "dir")).FullName;
+        var onlyInDest = NewFile("dest/dir/keep.txt", "keep");
+        var destParent = Path.Combine(_root, "dest");
+
+        var result = await _sut.MoveAsync([srcDir], destParent, conflictResolver: Replace);
+
+        Assert.True(result.Success);
+        Assert.Empty(result.Completed);
+        Assert.True(File.Exists(onlyInDest));
+    }
+
+    [Fact] // R-05
+    public async Task CompressAsync_Pre1980Timestamp_Succeeds()
+    {
+        var file = NewFile("old.txt", "1970");
+        File.SetLastWriteTime(file, new DateTime(1970, 1, 1));
+        var cs = new CompressionService(NullLogger<CompressionService>.Instance);
+        var result = await cs.CompressAsync([file]);
+        Assert.True(result.Success);
+    }
+
+    [Fact] // R-06
+    public async Task PreviewService_Utf16Bom_DecodesCorrectly()
+    {
+        var file = Path.Combine(_root, "utf16.txt");
+        File.WriteAllText(file, "hola", System.Text.Encoding.Unicode);
+        var ps = new NexusExplorer.Infrastructure.Preview.PreviewService(
+            NullLogger<NexusExplorer.Infrastructure.Preview.PreviewService>.Instance);
+        var item = new FileSystemItem { Name = "utf16.txt", Path = file, Type = FileSystemItemType.File, Size = 10 };
+        var preview = await ps.GetPreviewAsync(item);
+        Assert.Equal("hola", preview.TextContent);
+    }
+
+    [Fact] // R-08
+    public async Task Copy_LinkDirectory_RecreatesOrCountsAsSkipped()
+    {
+        var target = Directory.CreateDirectory(Path.Combine(_root, "target")).FullName;
+        var link = Path.Combine(_root, "src", "link");
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false
+        };
+        using var proc = System.Diagnostics.Process.Start(psi)!;
+        proc.WaitForExit();
+
+        var dest = Directory.CreateDirectory(Path.Combine(_root, "dest")).FullName;
+        var result = await _sut.CopyAsync([link], dest);
+
+        Assert.True(result.Success);
+        Assert.True(result.Completed.Count == 1 || result.Skipped == 1);
+
+        // Clean up junction before TempDir recursive Delete
+        if (Directory.Exists(link)) Directory.Delete(link, false);
+        var destLink = Path.Combine(dest, "link");
+        if (Directory.Exists(destLink)) Directory.Delete(destLink, false);
+    }
+
+    [Fact] // D-11 (partial failure keeps Completed)
+    public async Task Move_PartialFailure_IncludesAlreadyMovedInCompleted()
+    {
+        var f1 = NewFile("src/a.txt", "1");
+        var f2 = NewFile("src/b.txt", "2");
+        var missing = Path.Combine(_root, "src", "missing.txt");
+        var dest = Directory.CreateDirectory(Path.Combine(_root, "dest")).FullName;
+
+        var result = await _sut.MoveAsync([f1, f2, missing], dest);
+
+        Assert.False(result.Success);
+        Assert.Equal(2, result.Completed.Count);
+    }
+
+    [Fact] // R-07
+    public void RichTerminalBuffer_StateMachine_CharByCharMatchesSingleBlock()
+    {
+        var longPath = @"C:\Users\Said\Projects\VeryLongFolderNameThatExceeds64CharactersEasily\Subfolder";
+        var payload = $"\x1b(B\x1b]0;My Title\x1b\\\x1b]9;9;{longPath}\x07\x1b[31mhola";
+
+        var single = new NexusExplorer.App.Terminal.RichTerminalBuffer(80, 24);
+        string? singleCwd = null;
+        single.WorkingDirectoryChanged += p => singleCwd = p;
+        single.Write(payload);
+
+        var charByChar = new NexusExplorer.App.Terminal.RichTerminalBuffer(80, 24);
+        string? charCwd = null;
+        charByChar.WorkingDirectoryChanged += p => charCwd = p;
+        foreach (var ch in payload)
+            charByChar.Write(ch.ToString());
+
+        Assert.Equal("hola", single.GetPlainText(0, 0, 0, 10, false, 0));
+        Assert.Equal(single.GetPlainText(0, 0, 0, 10, false, 0), charByChar.GetPlainText(0, 0, 0, 10, false, 0));
+        Assert.Equal(longPath, singleCwd);
+        Assert.Equal(longPath, charCwd);
+    }
+
     private static MainWindowViewModel CreateViewModel(
         IFileOperationManager? opManager = null,
         IRecycleBinQueryService? recycleBinQuery = null,

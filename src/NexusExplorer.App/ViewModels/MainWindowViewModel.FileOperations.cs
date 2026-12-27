@@ -216,7 +216,7 @@ public partial class MainWindowViewModel
             ? await _fileOperationManager.CopyAsync(paths, destination, title, conflictResolver: HandleConflictAsync)
             : await _fileOperationManager.MoveAsync(paths, destination, title, conflictResolver: HandleConflictAsync);
 
-        if (result.Success && result.Completed.Count > 0)
+        if (result.Completed.Count > 0)
         {
             var opType = _isMoveToModeCopy ? UndoOperationType.Copy : UndoOperationType.Move;
             var entries = result.Completed
@@ -332,11 +332,10 @@ public partial class MainWindowViewModel
         if (result.Success && op.IsCut) _clipboardService.Clear();
 
         // Record in undo history
-        if (result.Success && result.ItemsProcessed > 0)
+        if (result.Completed.Count > 0)
         {
             var opType = op.IsCut ? UndoOperationType.Move : UndoOperationType.Copy;
-            var entries = result.Completed.Count > 0
-                ? result.Completed
+            var entries = result.Completed
                     .Where(c => c.CreatedNew || opType == UndoOperationType.Move)
                     .Select(c => new UndoEntry
                     {
@@ -344,12 +343,6 @@ public partial class MainWindowViewModel
                         DestinationPath = c.Destination,
                         IsDirectory = c.IsDirectory,
                         CreatedNew = c.CreatedNew
-                    }).ToList()
-                : op.Paths.Select(p => new UndoEntry
-                    {
-                        SourcePath = p,
-                        DestinationPath = Path.Combine(destination, Path.GetFileName(p)),
-                        IsDirectory = Directory.Exists(Path.Combine(destination, Path.GetFileName(p)))
                     }).ToList();
 
             if (entries.Count > 0)
@@ -412,11 +405,10 @@ public partial class MainWindowViewModel
         }
 
         // Record undo
-        if (result.Success && result.ItemsProcessed > 0)
+        if (result.Completed.Count > 0)
         {
             var opType = isCopy ? UndoOperationType.Copy : UndoOperationType.Move;
-            var entries = result.Completed.Count > 0
-                ? result.Completed
+            var entries = result.Completed
                     .Where(c => c.CreatedNew || opType == UndoOperationType.Move)
                     .Select(c => new UndoEntry
                     {
@@ -424,12 +416,6 @@ public partial class MainWindowViewModel
                         DestinationPath = c.Destination,
                         IsDirectory = c.IsDirectory,
                         CreatedNew = c.CreatedNew
-                    }).ToList()
-                : sourcePaths.Select(p => new UndoEntry
-                    {
-                        SourcePath = p,
-                        DestinationPath = Path.Combine(destinationPath, Path.GetFileName(p)),
-                        IsDirectory = Directory.Exists(Path.Combine(destinationPath, Path.GetFileName(p)))
                     }).ToList();
 
             if (entries.Count > 0)
@@ -975,7 +961,7 @@ public partial class MainWindowViewModel
             paths, destination, title,
             conflictResolver: _ => Task.FromResult(ConflictAction.RenameAutomatically));
 
-        if (result.Success && result.Completed.Count > 0)
+        if (result.Completed.Count > 0)
         {
             var entries = result.Completed
                 .Where(c => c.CreatedNew)

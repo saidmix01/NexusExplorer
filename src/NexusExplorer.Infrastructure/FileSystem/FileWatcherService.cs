@@ -14,6 +14,7 @@ public sealed class FileWatcherService : IFileWatcherService
     private Timer? _debounceTimer;
     private Timer? _restartTimer;
     private volatile int _suppressCount;
+    private volatile bool _pendingWhileSuppressed;
     private readonly object _lock = new();
     private const int DebounceDelayMs = 300;
 
@@ -109,7 +110,10 @@ public sealed class FileWatcherService : IFileWatcherService
     private void OnFileSystemEvent(object sender, FileSystemEventArgs e)
     {
         if (_suppressCount > 0)
+        {
+            _pendingWhileSuppressed = true;
             return;
+        }
 
         // Debounce with a 2s max-wait cap so continuous writes still refresh periodically (M-15).
         lock (_lock)
@@ -192,7 +196,11 @@ public sealed class FileWatcherService : IFileWatcherService
         {
             if (_disposed) return;
             _disposed = true;
-            Interlocked.Decrement(ref _service._suppressCount);
+            if (Interlocked.Decrement(ref _service._suppressCount) == 0 && _service._pendingWhileSuppressed)
+            {
+                _service._pendingWhileSuppressed = false;
+                _service.OnDebounceElapsed(null);
+            }
         }
     }
 }

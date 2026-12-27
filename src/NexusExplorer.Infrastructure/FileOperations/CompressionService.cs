@@ -62,7 +62,7 @@ public sealed class CompressionService : ICompressionService
 
                     var zipEntry = archive.CreateEntry(entry.RelativePath, CompressionLevel.Optimal);
                     if (entry.LastModified.HasValue)
-                        zipEntry.LastWriteTime = new DateTimeOffset(entry.LastModified.Value);
+                        zipEntry.LastWriteTime = ClampToZipRange(entry.LastModified.Value);
 
                     if (entry.IsDirectory)
                     {
@@ -518,6 +518,12 @@ public sealed class CompressionService : ICompressionService
             EstimatedRemaining = remaining
         });
     }
+
+    // ZIP timestamps only support 1980-2107; anything else throws (R-05).
+    private static DateTimeOffset ClampToZipRange(DateTime value) =>
+        value.Year < 1980 ? new DateTimeOffset(new DateTime(1980, 1, 1))
+        : value.Year > 2107 ? new DateTimeOffset(new DateTime(2107, 12, 31))
+        : new DateTimeOffset(value);
 
     private sealed class ZipEntryInfo
     {

@@ -99,95 +99,148 @@ public sealed partial class RichTerminalBuffer
     [GeneratedRegex(@"\x1b\]9;9;([^\x07\x1b]*?)(?:\x07|\x1b\\)")]
     private static partial Regex OscCwdRegex();
 
-    private string _pendingEscape = string.Empty;
+    private enum ParserState { Ground, Escape, Csi, Osc, OscEscape, Charset }
+
+    private ParserState _parserState = ParserState.Ground;
+    private readonly System.Text.StringBuilder _csiParams = new();
+    private readonly System.Text.StringBuilder _oscData = new();
 
     public void Write(string rawText)
     {
-        if (!string.IsNullOrEmpty(_pendingEscape))
+        foreach (var ch in rawText)
         {
-            rawText = _pendingEscape + rawText;
-            _pendingEscape = string.Empty;
-        }
-
-        // Buffer incomplete trailing ESC / CSI / OSC sequences across chunk boundaries (T-02).
-        var lastEsc = rawText.LastIndexOf('\x1b');
-        if (lastEsc >= 0 && lastEsc >= rawText.Length - 64)
-        {
-            var tail = rawText[lastEsc..];
-            var isComplete =
-                (tail.Length >= 2 && tail[1] == '[' && CsiRegex().IsMatch(tail)) ||
-                (tail.Length >= 2 && tail[1] == ']' && (tail.Contains('\x07') || tail.Contains("\x1b\\"))) ||
-                (tail.Length == 2 && tail[1] is '7' or '8' or 'M');
-            if (!isComplete)
+            switch (_parserState)
             {
-                _pendingEscape = tail;
-                rawText = rawText[..lastEsc];
-            }
-        }
-
-        // Extract OSC 9;9 (CWD notification) before stripping OSC
-        foreach (System.Text.RegularExpressions.Match match in OscCwdRegex().Matches(rawText))
-        {
-            var path = match.Groups[1].Value;
-            if (!string.IsNullOrEmpty(path))
-                WorkingDirectoryChanged?.Invoke(path);
-        }
-
-        var text = OscRegex().Replace(rawText, string.Empty);
-        var i = 0;
-
-        while (i < text.Length)
-        {
-            var ch = text[i];
-
-            if (ch == '\x1b')
-            {
-                if (i + 1 < text.Length && text[i + 1] == '[')
-                {
-                    var match = CsiRegex().Match(text, i);
-                    if (match.Success && match.Index == i)
+                case ParserState.Ground:
+                    if (ch == '\x1b')
                     {
-                        ProcessCsi(match.Groups[1].Value, match.Groups[2].Value[0]);
-                        i += match.Length;
-                        continue;
+                        _parserState = ParserState.Escape;
                     }
-                    i += 2;
-                    continue;
-                }
-
-                if (i + 1 < text.Length)
-                {
-                    switch (text[i + 1])
+                    else
                     {
-                        case '7': _savedRow = _cursorRow; _savedCol = _cursorCol; break;
-                        case '8': _cursorRow = _savedRow; _cursorCol = _savedCol; break;
-                        case 'M': ReverseIndex(); break;
+                        switch (ch)
+                        {
+                            case '\r': _cursorCol = 0; break;
+                            case '\n': LineFeed(); break;
+                            case '\b': if (_cursorCol > 0) _cursorCol--; break;
+                            case '\t':
+                                var next = ((_cursorCol / 8) + 1) * 8;
+                                _cursorCol = Math.Min(next, _cols - 1);
+                                break;
+                            case '\x07': case '\0': break;
+                            default:
+                                if (ch >= ' ') PutChar(ch);
+                                break;
+                        }
                     }
-                    i += 2;
-                    continue;
-                }
-                i++;
-                continue;
-            }
+                    break;
 
-            switch (ch)
-            {
-                case '\r': _cursorCol = 0; break;
-                case '\n': LineFeed(); break;
-                case '\b': if (_cursorCol > 0) _cursorCol--; break;
-                case '\t':
-                    var next = ((_cursorCol / 8) + 1) * 8;
-                    _cursorCol = Math.Min(next, _cols - 1);
+                case ParserState.Escape:
+                    switch (ch)
+                    {
+                        case '[':
+                            _csiParams.Clear();
+                            _parserState = ParserState.Csi;
+                            break;
+                        case ']':
+                            _oscData.Clear();
+                            _parserState = ParserState.Osc;
+                            break;
+                        case '(':
+                        case ')':
+                        case '*':
+                        case '+':
+                            _parserState = ParserState.Charset;
+                            break;
+                        case '7':
+                            _savedRow = _cursorRow;
+                            _savedCol = _cursorCol;
+                            _parserState = ParserState.Ground;
+                            break;
+                        case '8':
+                            _cursorRow = _savedRow;
+                            _cursorCol = _savedCol;
+                            _parserState = ParserState.Ground;
+                            break;
+                        case 'M':
+                            ReverseIndex();
+                            _parserState = ParserState.Ground;
+                            break;
+                        default:
+                            _parserState = ParserState.Ground;
+                            break;
+                    }
                     break;
-                case '\x07': case '\0': break;
-                default:
-                    if (ch >= ' ') PutChar(ch);
+
+                case ParserState.Charset:
+                    _parserState = ParserState.Ground;
+                    break;
+
+                case ParserState.Csi:
+                    if (ch >= '@' && ch <= '~')
+                    {
+                        ProcessCsi(_csiParams.ToString(), ch);
+                        _parserState = ParserState.Ground;
+                    }
+                    else if (ch == '\x1b')
+                    {
+                        _parserState = ParserState.Escape;
+                    }
+                    else if (ch is (>= '0' and <= '?') or ' ')
+                    {
+                        _csiParams.Append(ch);
+                    }
+                    else
+                    {
+                        _parserState = ParserState.Ground;
+                    }
+                    break;
+
+                case ParserState.Osc:
+                    if (ch == '\x07')
+                    {
+                        HandleOsc(_oscData.ToString());
+                        _parserState = ParserState.Ground;
+                    }
+                    else if (ch == '\x1b')
+                    {
+                        _parserState = ParserState.OscEscape;
+                    }
+                    else
+                    {
+                        _oscData.Append(ch);
+                    }
+                    break;
+
+                case ParserState.OscEscape:
+                    if (ch == '\\')
+                    {
+                        HandleOsc(_oscData.ToString());
+                        _parserState = ParserState.Ground;
+                    }
+                    else if (ch == '\x1b')
+                    {
+                        _parserState = ParserState.Escape;
+                    }
+                    else
+                    {
+                        _parserState = ParserState.Ground;
+                    }
                     break;
             }
-            i++;
         }
 
         IsDirty = true;
+    }
+
+    private void HandleOsc(string osc)
+    {
+        if (osc.StartsWith("9;9;", StringComparison.Ordinal))
+        {
+            var path = osc[4..];
+            if (!string.IsNullOrEmpty(path))
+                WorkingDirectoryChanged?.Invoke(path);
+        }
     }
 
     /// <summary>

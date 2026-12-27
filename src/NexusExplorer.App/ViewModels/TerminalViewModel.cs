@@ -289,7 +289,7 @@ public partial class TerminalViewModel : ObservableObject
 
     public async Task SyncWorkingDirectoryAsync(string path)
     {
-        if (_currentSession is null || !_currentSession.IsRunning) return;
+        if (_currentSession is null || !_currentSession.IsRunning || IsShellBusy) return;
         if (string.Equals(WorkingDirectory, path, StringComparison.OrdinalIgnoreCase)) return;
 
         var escapedPath = System.Text.RegularExpressions.Regex.Replace(path, "['\u2018\u2019\u201A\u201B]", "$0$0");
@@ -420,37 +420,6 @@ public partial class TerminalViewModel : ObservableObject
         {
             _currentSession.OutputReceived -= OnOutputReceived;
             _currentSession.ProcessExited -= OnProcessExited;
-        }
-    }
-
-    /// <summary>
-    /// Injects a PowerShell prompt function that emits OSC 9;9 with the current directory
-    /// after each command execution. This is how Windows Terminal detects CWD changes.
-    /// The command is hidden from the user by clearing the screen after injection.
-    /// </summary>
-    private async Task InjectCwdReportingAsync()
-    {
-        if (_currentSession is null || !_currentSession.IsRunning) return;
-
-        // Wait for the shell to fully initialize
-        await Task.Delay(600);
-
-        // Set up a prompt function that emits OSC 9;9;CWD (same protocol as Windows Terminal)
-        // Then clear the screen so the setup command is not visible to the user
-        const string promptHook = """
-            function global:prompt { $p = $executionContext.SessionState.Path.CurrentLocation.Path; "$([char]27)]9;9;$p$([char]7)PS $p> " }
-            """;
-
-        try
-        {
-            await _currentSession.WriteInputAsync(promptHook.Trim() + "\r");
-            // Wait briefly for the command to execute, then clear
-            await Task.Delay(300);
-            await _currentSession.WriteInputAsync("cls\r");
-        }
-        catch
-        {
-            // Non-critical — sync just won't work if this fails
         }
     }
 }
