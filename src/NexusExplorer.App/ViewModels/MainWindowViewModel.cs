@@ -521,6 +521,9 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private ThemeMode _currentTheme = ThemeMode.System;
 
+    [ObservableProperty]
+    private AccentColor _currentAccent = AccentColor.Blue;
+
     /// <summary>Selected section in the Settings window: 0=Appearance, 1=Default Manager, 2=Shortcuts.</summary>
     [ObservableProperty]
     private int _settingsTabIndex;
@@ -545,7 +548,14 @@ public partial class MainWindowViewModel : ObservableObject
 
     partial void OnCurrentThemeChanged(ThemeMode value)
     {
-        ThemeService.Instance.ApplyTheme(value);
+        ThemeService.Instance.ApplyTheme(value, CurrentAccent);
+        RefreshTabThemeBindings();
+        ScheduleSessionSave();
+    }
+
+    partial void OnCurrentAccentChanged(AccentColor value)
+    {
+        ThemeService.Instance.ApplyTheme(CurrentTheme, value);
         RefreshTabThemeBindings();
         ScheduleSessionSave();
     }

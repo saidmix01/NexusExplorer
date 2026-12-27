@@ -64,6 +64,9 @@ public sealed class UserPreferences
     public List<string> PinnedFavorites { get; set; } = [];
     public ThemeMode Theme { get; set; } = ThemeMode.System;
 
+    /// <summary>User-selected accent color.</summary>
+    public AccentColor Accent { get; set; } = AccentColor.Blue;
+
     /// <summary>Whether the "Open Nexus" global hotkey is enabled.</summary>
     public bool GlobalHotkeyEnabled { get; set; } = true;
 

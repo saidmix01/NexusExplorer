@@ -33,6 +33,7 @@ public partial class MainWindowViewModel
                 IconZoomLevel = state.Preferences.IconZoomLevel;
                 // Normalize legacy persisted theme values (Light/Dark/System) onto the
                 // current four-theme set so the Settings selection reflects reality.
+                CurrentAccent = state.Preferences.Accent;
                 CurrentTheme = NormalizeTheme(state.Preferences.Theme);
 
                 if (!string.IsNullOrWhiteSpace(state.Preferences.GlobalHotkeyShortcut)) GlobalHotkeyShortcut = string.Equals(state.Preferences.GlobalHotkeyShortcut, "Ctrl+Alt+E", StringComparison.OrdinalIgnoreCase) ? DefaultGlobalHotkey : state.Preferences.GlobalHotkeyShortcut;
@@ -165,6 +166,7 @@ public partial class MainWindowViewModel
                 IconZoomLevel = IconZoomLevel,
                 PinnedFavorites = _pinnedFavorites.ToList(),
                 Theme = CurrentTheme,
+                Accent = CurrentAccent,
                 GlobalHotkeyEnabled = GlobalHotkeyEnabled,
                 GlobalHotkeyShortcut = GlobalHotkeyShortcut,
                 StartWithWindows = StartWithWindows

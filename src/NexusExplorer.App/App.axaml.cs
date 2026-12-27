@@ -84,7 +84,8 @@ public partial class App : Application
                 var persistence = Services.GetRequiredService<IStatePersistenceService>();
                 var savedState = Task.Run(() => persistence.LoadAsync()).GetAwaiter().GetResult();
                 var startupTheme = savedState?.Preferences.Theme ?? ThemeMode.System;
-                ThemeService.Instance.ApplyTheme(startupTheme);
+                var startupAccent = savedState?.Preferences.Accent ?? AccentColor.Blue;
+                ThemeService.Instance.ApplyTheme(startupTheme, startupAccent);
             }
             catch
             {

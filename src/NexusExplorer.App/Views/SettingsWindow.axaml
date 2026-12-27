@@ -207,6 +207,64 @@
                                         </RadioButton>
                                     </StackPanel>
                                 </Border>
+
+                                <TextBlock Text="Accent color" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" Foreground="{DynamicResource NexusText}" />
+                                <TextBlock Text="Pick an accent color for selections, focus rings, and primary buttons." Classes="muted" TextWrapping="Wrap" />
+                                <Border Classes="card">
+                                    <Border.Styles>
+                                        <Style Selector="RadioButton.accentSwatch">
+                                            <Setter Property="Width" Value="34" />
+                                            <Setter Property="Height" Value="34" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="Margin" Value="0" />
+                                            <Setter Property="Cursor" Value="Hand" />
+                                            <Setter Property="Template">
+                                                <ControlTemplate>
+                                                    <Grid Width="34" Height="34">
+                                                        <Ellipse Name="OuterRing" Width="34" Height="34"
+                                                                 Stroke="Transparent" StrokeThickness="2" Fill="Transparent" />
+                                                        <Ellipse Width="24" Height="24"
+                                                                 Fill="{TemplateBinding Background}"
+                                                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <fluent:SymbolIcon Name="CheckIcon" Symbol="Checkmark" FontSize="12"
+                                                                           Foreground="#FFFFFF"
+                                                                           IsVisible="False"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Setter>
+                                        </Style>
+                                        <Style Selector="RadioButton.accentSwatch:pointerover /template/ Ellipse#OuterRing">
+                                            <Setter Property="Stroke" Value="{DynamicResource NexusBorder}" />
+                                        </Style>
+                                        <Style Selector="RadioButton.accentSwatch:checked /template/ Ellipse#OuterRing">
+                                            <Setter Property="Stroke" Value="{DynamicResource NexusText}" />
+                                        </Style>
+                                        <Style Selector="RadioButton.accentSwatch:checked /template/ fluent|SymbolIcon#CheckIcon">
+                                            <Setter Property="IsVisible" Value="True" />
+                                        </Style>
+                                    </Border.Styles>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <RadioButton Classes="accentSwatch" GroupName="AccentColor"
+                                                     Background="#2563EB" ToolTip.Tip="Blue" AutomationProperties.Name="Blue"
+                                                     IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Blue}, Mode=TwoWay}" />
+                                        <RadioButton Classes="accentSwatch" GroupName="AccentColor"
+                                                     Background="#4F46E5" ToolTip.Tip="Indigo" AutomationProperties.Name="Indigo"
+                                                     IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Indigo}, Mode=TwoWay}" />
+                                        <RadioButton Classes="accentSwatch" GroupName="AccentColor"
+                                                     Background="#0F766E" ToolTip.Tip="Teal" AutomationProperties.Name="Teal"
+                                                     IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Teal}, Mode=TwoWay}" />
+                                        <RadioButton Classes="accentSwatch" GroupName="AccentColor"
+                                                     Background="#15803D" ToolTip.Tip="Green" AutomationProperties.Name="Green"
+                                                     IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Green}, Mode=TwoWay}" />
+                                        <RadioButton Classes="accentSwatch" GroupName="AccentColor"
+                                                     Background="#B45309" ToolTip.Tip="Amber" AutomationProperties.Name="Amber"
+                                                     IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Amber}, Mode=TwoWay}" />
+                                        <RadioButton Classes="accentSwatch" GroupName="AccentColor"
+                                                     Background="#BE185D" ToolTip.Tip="Rose" AutomationProperties.Name="Rose"
+                                                     IsChecked="{Binding CurrentAccent, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:AccentColor.Rose}, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
 
