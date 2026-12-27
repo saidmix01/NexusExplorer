@@ -770,6 +770,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void QuickLookScrim_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+            vm.CloseQuickLookCommand.Execute(null);
+    }
+
     private void SidebarGroupHeader_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: SidebarGroup group }
@@ -1032,15 +1038,63 @@ public partial class MainWindow : Window
     // Keyboard shortcuts — Tunnel phase (before children)
     // ================================================================
 
+    private DateTime _lastTypeAheadUtc;
+
     private void OnWindowPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;
+
+        // Quick Look overlay handles Space / Escape / Arrow navigation first.
+        if (vm.IsQuickLookVisible)
+        {
+            if (e.Key == Key.Escape || (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None))
+            {
+                vm.CloseQuickLookCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key is Key.Right or Key.Down)
+            {
+                vm.QuickLookNextCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key is Key.Left or Key.Up)
+            {
+                vm.QuickLookPreviousCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter)
+            {
+                vm.QuickLookOpenFileCommand.Execute(null);
+                e.Handled = true;
+            }
+            return;
+        }
 
         // Don't intercept when terminal or text input has focus
         var isTerminalFocused = IsTerminalFocused();
         var focusedElement = FocusManager?.GetFocusedElement();
         var isTextInput = focusedElement is TextBox;
-        if (isTerminalFocused || isTextInput || vm.HasOpenDialog) return;
+        if (isTerminalFocused || isTextInput || vm.HasOpenDialog || vm.IsRenaming) return;
+
+        if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
+        {
+            // If user is mid-type-ahead search (typing a name with spaces), let Space belong to search.
+            if ((DateTime.UtcNow - _lastTypeAheadUtc).TotalMilliseconds < 800)
+                return;
+
+            // Don't hijack Space on buttons or sidebar items.
+            if (focusedElement is Button)
+                return;
+            if (focusedElement is Control c && c.GetVisualAncestors().OfType<ListBox>().Any(lb => lb.Name != "FileListBox"))
+                return;
+
+            if (vm.SelectedItem is { IsGroupHeader: false } && vm.SelectedItem.Type != FileSystemItemType.Drive)
+            {
+                vm.ToggleQuickLookCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+        }
 
         // File operation shortcuts (Tunnel so they fire before ListBox consumes them)
         switch (e.KeyModifiers)
@@ -1117,6 +1171,8 @@ public partial class MainWindow : Window
         var prefix = e.Text;
         var items = vm.Items;
         if (items.Count == 0) return;
+
+        _lastTypeAheadUtc = DateTime.UtcNow;
 
         var startIndex = vm.SelectedItem is not null ? items.IndexOf(vm.SelectedItem) + 1 : 0;
         for (int offset = 0; offset < items.Count; offset++)

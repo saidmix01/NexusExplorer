@@ -209,4 +209,8 @@ public static class Strings
     public static string LanguageSpanish => Get(nameof(LanguageSpanish));
     public static string LanguageRestartHint => Get(nameof(LanguageRestartHint));
     public static string HotkeyMinModifierError => Get(nameof(HotkeyMinModifierError));
+    public static string QuickLookPrevious => Get(nameof(QuickLookPrevious));
+    public static string QuickLookNext => Get(nameof(QuickLookNext));
+    public static string QuickLookNoPreview => Get(nameof(QuickLookNoPreview));
+    public static string DriveSpaceAvailableFormat => Get(nameof(DriveSpaceAvailableFormat));
 }

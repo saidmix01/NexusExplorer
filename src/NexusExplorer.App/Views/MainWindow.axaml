@@ -1578,6 +1578,124 @@
         <!-- ============================================================ -->
         <!-- CREATE FOLDER/FILE DIALOG OVERLAY                             -->
         <!-- ============================================================ -->
+        <!-- QUICK LOOK OVERLAY (Spacebar)                                -->
+        <!-- ============================================================ -->
+        <Panel Classes="nexusOverlay" IsVisible="{Binding IsQuickLookVisible}" IsHitTestVisible="{Binding IsQuickLookVisible}">
+            <Border Background="{DynamicResource NexusDialogScrim}" PointerPressed="QuickLookScrim_PointerPressed" />
+            <Border Classes="nexusDialogCard"
+                    Background="{DynamicResource NexusDialogBackground}"
+                    BorderBrush="{DynamicResource NexusBorder}" BorderThickness="1"
+                    CornerRadius="{DynamicResource NexusRadiusLarge}"
+                    Padding="0"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Width="860" Height="600"
+                    MaxWidth="940" MaxHeight="680"
+                    BoxShadow="0 16 48 0 #70000000"
+                    ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*">
+                    <!-- Header -->
+                    <Border Grid.Row="0" Padding="16,12"
+                            BorderBrush="{DynamicResource NexusBorder}" BorderThickness="0,0,0,1">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="toolIcon" Width="30" Height="30"
+                                        Command="{Binding QuickLookPreviousCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.QuickLookPrevious}"
+                                        AutomationProperties.Name="{x:Static res:Strings.QuickLookPrevious}">
+                                    <fluent:SymbolIcon Symbol="ChevronLeft" FontSize="14" />
+                                </Button>
+                                <Button Classes="toolIcon" Width="30" Height="30"
+                                        Command="{Binding QuickLookNextCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.QuickLookNext}"
+                                        AutomationProperties.Name="{x:Static res:Strings.QuickLookNext}">
+                                    <fluent:SymbolIcon Symbol="ChevronRight" FontSize="14" />
+                                </Button>
+                                <Button Content="{x:Static res:Strings.Open}"
+                                        Command="{Binding QuickLookOpenFileCommand}"
+                                        Background="{DynamicResource NexusAccent}"
+                                        Foreground="{DynamicResource NexusAccentForeground}"
+                                        CornerRadius="{DynamicResource NexusRadiusSmall}"
+                                        Padding="12,5" FontSize="{DynamicResource NexusFontSmall}" />
+                                <Button Classes="toolIcon" Width="30" Height="30"
+                                        Command="{Binding CloseQuickLookCommand}"
+                                        ToolTip.Tip="{x:Static res:Strings.Close}"
+                                        AutomationProperties.Name="{x:Static res:Strings.Close}">
+                                    <fluent:SymbolIcon Symbol="Dismiss" FontSize="14" />
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <controls:FileIconControl Item="{Binding QuickLookItem}" IconSize="24" FlatStyle="True" />
+                                <StackPanel Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding QuickLookFileName}"
+                                               FontSize="{StaticResource NexusFontBody}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource NexusText}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding QuickLookFileType}"
+                                                   FontSize="{StaticResource NexusFontCaption}"
+                                                   Foreground="{DynamicResource NexusTextSecondary}" />
+                                        <TextBlock Text="{Binding QuickLookFileSize, Converter={x:Static vm:FileSizeConverter.Instance}}"
+                                                   FontSize="{StaticResource NexusFontCaption}"
+                                                   Foreground="{DynamicResource NexusTextSecondary}"
+                                                   IsVisible="{Binding QuickLookFileSize, Converter={x:Static vm:IsNotNullConverter.Instance}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Body -->
+                    <Panel Grid.Row="1" Margin="16">
+                        <TextBlock Classes="nexusLoading" Text="{x:Static res:Strings.Loading}"
+                                   IsVisible="{Binding IsQuickLookLoading}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
+
+                        <!-- Image preview -->
+                        <Image Source="{Binding QuickLookBitmap}"
+                               Stretch="Uniform"
+                               IsVisible="{Binding QuickLookType, Converter={x:Static vm:IsImagePreviewConverter.Instance}}" />
+
+                        <!-- Text/Code preview -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                      IsVisible="{Binding QuickLookType, Converter={x:Static vm:IsTextPreviewConverter.Instance}}">
+                            <SelectableTextBlock Text="{Binding QuickLookTextContent}"
+                                                 FontFamily="Cascadia Code, Consolas, monospace"
+                                                 FontSize="12.5"
+                                                 Foreground="{DynamicResource NexusPreviewTextForeground}"
+                                                 TextWrapping="NoWrap" />
+                        </ScrollViewer>
+
+                        <!-- Fallback for unsupported types -->
+                        <StackPanel IsVisible="{Binding QuickLookType, Converter={x:Static vm:IsNoPreviewConverter.Instance}}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                            <controls:FileIconControl Item="{Binding QuickLookItem}" IconSize="72"
+                                                      HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding QuickLookFileName}"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource NexusText}"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding QuickLookFileSize, Converter={x:Static vm:FileSizeConverter.Instance}}"
+                                       FontSize="12" Foreground="{DynamicResource NexusTextSecondary}"
+                                       HorizontalAlignment="Center"
+                                       IsVisible="{Binding QuickLookFileSize, Converter={x:Static vm:IsNotNullConverter.Instance}}" />
+                            <TextBlock Text="{x:Static res:Strings.QuickLookNoPreview}"
+                                       FontSize="12" Foreground="{DynamicResource NexusTextTertiary}"
+                                       HorizontalAlignment="Center" />
+                            <Button Content="{x:Static res:Strings.Open}"
+                                    Command="{Binding QuickLookOpenFileCommand}"
+                                    Background="{DynamicResource NexusAccent}"
+                                    Foreground="{DynamicResource NexusAccentForeground}"
+                                    CornerRadius="{DynamicResource NexusRadiusSmall}"
+                                    Padding="18,8" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Panel>
+                </Grid>
+            </Border>
+        </Panel>
+
+        <!-- ============================================================ -->
         <Panel Classes="nexusOverlay" IsVisible="{Binding IsCreateDialogVisible}" IsHitTestVisible="{Binding IsCreateDialogVisible}">
             <Border Background="{DynamicResource NexusDialogScrim}" />
             <Border Classes="nexusDialogCard" Background="{DynamicResource NexusDialogBackground}" CornerRadius="10" Padding="24"

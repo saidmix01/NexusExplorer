@@ -207,4 +207,8 @@
   <data name="LanguageSpanish"><value>Español</value></data>
   <data name="LanguageRestartHint"><value>Reinicia Nexus Explorer para aplicar el cambio de idioma.</value></data>
   <data name="HotkeyMinModifierError"><value>Usa al menos un modificador (Ctrl, Alt, Shift o Win).</value></data>
+  <data name="QuickLookPrevious"><value>Anterior</value></data>
+  <data name="QuickLookNext"><value>Siguiente</value></data>
+  <data name="QuickLookNoPreview"><value>No hay vista rápida disponible para este tipo de archivo.</value></data>
+  <data name="DriveSpaceAvailableFormat"><value>{0} disponibles de {1}</value></data>
 </root>

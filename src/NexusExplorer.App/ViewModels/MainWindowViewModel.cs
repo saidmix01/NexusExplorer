@@ -358,7 +358,8 @@ public partial class MainWindowViewModel : ObservableObject
         IsCreateDialogVisible ||
         IsGroupDialogVisible ||
         IsMoveToDialogVisible ||
-        IsConflictResolutionVisible;
+        IsConflictResolutionVisible ||
+        IsQuickLookVisible;
 
     partial void OnCurrentPathChanged(string value)
     {
@@ -2871,6 +2872,179 @@ public partial class MainWindowViewModel : ObservableObject
         HasPreviewError = false;
         PreviewErrorMessage = null;
         IsPreviewLoading = false;
+    }
+
+    // --- Quick Look (Spacebar overlay) ---
+
+    [ObservableProperty]
+    private bool _isQuickLookVisible;
+
+    [ObservableProperty]
+    private FileSystemItem? _quickLookItem;
+
+    [ObservableProperty]
+    private PreviewType _quickLookType = PreviewType.None;
+
+    [ObservableProperty]
+    private string? _quickLookTextContent;
+
+    [ObservableProperty]
+    private Avalonia.Media.Imaging.Bitmap? _quickLookBitmap;
+
+    [ObservableProperty]
+    private string? _quickLookFileName;
+
+    [ObservableProperty]
+    private string? _quickLookFileType;
+
+    [ObservableProperty]
+    private long? _quickLookFileSize;
+
+    [ObservableProperty]
+    private DateTime? _quickLookLastModified;
+
+    [ObservableProperty]
+    private string? _quickLookFullPath;
+
+    [ObservableProperty]
+    private bool _isQuickLookLoading;
+
+    [ObservableProperty]
+    private bool _hasQuickLookError;
+
+    [ObservableProperty]
+    private string? _quickLookErrorMessage;
+
+    private CancellationTokenSource? _quickLookCts;
+
+    [RelayCommand]
+    private void ToggleQuickLook()
+    {
+        if (IsQuickLookVisible)
+        {
+            CloseQuickLook();
+            return;
+        }
+
+        if (SelectedItem is { IsGroupHeader: false } item
+            && item.Type != FileSystemItemType.Drive
+            && !VirtualPaths.IsVirtual(item.Path))
+        {
+            IsQuickLookVisible = true;
+            LoadQuickLookAsync(item);
+        }
+    }
+
+    [RelayCommand]
+    private void CloseQuickLook()
+    {
+        _quickLookCts?.Cancel();
+        _quickLookCts?.Dispose();
+        _quickLookCts = null;
+
+        IsQuickLookVisible = false;
+        QuickLookItem = null;
+        QuickLookType = PreviewType.None;
+        QuickLookTextContent = null;
+        QuickLookBitmap = null;
+        QuickLookFileName = null;
+        QuickLookFileType = null;
+        QuickLookFileSize = null;
+        QuickLookLastModified = null;
+        QuickLookFullPath = null;
+        HasQuickLookError = false;
+        QuickLookErrorMessage = null;
+        IsQuickLookLoading = false;
+    }
+
+    [RelayCommand]
+    private void QuickLookNext() => StepQuickLook(1);
+
+    [RelayCommand]
+    private void QuickLookPrevious() => StepQuickLook(-1);
+
+    [RelayCommand]
+    private async Task QuickLookOpenFileAsync()
+    {
+        var item = QuickLookItem;
+        CloseQuickLook();
+        if (item is not null)
+            await OpenItemAsync(item);
+    }
+
+    private void StepQuickLook(int delta)
+    {
+        var candidates = Items
+            .Where(i => !i.IsGroupHeader && i.Type != FileSystemItemType.Drive && !VirtualPaths.IsVirtual(i.Path))
+            .ToList();
+        if (candidates.Count == 0)
+            return;
+
+        var currentIndex = QuickLookItem is not null ? candidates.IndexOf(QuickLookItem) : -1;
+        var nextIndex = currentIndex < 0
+            ? 0
+            : (currentIndex + delta + candidates.Count) % candidates.Count;
+
+        var nextItem = candidates[nextIndex];
+        SelectedItem = nextItem;
+        LoadQuickLookAsync(nextItem);
+    }
+
+    private async void LoadQuickLookAsync(FileSystemItem item)
+    {
+        _quickLookCts?.Cancel();
+        _quickLookCts?.Dispose();
+        _quickLookCts = new CancellationTokenSource();
+        var ct = _quickLookCts.Token;
+
+        QuickLookItem = item;
+        QuickLookFileName = item.Name;
+        QuickLookFileSize = item.Size;
+        QuickLookLastModified = item.LastModified;
+        QuickLookFullPath = item.Path;
+        QuickLookBitmap = null;
+        QuickLookTextContent = null;
+        QuickLookType = PreviewType.None;
+        IsQuickLookLoading = true;
+        HasQuickLookError = false;
+        QuickLookErrorMessage = null;
+
+        try
+        {
+            var result = await _previewService.GetPreviewAsync(item, ct);
+            ct.ThrowIfCancellationRequested();
+
+            var bitmap = result.ImagePath is { } imagePath
+                ? await Task.Run(() => Helpers.PreviewBitmapLoader.TryLoad(imagePath, result.ImageWidth, maxWidth: 1600), ct)
+                : null;
+            ct.ThrowIfCancellationRequested();
+
+            QuickLookType = result.Type;
+            QuickLookTextContent = result.TextContent;
+            QuickLookBitmap = bitmap;
+            QuickLookFileName = result.FileName;
+            QuickLookFileType = result.FileType;
+            QuickLookFileSize = result.FileSize;
+            QuickLookLastModified = result.LastModified;
+            QuickLookFullPath = result.FullPath;
+
+            if (result.ErrorMessage is not null)
+            {
+                HasQuickLookError = true;
+                QuickLookErrorMessage = result.ErrorMessage;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            HasQuickLookError = true;
+            QuickLookErrorMessage = ex.Message;
+            QuickLookType = PreviewType.None;
+        }
+        finally
+        {
+            IsQuickLookLoading = false;
+        }
     }
 
     private void UpdateBreadcrumbs(string path)
