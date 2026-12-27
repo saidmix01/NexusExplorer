@@ -7,6 +7,7 @@
                 <!-- Global modern menu ControlThemes (ContextMenu / MenuItem /
                      Separator / MenuFlyoutPresenter). Driven by Nexus* resources,
                      so they adapt to every theme automatically. -->
+                <ResourceInclude Source="avares://NexusExplorer.App/Themes/Metrics.axaml" />
                 <ResourceInclude Source="avares://NexusExplorer.App/Themes/MenuStyles.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

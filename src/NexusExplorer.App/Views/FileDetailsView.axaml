@@ -21,7 +21,7 @@
                 <Border Grid.Column="1" Padding="8,0" Background="Transparent" Cursor="Hand"
                         PointerPressed="Header_PointerPressed" Tag="{x:Static models:FileSortMode.Name}">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="Name" FontWeight="SemiBold" FontSize="12"
+                        <TextBlock Text="Name" FontWeight="SemiBold" FontSize="{StaticResource NexusFontSmall}"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SortDirectionGlyph}" FontSize="9" VerticalAlignment="Center"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}"
@@ -38,7 +38,7 @@
                 <Border Grid.Column="3" Padding="8,0" Background="Transparent" Cursor="Hand"
                         PointerPressed="Header_PointerPressed" Tag="{x:Static models:FileSortMode.DateModified}">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="Modified" FontWeight="SemiBold" FontSize="12"
+                        <TextBlock Text="Modified" FontWeight="SemiBold" FontSize="{StaticResource NexusFontSmall}"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SortDirectionGlyph}" FontSize="9" VerticalAlignment="Center"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}"
@@ -91,10 +91,10 @@
                         <Setter Property="Padding" Value="0" />
                         <Setter Property="Margin" Value="6,1" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        <Setter Property="CornerRadius" Value="10" />
+                        <Setter Property="CornerRadius" Value="{StaticResource NexusRadiusSmall}" />
                     </Style>
                     <Style Selector="ListBoxItem /template/ ContentPresenter">
-                        <Setter Property="CornerRadius" Value="10" />
+                        <Setter Property="CornerRadius" Value="{StaticResource NexusRadiusSmall}" />
                     </Style>
                     <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
                         <Setter Property="Background" Value="{DynamicResource NexusHover}" />
@@ -279,7 +279,7 @@
                                 <Panel Width="{Binding #DetailsRoot.NameColumnWidth}" Margin="4,0">
                                     <!-- Non-drive: plain name (and inline rename). Hidden for drives. -->
                                     <Panel IsVisible="{Binding Type, Converter={x:Static vm:IsNonDriveConverter.Instance}}">
-                                        <TextBlock Text="{Binding Name}" FontSize="13"
+                                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource NexusFontBody}"
                                                    VerticalAlignment="Center"
                                                    Foreground="{DynamicResource NexusFileItemText}"
                                                    TextTrimming="CharacterEllipsis">
@@ -310,7 +310,7 @@
                                     <!-- Drive: name + usage bar + "X free of Y" -->
                                     <StackPanel IsVisible="{Binding Type, Converter={x:Static vm:IsDriveTypeConverter.Instance}}"
                                                 VerticalAlignment="Center" Spacing="3" Margin="0,5">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium"
+                                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource NexusFontBody}" FontWeight="Medium"
                                                    Foreground="{DynamicResource NexusFileItemText}"
                                                    TextTrimming="CharacterEllipsis" />
                                         <ProgressBar Value="{Binding UsagePercent}" Minimum="0" Maximum="100"
