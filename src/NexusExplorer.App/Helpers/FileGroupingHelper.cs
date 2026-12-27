@@ -46,55 +46,61 @@ public static class FileGroupingHelper
         return items.Where(i => !i.IsHidden);
     }
 
+    private enum DateGroupKey { Today, Yesterday, EarlierThisWeek, LastWeek, EarlierThisMonth, Older, Unknown }
+    private enum SizeGroupKey { Folders, Empty, Small, Medium, Large, Huge }
+    private enum TypeGroupKey { Folders, Images, Documents, Code, Archives, Other }
+
     /// <summary>
     /// Applies grouping to a sorted list of items, inserting group header items.
+    /// Ordering uses language-independent keys so localized labels never break sort order.
     /// </summary>
     public static IEnumerable<FileSystemItem> GroupItems(List<FileSystemItem> items, FileGroupMode mode)
     {
         if (mode == FileGroupMode.None) return items;
 
-        var grouped = new List<FileSystemItem>();
-        IEnumerable<IGrouping<string, FileSystemItem>> groups;
-
-        switch (mode)
+        IEnumerable<(string DisplayName, IEnumerable<FileSystemItem> Items)> orderedGroups = mode switch
         {
-            case FileGroupMode.Name:
-                groups = items.GroupBy(GetNameGroup).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-                break;
-            case FileGroupMode.DateModified:
-                groups = items.GroupBy(GetDateGroup);
-                var dateOrder = new[] { "Today", "Yesterday", "Earlier this week", "Last week", "Earlier this month", "Older", "Unknown" };
-                groups = groups.OrderBy(g => Array.IndexOf(dateOrder, g.Key));
-                break;
-            case FileGroupMode.Type:
-                groups = items.GroupBy(GetTypeGroup).OrderBy(g => g.Key);
-                break;
-            case FileGroupMode.Size:
-                groups = items.GroupBy(GetSizeGroup);
-                var sizeOrder = new[] { "Folders", "Empty", "Small", "Medium", "Large", "Huge" };
-                groups = groups.OrderBy(g => Array.IndexOf(sizeOrder, g.Key));
-                break;
-            case FileGroupMode.Color:
-                // "No color" group last, colored groups first (alphabetically by hex).
-                groups = items.GroupBy(GetColorGroup)
-                    .OrderBy(g => g.Key == NoColorGroup ? 1 : 0)
-                    .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-                break;
-            default:
-                return items;
-        }
+            FileGroupMode.Name => items
+                .GroupBy(GetNameGroup)
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (g.Key, (IEnumerable<FileSystemItem>)g)),
 
-        foreach (var group in groups)
+            FileGroupMode.DateModified => items
+                .GroupBy(GetDateGroupKey)
+                .OrderBy(g => (int)g.Key)
+                .Select(g => (FormatDateGroup(g.Key), (IEnumerable<FileSystemItem>)g)),
+
+            FileGroupMode.Type => items
+                .GroupBy(GetTypeGroupKey)
+                .OrderBy(g => FormatTypeGroup(g.Key), StringComparer.OrdinalIgnoreCase)
+                .Select(g => (FormatTypeGroup(g.Key), (IEnumerable<FileSystemItem>)g)),
+
+            FileGroupMode.Size => items
+                .GroupBy(GetSizeGroupKey)
+                .OrderBy(g => (int)g.Key)
+                .Select(g => (FormatSizeGroup(g.Key), (IEnumerable<FileSystemItem>)g)),
+
+            FileGroupMode.Color => items
+                .GroupBy(GetColorGroup)
+                .OrderBy(g => g.Key is null ? 1 : 0)
+                .ThenBy(g => g.Key ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (g.Key ?? NoColorGroup, (IEnumerable<FileSystemItem>)g)),
+
+            _ => []
+        };
+
+        var grouped = new List<FileSystemItem>();
+        foreach (var (displayName, groupItems) in orderedGroups)
         {
             grouped.Add(new FileSystemItem
             {
                 IsGroupHeader = true,
-                GroupName = group.Key,
-                Name = group.Key,
+                GroupName = displayName,
+                Name = displayName,
                 Path = "",
                 Type = FileSystemItemType.File
             });
-            grouped.AddRange(group);
+            grouped.AddRange(groupItems);
         }
 
         return grouped;
@@ -103,40 +109,87 @@ public static class FileGroupingHelper
     internal const string NoColorGroup = "No color";
 
     /// <summary>
-    /// Group name for color grouping: the color hex for colored folders, or "No color".
+    /// Group key for color grouping: the color hex for colored folders, or null for uncolored items.
     /// </summary>
-    internal static string GetColorGroup(FileSystemItem item)
+    internal static string? GetColorGroup(FileSystemItem item)
     {
-        return string.IsNullOrEmpty(item.FolderColor) ? NoColorGroup : item.FolderColor!;
+        return string.IsNullOrEmpty(item.FolderColor) ? null : item.FolderColor;
     }
 
-    internal static string GetDateGroup(FileSystemItem item)
+    private static DateGroupKey GetDateGroupKey(FileSystemItem item)
     {
-        if (item.LastModified is null) return "Unknown";
+        if (item.LastModified is null) return DateGroupKey.Unknown;
 
         var date = item.LastModified.Value.Date;
         var today = DateTime.Today;
         var diff = today - date;
 
-        if (diff.TotalDays == 0) return "Today";
-        if (diff.TotalDays == 1) return "Yesterday";
-        if (diff.TotalDays < (int)today.DayOfWeek) return "Earlier this week";
-        if (diff.TotalDays < (int)today.DayOfWeek + 7) return "Last week";
-        if (date.Month == today.Month && date.Year == today.Year) return "Earlier this month";
+        if (diff.TotalDays == 0) return DateGroupKey.Today;
+        if (diff.TotalDays == 1) return DateGroupKey.Yesterday;
+        if (diff.TotalDays < (int)today.DayOfWeek) return DateGroupKey.EarlierThisWeek;
+        if (diff.TotalDays < (int)today.DayOfWeek + 7) return DateGroupKey.LastWeek;
+        if (date.Month == today.Month && date.Year == today.Year) return DateGroupKey.EarlierThisMonth;
 
-        return "Older";
+        return DateGroupKey.Older;
     }
 
-    internal static string GetTypeGroup(FileSystemItem item)
+    private static string FormatDateGroup(DateGroupKey key) => key switch
     {
-        if (item.Type == FileSystemItemType.Directory) return "Folders";
+        DateGroupKey.Today => "Today",
+        DateGroupKey.Yesterday => "Yesterday",
+        DateGroupKey.EarlierThisWeek => "Earlier this week",
+        DateGroupKey.LastWeek => "Last week",
+        DateGroupKey.EarlierThisMonth => "Earlier this month",
+        DateGroupKey.Older => "Older",
+        _ => "Unknown"
+    };
+
+    private static SizeGroupKey GetSizeGroupKey(FileSystemItem item)
+    {
+        if (item.Type == FileSystemItemType.Directory) return SizeGroupKey.Folders;
+
+        var size = item.Size ?? 0;
+        if (size == 0) return SizeGroupKey.Empty;
+        if (size <= 1L * 1024 * 1024) return SizeGroupKey.Small;
+        if (size <= 100L * 1024 * 1024) return SizeGroupKey.Medium;
+        if (size <= 1L * 1024 * 1024 * 1024) return SizeGroupKey.Large;
+        return SizeGroupKey.Huge;
+    }
+
+    private static string FormatSizeGroup(SizeGroupKey key) => key switch
+    {
+        SizeGroupKey.Folders => "Folders",
+        SizeGroupKey.Empty => "Empty",
+        SizeGroupKey.Small => "Small",
+        SizeGroupKey.Medium => "Medium",
+        SizeGroupKey.Large => "Large",
+        _ => "Huge"
+    };
+
+    private static TypeGroupKey GetTypeGroupKey(FileSystemItem item)
+    {
+        if (item.Type == FileSystemItemType.Directory) return TypeGroupKey.Folders;
 
         var ext = item.Extension?.ToLowerInvariant() ?? "";
-        if (new[] { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg" }.Contains(ext)) return "Images";
-        if (new[] { ".txt", ".md", ".pdf", ".doc", ".docx", ".xls", ".xlsx" }.Contains(ext)) return "Documents";
-        if (new[] { ".cs", ".js", ".ts", ".html", ".css", ".json", ".xml", ".cpp", ".h" }.Contains(ext)) return "Code";
-        if (new[] { ".zip", ".rar", ".7z", ".tar", ".gz" }.Contains(ext)) return "Archives";
+        if (new[] { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg" }.Contains(ext)) return TypeGroupKey.Images;
+        if (new[] { ".txt", ".md", ".pdf", ".doc", ".docx", ".xls", ".xlsx" }.Contains(ext)) return TypeGroupKey.Documents;
+        if (new[] { ".cs", ".js", ".ts", ".html", ".css", ".json", ".xml", ".cpp", ".h" }.Contains(ext)) return TypeGroupKey.Code;
+        if (new[] { ".zip", ".rar", ".7z", ".tar", ".gz" }.Contains(ext)) return TypeGroupKey.Archives;
 
-        return "Other";
+        return TypeGroupKey.Other;
     }
+
+    private static string FormatTypeGroup(TypeGroupKey key) => key switch
+    {
+        TypeGroupKey.Folders => "Folders",
+        TypeGroupKey.Images => "Images",
+        TypeGroupKey.Documents => "Documents",
+        TypeGroupKey.Code => "Code",
+        TypeGroupKey.Archives => "Archives",
+        _ => "Other"
+    };
+
+    internal static string GetDateGroup(FileSystemItem item) => FormatDateGroup(GetDateGroupKey(item));
+
+    internal static string GetTypeGroup(FileSystemItem item) => FormatTypeGroup(GetTypeGroupKey(item));
 }

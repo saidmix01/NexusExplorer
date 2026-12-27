@@ -72,6 +72,7 @@ public sealed class LinuxPlatformService : IPlatformService
             {
                 Name = name,
                 Path = path,
+                IconKey = name.ToLowerInvariant(),
                 Kind = NavigationItemKind.QuickAccess,
                 Section = NavigationSection.Favorites
             });

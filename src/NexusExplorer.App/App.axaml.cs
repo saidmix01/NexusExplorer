@@ -150,22 +150,15 @@ public partial class App : Application
 
             // Left-click on the tray opens our themed menu (same UI as the rest of the app).
             _trayIcon.Clicked += (_, _) => ShowTrayMenu();
-
-            // Right-click uses the OS NativeMenu (Avalonia can't theme or intercept it).
-            if (_trayIcon.Menu is NativeMenu menu)
-            {
-                foreach (var item in menu.Items.OfType<NativeMenuItem>())
-                {
-                    if (item.Header == "Show Nexus Explorer")
-                        item.Click += (_, _) => ShowMainWindow();
-                    else if (item.Header == "Settings")
-                        item.Click += (_, _) => Dispatcher.UIThread.Post(OpenSettingsWindow);
-                    else if (item.Header == "Exit")
-                        item.Click += (_, _) => RequestExit();
-                }
-            }
         }
     }
+
+    private void TrayShow_Click(object? sender, EventArgs e) => ShowMainWindow();
+
+    private void TraySettings_Click(object? sender, EventArgs e)
+        => Dispatcher.UIThread.Post(OpenSettingsWindow);
+
+    private void TrayExit_Click(object? sender, EventArgs e) => RequestExit();
 
     /// <summary>Shows the themed tray menu near the mouse cursor.</summary>
     private void ShowTrayMenu()

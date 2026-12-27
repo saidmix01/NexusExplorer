@@ -901,7 +901,7 @@
                                                                         <Ellipse Width="14" Height="14" VerticalAlignment="Center"
                                                                                  IsVisible="{Binding ColorHex, Converter={x:Static vm:HasFolderColorConverter.Instance}}"
                                                                                  Fill="{Binding ColorHex, Converter={x:Static vm:FolderColorBrushConverter.Instance}}" />
-                                                                        <fluent:SymbolIcon Symbol="{Binding Name, Converter={x:Static vm:NavigationNameToIconConverter.Instance}}"
+                                                                        <fluent:SymbolIcon Symbol="{Binding Converter={x:Static vm:NavigationNameToIconConverter.Instance}}"
                                                                                            Foreground="{DynamicResource NexusSidebarItemForeground}"
                                                                                            FontSize="16" VerticalAlignment="Center" IconVariant="Regular"
                                                                                            IsVisible="{Binding ColorHex, Converter={x:Static vm:IsNullConverter.Instance}}" />

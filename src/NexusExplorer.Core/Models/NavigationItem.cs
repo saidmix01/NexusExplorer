@@ -9,6 +9,13 @@ public sealed class NavigationItem
     public required string Name { get; init; }
     public required string Path { get; init; }
     public string? Icon { get; init; }
+
+    /// <summary>
+    /// Language-independent identifier for well-known locations (e.g. "home", "downloads", "this_pc").
+    /// Used by icon and color converters so translating <see cref="Name"/> never breaks icons.
+    /// </summary>
+    public string? IconKey { get; init; }
+
     public NavigationItemKind Kind { get; init; }
 
     /// <summary>

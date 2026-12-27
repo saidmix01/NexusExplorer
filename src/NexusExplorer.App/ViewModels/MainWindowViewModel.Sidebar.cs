@@ -56,6 +56,7 @@ public partial class MainWindowViewModel
         {
             Name = "This PC",
             Path = VirtualPaths.ThisPC,
+            IconKey = "this_pc",
             Kind = NavigationItemKind.SpecialLocation,
             Section = NavigationSection.Locations
         });
@@ -63,6 +64,7 @@ public partial class MainWindowViewModel
         {
             Name = "Recycle Bin",
             Path = VirtualPaths.RecycleBin,
+            IconKey = "recycle_bin",
             Kind = NavigationItemKind.SpecialLocation,
             Section = NavigationSection.Locations
         });
@@ -80,6 +82,7 @@ public partial class MainWindowViewModel
         {
             Name = "Network",
             Path = VirtualPaths.Network,
+            IconKey = "network",
             Kind = NavigationItemKind.SpecialLocation,
             Section = NavigationSection.Network
         });
