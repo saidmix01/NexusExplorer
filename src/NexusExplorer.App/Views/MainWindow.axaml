@@ -667,72 +667,7 @@
                                 </Button.Flyout>
                             </Button>
 
-                            <!-- 3. Actions -->
-                            <Button Classes="toolIcon" ToolTip.Tip="Actions"
-                                    AutomationProperties.Name="Actions">
-                                <fluent:SymbolIcon Symbol="Options" />
-                                <Button.Flyout>
-                                    <MenuFlyout>
-                                        <MenuItem Header="New Folder" Command="{Binding CreateFolderCommand}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderAdd" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="New File" Command="{Binding CreateFileCommand}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="DocumentAdd" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <!-- New (dynamic: shell-discovered templates + built-ins) -->
-                                        <MenuItem Header="New" ItemsSource="{Binding NewMenuItems}"
-                                                  Tag="{Binding}"
-                                                  IsVisible="{Binding HasNewMenuItems}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Add" /></MenuItem.Icon>
-                                            <MenuItem.Styles>
-                                                <Style Selector="MenuItem > MenuItem">
-                                                    <Setter Property="Header" Value="{Binding DisplayName}" />
-                                                    <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.CreateFromNewItemCommand}" />
-                                                    <Setter Property="CommandParameter" Value="{Binding}" />
-                                                    <Setter Property="Icon">
-                                                        <Template>
-                                                            <Panel>
-                                                                <fluent:SymbolIcon Symbol="{Binding FallbackSymbol}" FontSize="14"
-                                                                                   IsVisible="{Binding Icon, Converter={x:Static vm:IsNullConverter.Instance}}" />
-                                                                <Image Source="{Binding Icon}" Width="16" Height="16"
-                                                                       IsVisible="{Binding Icon, Converter={x:Static vm:IsNotNullConverter.Instance}}" />
-                                                            </Panel>
-                                                        </Template>
-                                                    </Setter>
-                                                </Style>
-                                            </MenuItem.Styles>
-                                        </MenuItem>
-                                        <Separator />
-                                        <MenuItem Header="Show Item Information" Command="{Binding ToggleShowItemInfoCommand}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Info" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Show Hidden Files" Command="{Binding ToggleShowHiddenFilesCommand}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Eye" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Show/Hide Preview" Command="{Binding TogglePreviewCommand}" InputGesture="Ctrl+P">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="PanelRight" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator />
-                                        <MenuItem Header="Sort by Name" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Name}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="TextSortAscending" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Sort by Date" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.DateModified}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Calendar" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Sort by Size" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Size}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Ruler" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Sort by Type" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Type}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Tag" /></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Sort by Color" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Color}">
-                                            <MenuItem.Icon><fluent:SymbolIcon Symbol="Color" /></MenuItem.Icon>
-                                        </MenuItem>
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
-
-                            <!-- 4. Settings -->
+                            <!-- 3. Settings -->
                             <Button Classes="toolIcon" ToolTip.Tip="Settings"
                                     AutomationProperties.Name="Settings"
                                     Command="{Binding OpenSettingsCommand}">
@@ -1122,7 +1057,224 @@
                                         </MenuItem>
                                     </ContextMenu>
                                 </Border.ContextMenu>
-                                <Panel>
+                                <Grid RowDefinitions="Auto,*">
+                                    <!-- Contextual file action bar (~40px) inside the file list card -->
+                                    <Border Grid.Row="0" Height="40" Padding="10,4"
+                                            BorderBrush="{DynamicResource NexusBorder}" BorderThickness="0,0,0,1"
+                                            IsVisible="{Binding ContentMode, Converter={x:Static vm:IsFilesContentModeConverter.Instance}}">
+                                        <Border.Styles>
+                                            <Style Selector="Button.actionBarBtn">
+                                                <Setter Property="Height" Value="28" />
+                                                <Setter Property="Padding" Value="8,0" />
+                                                <Setter Property="CornerRadius" Value="{DynamicResource NexusRadiusSmall}" />
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="BorderThickness" Value="0" />
+                                                <Setter Property="FontSize" Value="{DynamicResource NexusFontSmall}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource NexusTextPrimary}" />
+                                                <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                <Setter Property="Cursor" Value="Hand" />
+                                            </Style>
+                                            <Style Selector="Button.actionBarBtn:pointerover /template/ ContentPresenter">
+                                                <Setter Property="Background" Value="{DynamicResource NexusHover}" />
+                                            </Style>
+                                            <Style Selector="Button.actionBarBtn:disabled">
+                                                <Setter Property="Opacity" Value="0.38" />
+                                            </Style>
+                                            <Style Selector="Button.actionBarIconBtn">
+                                                <Setter Property="Width" Value="30" />
+                                                <Setter Property="Height" Value="28" />
+                                                <Setter Property="Padding" Value="0" />
+                                                <Setter Property="CornerRadius" Value="{DynamicResource NexusRadiusSmall}" />
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="BorderThickness" Value="0" />
+                                                <Setter Property="Foreground" Value="{DynamicResource NexusTextPrimary}" />
+                                                <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                <Setter Property="Cursor" Value="Hand" />
+                                            </Style>
+                                            <Style Selector="Button.actionBarIconBtn:pointerover /template/ ContentPresenter">
+                                                <Setter Property="Background" Value="{DynamicResource NexusHover}" />
+                                            </Style>
+                                            <Style Selector="Button.actionBarIconBtn:disabled">
+                                                <Setter Property="Opacity" Value="0.38" />
+                                            </Style>
+                                        </Border.Styles>
+                                        <DockPanel LastChildFill="False">
+                                            <!-- Right side: Sort ▾ & View ▾ -->
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                                <Button Classes="actionBarBtn" AutomationProperties.Name="Sort">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <fluent:SymbolIcon Symbol="ArrowSort" FontSize="14" />
+                                                        <TextBlock Text="Sort" VerticalAlignment="Center" />
+                                                        <fluent:SymbolIcon Symbol="ChevronDown" FontSize="10" Foreground="{DynamicResource NexusTextSecondary}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuItem Header="Name" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Name}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="TextSortAscending" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Date modified" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.DateModified}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Calendar" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Size" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Size}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Ruler" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Type" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Type}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Tag" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Color" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Color}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Color" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <Separator />
+                                                            <MenuItem Header="Ascending" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Ascending}" />
+                                                            <MenuItem Header="Descending" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Descending}" />
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+
+                                                <Button Classes="actionBarBtn" AutomationProperties.Name="View">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <fluent:SymbolIcon Symbol="Grid" FontSize="14" />
+                                                        <TextBlock Text="View" VerticalAlignment="Center" />
+                                                        <fluent:SymbolIcon Symbol="ChevronDown" FontSize="10" Foreground="{DynamicResource NexusTextSecondary}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuItem Header="Details" Command="{Binding SetDetailsViewCommand}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="AppsList" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="List" Command="{Binding SetListViewCommand}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="List" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Small Icons" Command="{Binding SetSmallIconsViewCommand}" />
+                                                            <MenuItem Header="Medium Icons" Command="{Binding SetMediumIconsViewCommand}" />
+                                                            <MenuItem Header="Large Icons" Command="{Binding SetLargeIconsViewCommand}" />
+                                                            <MenuItem Header="Extra Large Icons" Command="{Binding SetExtraLargeIconsViewCommand}" />
+                                                            <Separator />
+                                                            <MenuItem Header="Show Hidden Files" Command="{Binding ToggleShowHiddenFilesCommand}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Eye" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Show Item Information" Command="{Binding ToggleShowItemInfoCommand}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Info" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Show/Hide Preview" Command="{Binding TogglePreviewCommand}" InputGesture="Ctrl+P">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="PanelRight" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </StackPanel>
+
+                                            <!-- Left side: Normal folder actions -->
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
+                                                        IsVisible="{Binding CanModifyCurrentDirectory}">
+                                                <Button Classes="actionBarBtn"
+                                                        IsEnabled="{Binding CanCreateInCurrentDirectory}"
+                                                        AutomationProperties.Name="New">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <fluent:SymbolIcon Symbol="AddCircle" FontSize="14" Foreground="{DynamicResource NexusAccent}" />
+                                                        <TextBlock Text="New" VerticalAlignment="Center" />
+                                                        <fluent:SymbolIcon Symbol="ChevronDown" FontSize="10" Foreground="{DynamicResource NexusTextSecondary}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                            <MenuItem Header="New Folder" Command="{Binding CreateFolderCommand}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderAdd" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="New File" Command="{Binding CreateFileCommand}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="DocumentAdd" /></MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="More..." ItemsSource="{Binding NewMenuItems}"
+                                                                      Tag="{Binding}"
+                                                                      IsVisible="{Binding HasNewMenuItems}">
+                                                                <MenuItem.Icon><fluent:SymbolIcon Symbol="Add" /></MenuItem.Icon>
+                                                                <MenuItem.Styles>
+                                                                    <Style Selector="MenuItem > MenuItem">
+                                                                        <Setter Property="Header" Value="{Binding DisplayName}" />
+                                                                        <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.CreateFromNewItemCommand}" />
+                                                                        <Setter Property="CommandParameter" Value="{Binding}" />
+                                                                        <Setter Property="Icon">
+                                                                            <Template>
+                                                                                <Panel>
+                                                                                    <fluent:SymbolIcon Symbol="{Binding FallbackSymbol}" FontSize="14"
+                                                                                                       IsVisible="{Binding Icon, Converter={x:Static vm:IsNullConverter.Instance}}" />
+                                                                                    <Image Source="{Binding Icon}" Width="16" Height="16"
+                                                                                           IsVisible="{Binding Icon, Converter={x:Static vm:IsNotNullConverter.Instance}}" />
+                                                                                </Panel>
+                                                                            </Template>
+                                                                        </Setter>
+                                                                    </Style>
+                                                                </MenuItem.Styles>
+                                                            </MenuItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+
+                                                <Border Width="1" Height="16" Background="{DynamicResource NexusBorder}" Margin="4,0" VerticalAlignment="Center" />
+
+                                                <Button Classes="actionBarIconBtn"
+                                                        Command="{Binding CutSelectedCommand}"
+                                                        IsEnabled="{Binding CanCopyOrCutSelection}"
+                                                        ToolTip.Tip="Cut (Ctrl+X)"
+                                                        AutomationProperties.Name="Cut">
+                                                    <fluent:SymbolIcon Symbol="Cut" FontSize="15" />
+                                                </Button>
+                                                <Button Classes="actionBarIconBtn"
+                                                        Command="{Binding CopySelectedCommand}"
+                                                        IsEnabled="{Binding CanCopyOrCutSelection}"
+                                                        ToolTip.Tip="Copy (Ctrl+C)"
+                                                        AutomationProperties.Name="Copy">
+                                                    <fluent:SymbolIcon Symbol="Copy" FontSize="15" />
+                                                </Button>
+                                                <Button Classes="actionBarIconBtn"
+                                                        Command="{Binding PasteCommand}"
+                                                        IsEnabled="{Binding CanPaste}"
+                                                        ToolTip.Tip="Paste (Ctrl+V)"
+                                                        AutomationProperties.Name="Paste">
+                                                    <fluent:SymbolIcon Symbol="ClipboardPaste" FontSize="15" />
+                                                </Button>
+                                                <Button Classes="actionBarIconBtn"
+                                                        Command="{Binding StartRenameCommand}"
+                                                        IsEnabled="{Binding CanRenameSelection}"
+                                                        ToolTip.Tip="Rename (F2)"
+                                                        AutomationProperties.Name="Rename">
+                                                    <fluent:SymbolIcon Symbol="Rename" FontSize="15" />
+                                                </Button>
+                                                <Button Classes="actionBarIconBtn"
+                                                        Command="{Binding DeleteSelectedCommand}"
+                                                        IsEnabled="{Binding CanDeleteSelection}"
+                                                        ToolTip.Tip="Delete (Del)"
+                                                        AutomationProperties.Name="Delete">
+                                                    <fluent:SymbolIcon Symbol="Delete" FontSize="15" />
+                                                </Button>
+                                            </StackPanel>
+
+                                            <!-- Left side: Recycle Bin actions -->
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                                                        IsVisible="{Binding IsRecycleBinView}">
+                                                <Button Classes="actionBarBtn"
+                                                        Command="{Binding RestoreSelectedCommand}"
+                                                        IsEnabled="{Binding HasSelection}"
+                                                        AutomationProperties.Name="Restore">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <fluent:SymbolIcon Symbol="ArrowUndo" FontSize="14" />
+                                                        <TextBlock Text="Restore" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="actionBarBtn"
+                                                        Command="{Binding EmptyRecycleBinCommand}"
+                                                        AutomationProperties.Name="Empty Recycle Bin">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <fluent:SymbolIcon Symbol="Delete" FontSize="14" />
+                                                        <TextBlock Text="Empty Recycle Bin" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Panel Grid.Row="1">
                                     <!-- State overlays -->
                                     <TextBlock Classes="nexusLoading" Text="Loading..." IsVisible="{Binding IsLoading}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -1154,7 +1306,8 @@
                                             BorderBrush="{DynamicResource NexusRubberBandStroke}"
                                             BorderThickness="1"
                                             IsHitTestVisible="False" />
-                                </Panel>
+                                    </Panel>
+                                </Grid>
                             </Border>
 
                             <!-- Preview splitter -->

@@ -365,6 +365,7 @@ public partial class MainWindowViewModel : ObservableObject
         CompressSelectedCommand.NotifyCanExecuteChanged();
         ShowMoveToCommand.NotifyCanExecuteChanged();
         ShowCopyToCommand.NotifyCanExecuteChanged();
+        NotifySelectionStateChanged();
 
         // Persist navigation (the active tab's path changed) so the restored session matches.
         ScheduleSessionSave();
@@ -378,10 +379,47 @@ public partial class MainWindowViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasClipboardContent));
         OnPropertyChanged(nameof(ClipboardCount));
+        OnPropertyChanged(nameof(CanPaste));
     }
 
     public bool HasClipboardContent => _clipboardService?.HasContent ?? false;
     public int ClipboardCount => _clipboardService?.Count ?? 0;
+
+    public bool HasSelection => SelectedItems.Count > 0 || SelectedItem is not null;
+
+    public bool CanCreateInCurrentDirectory => CanModifyCurrentDirectory && !VirtualPaths.IsVirtual(CurrentPath);
+
+    public bool CanPaste => CanCreateInCurrentDirectory && HasClipboardContent;
+
+    public bool CanCopyOrCutSelection => CanCreateInCurrentDirectory && HasSelection;
+
+    public bool CanRenameSelection
+    {
+        get
+        {
+            if (!CanCreateInCurrentDirectory)
+                return false;
+
+            if (SelectedItems.Count == 1)
+                return !SelectedItems[0].IsGroupHeader && SelectedItems[0].Type != FileSystemItemType.Drive;
+
+            return SelectedItems.Count == 0
+                && SelectedItem is { IsGroupHeader: false } single
+                && single.Type != FileSystemItemType.Drive;
+        }
+    }
+
+    public bool CanDeleteSelection => CanCreateInCurrentDirectory && GetDeletableSelectedPaths().Count > 0;
+
+    private void NotifySelectionStateChanged()
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(CanCreateInCurrentDirectory));
+        OnPropertyChanged(nameof(CanPaste));
+        OnPropertyChanged(nameof(CanCopyOrCutSelection));
+        OnPropertyChanged(nameof(CanRenameSelection));
+        OnPropertyChanged(nameof(CanDeleteSelection));
+    }
 
     [ObservableProperty]
     private string _searchQuery = string.Empty;
@@ -626,6 +664,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(HasClipboardContent));
                 OnPropertyChanged(nameof(ClipboardCount));
+                OnPropertyChanged(nameof(CanPaste));
             });
         };
         _fileWatcherService.Changed += OnFileWatcherChanged;
@@ -637,6 +676,7 @@ public partial class MainWindowViewModel : ObservableObject
         _tabService.ActiveTabChanged += OnActiveTabChanged;
 
         SidebarGroups.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CustomGroups));
+        SelectedItems.CollectionChanged += (_, _) => NotifySelectionStateChanged();
 
         LoadSidebarAsync();
         LoadFolderColorPresets();
@@ -783,6 +823,8 @@ public partial class MainWindowViewModel : ObservableObject
 
         if (IsPreviewVisible)
             LoadPreviewAsync(value);
+
+        NotifySelectionStateChanged();
     }
 
     partial void OnIsPreviewVisibleChanged(bool value)
