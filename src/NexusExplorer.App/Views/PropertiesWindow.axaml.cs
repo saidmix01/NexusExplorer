@@ -10,6 +10,7 @@ public partial class PropertiesWindow : Window
     public PropertiesWindow()
     {
         InitializeComponent();
+        NexusExplorer.App.Helpers.NativeWindowAnimations.Enable(this);
 
         // Custom title bar drag (SystemDecorations=None uses our own chrome).
         var titleBar = this.FindControl<Border>("TitleBarArea");

@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        NexusExplorer.App.Helpers.NativeWindowAnimations.Enable(this);
         KeyDown += OnWindowKeyDown;
         AddHandler(KeyDownEvent, OnWindowPreviewKeyDown, RoutingStrategies.Tunnel);
         Loaded += OnWindowLoaded;

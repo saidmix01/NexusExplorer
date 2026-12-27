@@ -13,6 +13,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        NexusExplorer.App.Helpers.NativeWindowAnimations.Enable(this);
         KeyDown += OnCaptureKeyDown;
 
         var titleBar = this.FindControl<Border>("TitleBarArea");
