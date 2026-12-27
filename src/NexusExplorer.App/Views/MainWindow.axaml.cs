@@ -33,7 +33,6 @@ public partial class MainWindow : Window
         KeyDown += OnWindowKeyDown;
         AddHandler(KeyDownEvent, OnWindowPreviewKeyDown, RoutingStrategies.Tunnel);
         Loaded += OnWindowLoaded;
-        Closing += OnWindowClosing;
         PropertyChanged += OnWindowPropertyChanged;
 
         // Register window-level drag events for the drag preview overlay
@@ -311,11 +310,6 @@ public partial class MainWindow : Window
             chrome.BorderThickness = new Thickness(1);
             chrome.BoxShadow = default;
         }
-    }
-
-    private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
-    {
-        await SaveWindowStateAsync();
     }
 
     /// <summary>
@@ -697,16 +691,27 @@ public partial class MainWindow : Window
     {
         if (!e.Data.Contains("NexusTabId"))
         {
-            e.DragEffects = DragDropEffects.None;
+            // Not a tab being reordered: treat it as files dropped onto the tab's folder.
+            NexusExplorer.App.Behaviors.DragDropBehavior.HandleDragOver(sender, e);
             return;
         }
         e.DragEffects = DragDropEffects.Move;
         e.Handled = true;
     }
 
+    private void TabItem_DragLeave(object? sender, DragEventArgs e)
+    {
+        if (!e.Data.Contains("NexusTabId"))
+            NexusExplorer.App.Behaviors.DragDropBehavior.HandleDragLeave(sender, e);
+    }
+
     private void TabItem_Drop(object? sender, DragEventArgs e)
     {
-        if (!e.Data.Contains("NexusTabId")) return;
+        if (!e.Data.Contains("NexusTabId"))
+        {
+            NexusExplorer.App.Behaviors.DragDropBehavior.HandleDrop(sender, e);
+            return;
+        }
         if (sender is not Border { DataContext: Core.Models.TabItem targetTab }) return;
         if (DataContext is not MainWindowViewModel vm) return;
 

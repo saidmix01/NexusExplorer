@@ -89,6 +89,10 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string? _previewImagePath;
 
+    /// <summary>Decoded preview image, loaded off the UI thread.</summary>
+    [ObservableProperty]
+    private Avalonia.Media.Imaging.Bitmap? _previewBitmap;
+
     [ObservableProperty]
     private string? _previewFileName;
 
@@ -2602,9 +2606,15 @@ public partial class MainWindowViewModel : ObservableObject
             var result = await _previewService.GetPreviewAsync(item, ct);
             ct.ThrowIfCancellationRequested();
 
+            var bitmap = result.ImagePath is { } imagePath
+                ? await Task.Run(() => Helpers.PreviewBitmapLoader.TryLoad(imagePath, result.ImageWidth), ct)
+                : null;
+            ct.ThrowIfCancellationRequested();
+
             PreviewType = result.Type;
             PreviewTextContent = result.TextContent;
             PreviewImagePath = result.ImagePath;
+            PreviewBitmap = bitmap;
             PreviewFileName = result.FileName;
             PreviewFileType = result.FileType;
             PreviewFileSize = result.FileSize;
@@ -2642,6 +2652,7 @@ public partial class MainWindowViewModel : ObservableObject
         PreviewType = PreviewType.None;
         PreviewTextContent = null;
         PreviewImagePath = null;
+        PreviewBitmap = null;
         PreviewFileName = null;
         PreviewFileType = null;
         PreviewFileSize = null;

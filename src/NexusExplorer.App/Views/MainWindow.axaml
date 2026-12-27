@@ -414,6 +414,7 @@
                                                     PointerReleased="Tab_PointerReleased"
                                                     DragDrop.AllowDrop="True"
                                                     DragDrop.DragOver="TabItem_DragOver"
+                                                    DragDrop.DragLeave="TabItem_DragLeave"
                                                     DragDrop.Drop="TabItem_Drop"
                                                     ToolTip.Tip="{Binding Title}">
                                                 <Border.ContextMenu>
@@ -906,6 +907,7 @@
                                                             <Border Padding="12,8" Margin="8,2" CornerRadius="8"
                                                                     Background="Transparent" Cursor="Hand"
                                                                     Opacity="{Binding IsAvailable, Converter={x:Static vm:IsAvailableToOpacityConverter.Instance}}"
+                                                                    behaviors:DragDropBehavior.IsEnabled="True"
                                                                     PointerPressed="SidebarItem_PointerPressed">
                                                                 <Border.ContextMenu>
                                                                     <ContextMenu x:CompileBindings="False">
@@ -1181,7 +1183,7 @@
                                             <Border IsVisible="{Binding PreviewType, Converter={x:Static vm:IsImagePreviewConverter.Instance}}"
                                                     Background="{DynamicResource NexusPreviewImageBackground}"
                                                     CornerRadius="10" Padding="10" MinHeight="140">
-                                                <Image Source="{Binding PreviewImagePath, Converter={x:Static vm:PathToBitmapConverter.Instance}}"
+                                                <Image Source="{Binding PreviewBitmap}"
                                                        MaxHeight="300" Stretch="Uniform" StretchDirection="DownOnly"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>

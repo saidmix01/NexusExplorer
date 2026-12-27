@@ -114,6 +114,8 @@ public partial class TerminalViewModel : ObservableObject
     public void SwitchToTab(TabItem tab)
     {
         DetachSession();
+        // The flag belongs to the previous tab's shell; wait for this one to report its prompt.
+        _isAtPrompt = false;
         _currentTab = tab;
         IsTerminalOpen = tab.IsTerminalOpen;
 
@@ -278,7 +280,8 @@ public partial class TerminalViewModel : ObservableObject
     public async Task SendInputAsync(string text)
     {
         if (_currentSession is null || !_currentSession.IsRunning) return;
-        if (text.Contains('\r') || text.Contains('\n'))
+        // Any typed text means the prompt line is no longer empty: never append a command to it.
+        if (text.Length > 0)
             _isAtPrompt = false;
         try { await _currentSession.WriteInputAsync(text); }
         catch (Exception ex) { HasError = true; ErrorMessage = $"Input failed: {ex.Message}"; }
@@ -287,7 +290,7 @@ public partial class TerminalViewModel : ObservableObject
     public async Task SendKeyAsync(byte[] data)
     {
         if (_currentSession is null || !_currentSession.IsRunning) return;
-        if (Array.IndexOf(data, (byte)'\r') >= 0 || Array.IndexOf(data, (byte)'\n') >= 0)
+        if (data.Length > 0)
             _isAtPrompt = false;
         try { await _currentSession.WriteInputAsync(data.AsMemory()); }
         catch (Exception ex) { HasError = true; ErrorMessage = $"Input failed: {ex.Message}"; }

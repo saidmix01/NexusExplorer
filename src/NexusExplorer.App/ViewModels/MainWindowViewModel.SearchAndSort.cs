@@ -290,7 +290,10 @@ public partial class MainWindowViewModel
             UpdateSearchUI(searchResults);
             
             IsEmpty = searchResults.Count == 0;
-            StatusText = IsEmpty ? "No items found" : $"{searchResults.Count} results";
+            // SearchService stops 5 levels down and skips system folders: say so, so that an
+            // empty result is not read as "the file does not exist".
+            StatusText = (IsEmpty ? "No items found" : $"{searchResults.Count} results")
+                + " (searched 5 subfolder levels, system folders skipped)";
         }
         catch (OperationCanceledException)
         {

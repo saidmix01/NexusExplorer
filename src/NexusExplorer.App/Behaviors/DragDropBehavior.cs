@@ -161,6 +161,11 @@ public static class DragDropBehavior
     // Drop target event handlers
     // ================================================================
 
+    // Entry points for targets that already have their own drag handlers (the tab strip).
+    internal static void HandleDragOver(object? sender, DragEventArgs e) => OnDragOver(sender, e);
+    internal static void HandleDragLeave(object? sender, DragEventArgs e) => OnDragLeave(sender, e);
+    internal static void HandleDrop(object? sender, DragEventArgs e) => OnDrop(sender, e);
+
     private static void OnDragOver(object? sender, DragEventArgs e)
     {
         var (paths, isInternal, sourceDir) = ExtractDragData(e);
@@ -223,6 +228,11 @@ public static class DragDropBehavior
         {
             vm.IsDragOver = false;
             vm.DropTargetPath = null;
+            // Nexus performs the move itself. Reporting "Move" to another application could make
+            // it delete the originals while they are still being copied.
+            if (!isInternal && effect == DropEffect.Move)
+                e.DragEffects = DragDropEffects.None;
+
             await vm.ExecuteDropAsync(paths, destinationPath, effect);
         }
 
@@ -285,9 +295,12 @@ public static class DragDropBehavior
                 if (current.DataContext is FileSystemItem item
                     && item.Type == FileSystemItemType.Directory && !item.IsGroupHeader)
                     return item.Path;
-                if (current.DataContext is NavigationItem navItem && !navItem.IsSectionHeader
-                    && !VirtualPaths.IsVirtual(navItem.Path) && !string.IsNullOrEmpty(navItem.Path))
-                    return navItem.Path;
+                // Sidebar entries and tabs are explicit targets: never fall back to the current
+                // folder. Virtual or empty paths are rejected by DragDropValidator.
+                if (current.DataContext is NavigationItem navItem)
+                    return navItem.IsSectionHeader ? string.Empty : navItem.Path;
+                if (current.DataContext is NexusExplorer.Core.Models.TabItem tab)
+                    return tab.CurrentPath;
                 current = current.Parent as Control;
             }
         }
@@ -302,6 +315,8 @@ public static class DragDropBehavior
         {
             if (control.DataContext is MainWindowViewModel vm)
                 return vm;
+            if (control.Parent is null)
+                return TopLevel.GetTopLevel(control)?.DataContext as MainWindowViewModel;
             control = control.Parent as Control;
         }
         return null;
