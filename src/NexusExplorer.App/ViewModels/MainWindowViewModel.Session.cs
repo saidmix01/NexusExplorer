@@ -35,6 +35,9 @@ public partial class MainWindowViewModel
                 // current four-theme set so the Settings selection reflects reality.
                 var (migratedTheme, migratedAccent) = UserPreferences.NormalizeThemeAndAccent(
                     state.Preferences.Theme, state.Preferences.Accent);
+                _startupLanguage = state.Preferences.Language;
+                CurrentLanguage = state.Preferences.Language;
+                IsLanguageRestartHintVisible = false;
                 CurrentAccent = migratedAccent;
                 CurrentTheme = migratedTheme;
 
@@ -169,6 +172,7 @@ public partial class MainWindowViewModel
                 PinnedFavorites = _pinnedFavorites.ToList(),
                 Theme = CurrentTheme,
                 Accent = CurrentAccent,
+                Language = CurrentLanguage,
                 GlobalHotkeyEnabled = GlobalHotkeyEnabled,
                 GlobalHotkeyShortcut = GlobalHotkeyShortcut,
                 StartWithWindows = StartWithWindows

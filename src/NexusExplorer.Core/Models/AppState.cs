@@ -67,6 +67,9 @@ public sealed class UserPreferences
     /// <summary>User-selected accent color.</summary>
     public AccentColor Accent { get; set; } = AccentColor.Blue;
 
+    /// <summary>User-selected UI language (System follows Windows).</summary>
+    public AppLanguage Language { get; set; } = AppLanguage.System;
+
     /// <summary>Whether the "Open Nexus" global hotkey is enabled.</summary>
     public bool GlobalHotkeyEnabled { get; set; } = true;
 

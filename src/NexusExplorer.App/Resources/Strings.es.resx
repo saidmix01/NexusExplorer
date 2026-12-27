@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="AppName"><value>Nexus Explorer</value></data>
+  <data name="Close"><value>Cerrar</value></data>
+  <data name="Minimize"><value>Minimizar</value></data>
+  <data name="Maximize"><value>Maximizar</value></data>
+  <data name="NewTab"><value>Nueva pestaña</value></data>
+  <data name="Back"><value>Atrás</value></data>
+  <data name="Forward"><value>Adelante</value></data>
+  <data name="GoUp"><value>Subir</value></data>
+  <data name="Refresh"><value>Actualizar</value></data>
+  <data name="Search"><value>Buscar</value></data>
+  <data name="SearchPlaceholder"><value>Buscar archivos...</value></data>
+  <data name="Settings"><value>Configuración</value></data>
+  <data name="ShowNexusExplorer"><value>Mostrar Nexus Explorer</value></data>
+  <data name="Exit"><value>Salir</value></data>
+  <data name="RunningInBackground"><value>Nexus Explorer — Ejecutándose en segundo plano</value></data>
+
+  <data name="ActionNew"><value>Nuevo</value></data>
+  <data name="ActionSort"><value>Ordenar</value></data>
+  <data name="ActionView"><value>Vista</value></data>
+  <data name="ActionRestore"><value>Restaurar</value></data>
+  <data name="ActionEmptyRecycleBin"><value>Vaciar papelera</value></data>
+  <data name="ActionMore"><value>Más...</value></data>
+
+  <data name="FilesView"><value>Archivos</value></data>
+  <data name="ProjectView"><value>Proyecto</value></data>
+  <data name="Icons"><value>Iconos</value></data>
+  <data name="Details"><value>Detalles</value></data>
+  <data name="List"><value>Lista</value></data>
+  <data name="SmallIcons"><value>Iconos pequeños</value></data>
+  <data name="MediumIcons"><value>Iconos medianos</value></data>
+  <data name="LargeIcons"><value>Iconos grandes</value></data>
+  <data name="ExtraLargeIcons"><value>Iconos muy grandes</value></data>
+  <data name="SplitTerminal"><value>Terminal dividida</value></data>
+  <data name="Terminal"><value>Terminal</value></data>
+  <data name="ShowHiddenFiles"><value>Mostrar archivos ocultos</value></data>
+  <data name="ShowItemInfo"><value>Mostrar información de elementos</value></data>
+  <data name="ShowHidePreview"><value>Mostrar/Ocultar vista previa</value></data>
+  <data name="Preview"><value>Vista previa</value></data>
+  <data name="SelectFileToPreview"><value>Selecciona un archivo para previsualizar</value></data>
+
+  <data name="Open"><value>Abrir</value></data>
+  <data name="OpenWith"><value>Abrir con...</value></data>
+  <data name="OpenWithEditor"><value>Abrir con editor</value></data>
+  <data name="OpenInNewTab"><value>Abrir en nueva pestaña</value></data>
+  <data name="OpenInTerminal"><value>Abrir en terminal</value></data>
+  <data name="OpenInOtherTerminal"><value>Abrir en otra terminal</value></data>
+  <data name="Project"><value>Proyecto</value></data>
+  <data name="Cut"><value>Cortar</value></data>
+  <data name="Copy"><value>Copiar</value></data>
+  <data name="CopyPath"><value>Copiar ruta</value></data>
+  <data name="CopyAddress"><value>Copiar dirección</value></data>
+  <data name="Paste"><value>Pegar</value></data>
+  <data name="Rename"><value>Renombrar</value></data>
+  <data name="Duplicate"><value>Duplicar</value></data>
+  <data name="Delete"><value>Eliminar</value></data>
+  <data name="PermanentlyDelete"><value>Eliminar permanentemente</value></data>
+  <data name="MoreOptions"><value>Más opciones</value></data>
+  <data name="CompressArchive"><value>Comprimir / Archivo</value></data>
+  <data name="Compress"><value>Comprimir</value></data>
+  <data name="ExtractHere"><value>Extraer aquí</value></data>
+  <data name="OpenWithWinRar"><value>Abrir con WinRAR</value></data>
+  <data name="ExtractHereWinRar"><value>Extraer aquí (WinRAR)</value></data>
+  <data name="ExtractToFolderWinRar"><value>Extraer en carpeta (WinRAR)</value></data>
+  <data name="AddToArchiveWinRar"><value>Añadir al archivo (WinRAR)</value></data>
+  <data name="MoveCopy"><value>Mover / Copiar</value></data>
+  <data name="MoveTo"><value>Mover a...</value></data>
+  <data name="CopyTo"><value>Copiar a...</value></data>
+  <data name="FolderColor"><value>Color de carpeta</value></data>
+  <data name="AddPin"><value>Añadir / Fijar</value></data>
+  <data name="PinToQuickAccess"><value>Fijar en acceso rápido</value></data>
+  <data name="AddToSidebarGroup"><value>Añadir a grupo lateral</value></data>
+  <data name="ShowInExplorer"><value>Mostrar en el Explorador</value></data>
+  <data name="Properties"><value>Propiedades</value></data>
+  <data name="Undo"><value>Deshacer</value></data>
+
+  <data name="ColName"><value>Nombre</value></data>
+  <data name="ColModified"><value>Modificado</value></data>
+  <data name="ColSize"><value>Tamaño</value></data>
+  <data name="ColColor"><value>Color</value></data>
+  <data name="ShowColorColumn"><value>Mostrar columna Color</value></data>
+
+  <data name="SortBy"><value>Ordenar por</value></data>
+  <data name="SortName"><value>Nombre</value></data>
+  <data name="SortDateModified"><value>Fecha de modificación</value></data>
+  <data name="SortSize"><value>Tamaño</value></data>
+  <data name="SortType"><value>Tipo</value></data>
+  <data name="SortColor"><value>Color</value></data>
+  <data name="Ascending"><value>Ascendente</value></data>
+  <data name="Descending"><value>Descendente</value></data>
+  <data name="GroupBy"><value>Agrupar por</value></data>
+  <data name="GroupNone"><value>Ninguno</value></data>
+
+  <data name="NewFolder"><value>Nueva carpeta</value></data>
+  <data name="NewFile"><value>Nuevo archivo</value></data>
+  <data name="NewGroup"><value>Nuevo grupo</value></data>
+  <data name="Cancel"><value>Cancelar</value></data>
+  <data name="Create"><value>Crear</value></data>
+  <data name="ConfirmDelete"><value>Confirmar eliminación</value></data>
+
+  <data name="SidebarFavorites"><value>FAVORITOS</value></data>
+  <data name="SidebarLocations"><value>UBICACIONES</value></data>
+  <data name="SidebarNetwork"><value>RED</value></data>
+  <data name="SidebarColors"><value>COLORES</value></data>
+  <data name="LocHome"><value>Inicio</value></data>
+  <data name="LocDesktop"><value>Escritorio</value></data>
+  <data name="LocDocuments"><value>Documentos</value></data>
+  <data name="LocDownloads"><value>Descargas</value></data>
+  <data name="LocPictures"><value>Imágenes</value></data>
+  <data name="LocVideos"><value>Videos</value></data>
+  <data name="LocMusic"><value>Música</value></data>
+  <data name="LocThisPC"><value>Este equipo</value></data>
+  <data name="LocRecycleBin"><value>Papelera</value></data>
+  <data name="LocNetwork"><value>Red</value></data>
+
+  <data name="GroupToday"><value>Hoy</value></data>
+  <data name="GroupYesterday"><value>Ayer</value></data>
+  <data name="GroupEarlierThisWeek"><value>Esta semana</value></data>
+  <data name="GroupLastWeek"><value>La semana pasada</value></data>
+  <data name="GroupEarlierThisMonth"><value>Este mes</value></data>
+  <data name="GroupOlder"><value>Anteriores</value></data>
+  <data name="GroupUnknown"><value>Desconocido</value></data>
+  <data name="GroupFolders"><value>Carpetas</value></data>
+  <data name="GroupEmpty"><value>Vacío</value></data>
+  <data name="GroupSmall"><value>Pequeño</value></data>
+  <data name="GroupMedium"><value>Mediano</value></data>
+  <data name="GroupLarge"><value>Grande</value></data>
+  <data name="GroupHuge"><value>Enorme</value></data>
+  <data name="GroupImages"><value>Imágenes</value></data>
+  <data name="GroupDocuments"><value>Documentos</value></data>
+  <data name="GroupCode"><value>Código</value></data>
+  <data name="GroupArchives"><value>Archivos comprimidos</value></data>
+  <data name="GroupOther"><value>Otros</value></data>
+  <data name="GroupNoColor"><value>Sin color</value></data>
+
+  <data name="Ready"><value>Listo</value></data>
+  <data name="Loading"><value>Cargando...</value></data>
+  <data name="FolderIsEmpty"><value>Esta carpeta está vacía</value></data>
+  <data name="ItemSingular"><value>1 elemento</value></data>
+  <data name="ItemsPluralFormat"><value>{0} elementos</value></data>
+  <data name="SelectedFormat"><value>{0} seleccionados</value></data>
+  <data name="SelectedWithSizeFormat"><value>{0} seleccionados · {1}</value></data>
+  <data name="SearchingStatus"><value>Buscando...</value></data>
+  <data name="NoItemsFound"><value>No se encontraron elementos</value></data>
+  <data name="PathCopied"><value>Ruta copiada</value></data>
+  <data name="ClipboardCleared"><value>Portapapeles vaciado</value></data>
+  <data name="ClipboardItemsFormat"><value>{0} elemento(s) en el portapapeles</value></data>
+  <data name="AccessDenied"><value>Acceso denegado</value></data>
+  <data name="FolderNotFound"><value>Carpeta no encontrada</value></data>
+  <data name="ErrorGeneric"><value>Error</value></data>
+  <data name="PathNotFoundFormat"><value>Ruta no encontrada: {0}</value></data>
+
+  <data name="SettingsAppearance"><value>Apariencia</value></data>
+  <data name="SettingsDefaultManager"><value>Explorador predeterminado</value></data>
+  <data name="SettingsShortcuts"><value>Atajos</value></data>
+  <data name="SettingsTheme"><value>Tema</value></data>
+  <data name="SettingsThemeSubtitle"><value>Elige cómo se ve Nexus Explorer. Cada tema cambia toda la aplicación.</value></data>
+  <data name="ThemeSystem"><value>Usar el de Windows</value></data>
+  <data name="ThemeSystemDesc"><value>Cambia automáticamente entre Claro y Oscuro según Windows.</value></data>
+  <data name="ThemeLight"><value>Claro</value></data>
+  <data name="ThemeLightDesc"><value>Paleta clara monocromática con bajo ruido visual.</value></data>
+  <data name="ThemeDark"><value>Oscuro</value></data>
+  <data name="ThemeDarkDesc"><value>Superficies oscuras tipo pizarra para poca luz.</value></data>
+  <data name="SettingsAccentColor"><value>Color de acento</value></data>
+  <data name="SettingsAccentColorSubtitle"><value>Elige un color de acento para selecciones, foco y botones principales.</value></data>
+  <data name="AccentBlue"><value>Azul</value></data>
+  <data name="AccentIndigo"><value>Índigo</value></data>
+  <data name="AccentTeal"><value>Turquesa</value></data>
+  <data name="AccentGreen"><value>Verde</value></data>
+  <data name="AccentAmber"><value>Ámbar</value></data>
+  <data name="AccentRose"><value>Rosa</value></data>
+  <data name="SettingsLanguage"><value>Idioma</value></data>
+  <data name="SettingsLanguageSubtitle"><value>Elige el idioma de la interfaz de Nexus Explorer.</value></data>
+  <data name="LanguageSystem"><value>Usar el de Windows</value></data>
+  <data name="LanguageEnglish"><value>English</value></data>
+  <data name="LanguageSpanish"><value>Español</value></data>
+  <data name="LanguageRestartHint"><value>Reinicia Nexus Explorer para aplicar el cambio de idioma.</value></data>
+  <data name="HotkeyMinModifierError"><value>Usa al menos un modificador (Ctrl, Alt, Shift o Win).</value></data>
+</root>

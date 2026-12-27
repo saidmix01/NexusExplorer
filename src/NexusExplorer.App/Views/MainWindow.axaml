@@ -3,6 +3,7 @@
         xmlns:vm="using:NexusExplorer.App.ViewModels"
         xmlns:models="using:NexusExplorer.Core.Models"
         xmlns:views="using:NexusExplorer.App.Views"
+        xmlns:res="using:NexusExplorer.App.Resources"
         xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
         xmlns:behaviors="using:NexusExplorer.App.Behaviors"
         xmlns:controls="using:NexusExplorer.App.Controls"
@@ -539,24 +540,24 @@
                             <!-- Files / Project content toggle (Project Explorer is an alternative view) -->
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0"
                                         IsVisible="{Binding IsProjectToggleVisible}">
-                                <Button Classes="segBtn segBtnFirst"
+                                    <Button Classes="segBtn segBtnFirst"
                                         Command="{Binding ShowFilesContentCommand}"
-                                        ToolTip.Tip="Files"
-                                        AutomationProperties.Name="Files view"
+                                        ToolTip.Tip="{x:Static res:Strings.FilesView}"
+                                        AutomationProperties.Name="{x:Static res:Strings.FilesView}"
                                         Background="{Binding ContentMode, Converter={x:Static vm:ContentModeActiveBackgroundConverter.Instance}, ConverterParameter=Files}">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                         <fluent:SymbolIcon Symbol="Folder" FontSize="13" VerticalAlignment="Center" />
-                                        <TextBlock Text="Files" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Static res:Strings.FilesView}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Classes="segBtn segBtnLast"
                                         Command="{Binding ShowProjectContentCommand}"
-                                        ToolTip.Tip="Project Explorer"
-                                        AutomationProperties.Name="Project view"
+                                        ToolTip.Tip="{x:Static res:Strings.ProjectView}"
+                                        AutomationProperties.Name="{x:Static res:Strings.ProjectView}"
                                         Background="{Binding ContentMode, Converter={x:Static vm:ContentModeActiveBackgroundConverter.Instance}, ConverterParameter=Project}">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                         <fluent:SymbolIcon Symbol="Box" FontSize="13" VerticalAlignment="Center" />
-                                        <TextBlock Text="Project" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Static res:Strings.ProjectView}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -926,7 +927,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <fluent:SymbolIcon Symbol="Add" FontSize="12" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource NexusSidebarHeaderForeground}" />
-                                    <TextBlock Text="New Group" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Static res:Strings.NewGroup}" FontSize="12" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -1104,62 +1105,62 @@
                                         <DockPanel LastChildFill="False">
                                             <!-- Right side: Sort ▾ & View ▾ -->
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                                                <Button Classes="actionBarBtn" AutomationProperties.Name="Sort">
+                                                <Button Classes="actionBarBtn" AutomationProperties.Name="{x:Static res:Strings.ActionSort}">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                                         <fluent:SymbolIcon Symbol="ArrowSort" FontSize="14" />
-                                                        <TextBlock Text="Sort" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{x:Static res:Strings.ActionSort}" VerticalAlignment="Center" />
                                                         <fluent:SymbolIcon Symbol="ChevronDown" FontSize="10" Foreground="{DynamicResource NexusTextSecondary}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <Button.Flyout>
                                                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                            <MenuItem Header="Name" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Name}">
+                                                            <MenuItem Header="{x:Static res:Strings.SortName}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Name}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="TextSortAscending" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Date modified" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.DateModified}">
+                                                            <MenuItem Header="{x:Static res:Strings.SortDateModified}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.DateModified}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Calendar" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Size" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Size}">
+                                                            <MenuItem Header="{x:Static res:Strings.SortSize}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Size}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Ruler" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Type" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Type}">
+                                                            <MenuItem Header="{x:Static res:Strings.SortType}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Type}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Tag" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Color" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Color}">
+                                                            <MenuItem Header="{x:Static res:Strings.SortColor}" Command="{Binding SetSortModeCommand}" CommandParameter="{x:Static models:FileSortMode.Color}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Color" /></MenuItem.Icon>
                                                             </MenuItem>
                                                             <Separator />
-                                                            <MenuItem Header="Ascending" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Ascending}" />
-                                                            <MenuItem Header="Descending" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Descending}" />
+                                                            <MenuItem Header="{x:Static res:Strings.Ascending}" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Ascending}" />
+                                                            <MenuItem Header="{x:Static res:Strings.Descending}" Command="{Binding SetSortDirectionCommand}" CommandParameter="{x:Static models:SortDirection.Descending}" />
                                                         </MenuFlyout>
                                                     </Button.Flyout>
                                                 </Button>
 
-                                                <Button Classes="actionBarBtn" AutomationProperties.Name="View">
+                                                <Button Classes="actionBarBtn" AutomationProperties.Name="{x:Static res:Strings.ActionView}">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                                         <fluent:SymbolIcon Symbol="Grid" FontSize="14" />
-                                                        <TextBlock Text="View" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{x:Static res:Strings.ActionView}" VerticalAlignment="Center" />
                                                         <fluent:SymbolIcon Symbol="ChevronDown" FontSize="10" Foreground="{DynamicResource NexusTextSecondary}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <Button.Flyout>
                                                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                            <MenuItem Header="Details" Command="{Binding SetDetailsViewCommand}">
+                                                            <MenuItem Header="{x:Static res:Strings.Details}" Command="{Binding SetDetailsViewCommand}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="AppsList" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="List" Command="{Binding SetListViewCommand}">
+                                                            <MenuItem Header="{x:Static res:Strings.List}" Command="{Binding SetListViewCommand}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="List" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Small Icons" Command="{Binding SetSmallIconsViewCommand}" />
-                                                            <MenuItem Header="Medium Icons" Command="{Binding SetMediumIconsViewCommand}" />
-                                                            <MenuItem Header="Large Icons" Command="{Binding SetLargeIconsViewCommand}" />
-                                                            <MenuItem Header="Extra Large Icons" Command="{Binding SetExtraLargeIconsViewCommand}" />
+                                                            <MenuItem Header="{x:Static res:Strings.SmallIcons}" Command="{Binding SetSmallIconsViewCommand}" />
+                                                            <MenuItem Header="{x:Static res:Strings.MediumIcons}" Command="{Binding SetMediumIconsViewCommand}" />
+                                                            <MenuItem Header="{x:Static res:Strings.LargeIcons}" Command="{Binding SetLargeIconsViewCommand}" />
+                                                            <MenuItem Header="{x:Static res:Strings.ExtraLargeIcons}" Command="{Binding SetExtraLargeIconsViewCommand}" />
                                                             <Separator />
-                                                            <MenuItem Header="Show Hidden Files" Command="{Binding ToggleShowHiddenFilesCommand}">
+                                                            <MenuItem Header="{x:Static res:Strings.ShowHiddenFiles}" Command="{Binding ToggleShowHiddenFilesCommand}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Eye" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Show Item Information" Command="{Binding ToggleShowItemInfoCommand}">
+                                                            <MenuItem Header="{x:Static res:Strings.ShowItemInfo}" Command="{Binding ToggleShowItemInfoCommand}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Info" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="Show/Hide Preview" Command="{Binding TogglePreviewCommand}" InputGesture="Ctrl+P">
+                                                            <MenuItem Header="{x:Static res:Strings.ShowHidePreview}" Command="{Binding TogglePreviewCommand}" InputGesture="Ctrl+P">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="PanelRight" /></MenuItem.Icon>
                                                             </MenuItem>
                                                         </MenuFlyout>
@@ -1172,21 +1173,21 @@
                                                         IsVisible="{Binding CanModifyCurrentDirectory}">
                                                 <Button Classes="actionBarBtn"
                                                         IsEnabled="{Binding CanCreateInCurrentDirectory}"
-                                                        AutomationProperties.Name="New">
+                                                        AutomationProperties.Name="{x:Static res:Strings.ActionNew}">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
                                                         <fluent:SymbolIcon Symbol="AddCircle" FontSize="14" Foreground="{DynamicResource NexusAccent}" />
-                                                        <TextBlock Text="New" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{x:Static res:Strings.ActionNew}" VerticalAlignment="Center" />
                                                         <fluent:SymbolIcon Symbol="ChevronDown" FontSize="10" Foreground="{DynamicResource NexusTextSecondary}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <Button.Flyout>
                                                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                                            <MenuItem Header="New Folder" Command="{Binding CreateFolderCommand}">
+                                                            <MenuItem Header="{x:Static res:Strings.NewFolder}" Command="{Binding CreateFolderCommand}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderAdd" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="New File" Command="{Binding CreateFileCommand}">
+                                                            <MenuItem Header="{x:Static res:Strings.NewFile}" Command="{Binding CreateFileCommand}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="DocumentAdd" /></MenuItem.Icon>
                                                             </MenuItem>
-                                                            <MenuItem Header="More..." ItemsSource="{Binding NewMenuItems}"
+                                                            <MenuItem Header="{x:Static res:Strings.ActionMore}" ItemsSource="{Binding NewMenuItems}"
                                                                       Tag="{Binding}"
                                                                       IsVisible="{Binding HasNewMenuItems}">
                                                                 <MenuItem.Icon><fluent:SymbolIcon Symbol="Add" /></MenuItem.Icon>
@@ -1277,10 +1278,10 @@
 
                                     <Panel Grid.Row="1">
                                     <!-- State overlays -->
-                                    <TextBlock Classes="nexusLoading" Text="Loading..." IsVisible="{Binding IsLoading}"
+                                    <TextBlock Classes="nexusLoading" Text="{x:Static res:Strings.Loading}" IsVisible="{Binding IsLoading}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
-                                    <TextBlock Text="This folder is empty" IsVisible="{Binding IsEmpty}"
+                                    <TextBlock Text="{x:Static res:Strings.FolderIsEmpty}" IsVisible="{Binding IsEmpty}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
                                     <StackPanel IsVisible="{Binding HasError}"
@@ -1328,7 +1329,7 @@
                                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <fluent:SymbolIcon Symbol="Eye" FontSize="14"
                                                                Foreground="{DynamicResource NexusTextSecondary}" />
-                                            <TextBlock Text="Preview" FontSize="12" FontWeight="SemiBold"
+                                            <TextBlock Text="{x:Static res:Strings.Preview}" FontSize="12" FontWeight="SemiBold"
                                                        VerticalAlignment="Center"
                                                        Foreground="{DynamicResource NexusTextSecondary}" />
                                         </StackPanel>
@@ -1342,7 +1343,7 @@
                                         <fluent:SymbolIcon Symbol="DocumentSearch" FontSize="40"
                                                            HorizontalAlignment="Center"
                                                            Foreground="{DynamicResource NexusPreviewPlaceholder}" />
-                                        <TextBlock Text="Select a file to preview"
+                                        <TextBlock Text="{x:Static res:Strings.SelectFileToPreview}"
                                                    FontSize="13" HorizontalAlignment="Center"
                                                    Foreground="{DynamicResource NexusPreviewPlaceholder}" />
                                     </StackPanel>

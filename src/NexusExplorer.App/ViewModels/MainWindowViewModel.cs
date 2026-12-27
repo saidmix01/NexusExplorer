@@ -49,7 +49,7 @@ public partial class MainWindowViewModel : ObservableObject
     private string _addressBarText = string.Empty;
 
     [ObservableProperty]
-    private string _statusText = "Ready";
+    private string _statusText = Resources.Strings.Ready;
 
     [ObservableProperty]
     private int _itemCount;
@@ -488,14 +488,21 @@ public partial class MainWindowViewModel : ObservableObject
                 .Sum(i => i.Size ?? 0);
 
             StatusText = totalBytes > 0
-                ? $"{selected.Count} selected · {FileSizeConverter.Format(totalBytes)}"
-                : $"{selected.Count} selected";
+                ? Resources.Strings.Format(nameof(Resources.Strings.SelectedWithSizeFormat), selected.Count, FileSizeConverter.Format(totalBytes))
+                : Resources.Strings.Format(nameof(Resources.Strings.SelectedFormat), selected.Count);
         }
         else
         {
-            StatusText = ItemCount == 0 ? "This folder is empty" : $"{ItemCount} items";
+            StatusText = FormatItemCountStatus(ItemCount);
         }
     }
+
+    private static string FormatItemCountStatus(int count) => count switch
+    {
+        0 => Resources.Strings.FolderIsEmpty,
+        1 => Resources.Strings.ItemSingular,
+        _ => Resources.Strings.Format(nameof(Resources.Strings.ItemsPluralFormat), count)
+    };
 
     [ObservableProperty]
     private string _searchQuery = string.Empty;
@@ -523,6 +530,20 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private AccentColor _currentAccent = AccentColor.Blue;
+
+    [ObservableProperty]
+    private AppLanguage _currentLanguage = AppLanguage.System;
+
+    [ObservableProperty]
+    private bool _isLanguageRestartHintVisible;
+
+    private AppLanguage _startupLanguage = AppLanguage.System;
+
+    partial void OnCurrentLanguageChanged(AppLanguage value)
+    {
+        IsLanguageRestartHintVisible = value != _startupLanguage;
+        ScheduleSessionSave();
+    }
 
     /// <summary>Selected section in the Settings window: 0=Appearance, 1=Default Manager, 2=Shortcuts.</summary>
     [ObservableProperty]
@@ -2108,7 +2129,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         var path = VirtualPaths.IsVirtual(CurrentPath) ? VirtualPaths.GetDisplayName(CurrentPath) : CurrentPath;
         CopyTextToClipboardRequested?.Invoke(path);
-        StatusText = "Path copied";
+        StatusText = Resources.Strings.PathCopied;
     }
 
     // --- Private methods ---

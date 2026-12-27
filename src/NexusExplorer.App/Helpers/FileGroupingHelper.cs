@@ -1,3 +1,4 @@
+using NexusExplorer.App.Resources;
 using NexusExplorer.Core.Models;
 
 namespace NexusExplorer.App.Helpers;
@@ -106,7 +107,7 @@ public static class FileGroupingHelper
         return grouped;
     }
 
-    internal const string NoColorGroup = "No color";
+    internal static string NoColorGroup => Strings.GroupNoColor;
 
     /// <summary>
     /// Group key for color grouping: the color hex for colored folders, or null for uncolored items.
@@ -135,13 +136,13 @@ public static class FileGroupingHelper
 
     private static string FormatDateGroup(DateGroupKey key) => key switch
     {
-        DateGroupKey.Today => "Today",
-        DateGroupKey.Yesterday => "Yesterday",
-        DateGroupKey.EarlierThisWeek => "Earlier this week",
-        DateGroupKey.LastWeek => "Last week",
-        DateGroupKey.EarlierThisMonth => "Earlier this month",
-        DateGroupKey.Older => "Older",
-        _ => "Unknown"
+        DateGroupKey.Today => Strings.GroupToday,
+        DateGroupKey.Yesterday => Strings.GroupYesterday,
+        DateGroupKey.EarlierThisWeek => Strings.GroupEarlierThisWeek,
+        DateGroupKey.LastWeek => Strings.GroupLastWeek,
+        DateGroupKey.EarlierThisMonth => Strings.GroupEarlierThisMonth,
+        DateGroupKey.Older => Strings.GroupOlder,
+        _ => Strings.GroupUnknown
     };
 
     private static SizeGroupKey GetSizeGroupKey(FileSystemItem item)
@@ -158,12 +159,12 @@ public static class FileGroupingHelper
 
     private static string FormatSizeGroup(SizeGroupKey key) => key switch
     {
-        SizeGroupKey.Folders => "Folders",
-        SizeGroupKey.Empty => "Empty",
-        SizeGroupKey.Small => "Small",
-        SizeGroupKey.Medium => "Medium",
-        SizeGroupKey.Large => "Large",
-        _ => "Huge"
+        SizeGroupKey.Folders => Strings.GroupFolders,
+        SizeGroupKey.Empty => Strings.GroupEmpty,
+        SizeGroupKey.Small => Strings.GroupSmall,
+        SizeGroupKey.Medium => Strings.GroupMedium,
+        SizeGroupKey.Large => Strings.GroupLarge,
+        _ => Strings.GroupHuge
     };
 
     private static TypeGroupKey GetTypeGroupKey(FileSystemItem item)
@@ -181,12 +182,12 @@ public static class FileGroupingHelper
 
     private static string FormatTypeGroup(TypeGroupKey key) => key switch
     {
-        TypeGroupKey.Folders => "Folders",
-        TypeGroupKey.Images => "Images",
-        TypeGroupKey.Documents => "Documents",
-        TypeGroupKey.Code => "Code",
-        TypeGroupKey.Archives => "Archives",
-        _ => "Other"
+        TypeGroupKey.Folders => Strings.GroupFolders,
+        TypeGroupKey.Images => Strings.GroupImages,
+        TypeGroupKey.Documents => Strings.GroupDocuments,
+        TypeGroupKey.Code => Strings.GroupCode,
+        TypeGroupKey.Archives => Strings.GroupArchives,
+        _ => Strings.GroupOther
     };
 
     internal static string GetDateGroup(FileSystemItem item) => FormatDateGroup(GetDateGroupKey(item));

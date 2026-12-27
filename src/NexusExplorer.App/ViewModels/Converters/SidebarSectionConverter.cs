@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Data.Converters;
+using NexusExplorer.App.Resources;
 using NexusExplorer.Core.Models;
 
 namespace NexusExplorer.App.ViewModels;
@@ -16,9 +17,9 @@ public sealed class SectionToHeaderConverter : IValueConverter
     {
         return value switch
         {
-            NavigationSection.Favorites => "FAVORITES",
-            NavigationSection.Locations => "LOCATIONS",
-            NavigationSection.Network => "NETWORK",
+            NavigationSection.Favorites => Strings.SidebarFavorites,
+            NavigationSection.Locations => Strings.SidebarLocations,
+            NavigationSection.Network => Strings.SidebarNetwork,
             _ => ""
         };
     }

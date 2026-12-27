@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Runtime.Versioning;
 using NexusExplorer.App.Collections;
+using NexusExplorer.App.Resources;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -32,10 +33,10 @@ public partial class MainWindowViewModel
             var persistedGroups = savedState?.SidebarGroups ?? [];
 
             // FAVORITES group
-            var favorites = CreateSystemGroup(SidebarGroupIds.Favorites, "FAVORITES", persistedGroups);
+            var favorites = CreateSystemGroup(SidebarGroupIds.Favorites, Strings.SidebarFavorites, persistedGroups);
             var quickAccess = _platformService.GetQuickAccessFolders();
             foreach (var item in quickAccess)
-                favorites.Items.Add(item);
+                favorites.Items.Add(LocalizeQuickAccessItem(item));
 
             // Add user-pinned favorites
             foreach (var path in _pinnedFavorites)
@@ -51,10 +52,10 @@ public partial class MainWindowViewModel
             }
 
         // LOCATIONS group
-        var locations = CreateSystemGroup(SidebarGroupIds.Locations, "LOCATIONS", persistedGroups);
+        var locations = CreateSystemGroup(SidebarGroupIds.Locations, Strings.SidebarLocations, persistedGroups);
         locations.Items.Add(new NavigationItem
         {
-            Name = "This PC",
+            Name = Strings.LocThisPC,
             Path = VirtualPaths.ThisPC,
             IconKey = "this_pc",
             Kind = NavigationItemKind.SpecialLocation,
@@ -62,7 +63,7 @@ public partial class MainWindowViewModel
         });
         locations.Items.Add(new NavigationItem
         {
-            Name = "Recycle Bin",
+            Name = Strings.LocRecycleBin,
             Path = VirtualPaths.RecycleBin,
             IconKey = "recycle_bin",
             Kind = NavigationItemKind.SpecialLocation,
@@ -77,10 +78,10 @@ public partial class MainWindowViewModel
         }
 
         // NETWORK group
-        var network = CreateSystemGroup(SidebarGroupIds.Network, "NETWORK", persistedGroups);
+        var network = CreateSystemGroup(SidebarGroupIds.Network, Strings.SidebarNetwork, persistedGroups);
         network.Items.Add(new NavigationItem
         {
-            Name = "Network",
+            Name = Strings.LocNetwork,
             Path = VirtualPaths.Network,
             IconKey = "network",
             Kind = NavigationItemKind.SpecialLocation,
@@ -96,7 +97,7 @@ public partial class MainWindowViewModel
 
             // COLORS group: one entry per color currently in use. Clicking navigates to a virtual
         // view that lists every folder with that color.
-        var colorsGroup = CreateSystemGroup(SidebarGroupIds.Colors, "COLORS", persistedGroups);
+        var colorsGroup = CreateSystemGroup(SidebarGroupIds.Colors, Strings.SidebarColors, persistedGroups);
         RefreshColorGroups(colorsGroup);
 
         // Custom (user-created) groups, restored from persistence
@@ -162,6 +163,37 @@ public partial class MainWindowViewModel
                 ColorHex = hex
             });
         }
+    }
+
+    private static NavigationItem LocalizeQuickAccessItem(NavigationItem item)
+    {
+        var localizedName = item.IconKey?.ToLowerInvariant() switch
+        {
+            "home" => Strings.LocHome,
+            "desktop" => Strings.LocDesktop,
+            "documents" => Strings.LocDocuments,
+            "downloads" => Strings.LocDownloads,
+            "pictures" => Strings.LocPictures,
+            "videos" => Strings.LocVideos,
+            "music" => Strings.LocMusic,
+            _ => item.Name
+        };
+
+        if (string.Equals(localizedName, item.Name, StringComparison.Ordinal))
+            return item;
+
+        return new NavigationItem
+        {
+            Name = localizedName,
+            Path = item.Path,
+            Icon = item.Icon,
+            IconKey = item.IconKey,
+            Kind = item.Kind,
+            Section = item.Section,
+            IsSectionHeader = item.IsSectionHeader,
+            IsAvailable = item.IsAvailable,
+            ColorHex = item.ColorHex
+        };
     }
 
     private SidebarGroup CreateSystemGroup(string id, string name, List<SidebarGroupState> persistedGroups)

@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="AppName"><value>Nexus Explorer</value></data>
+  <data name="Close"><value>Close</value></data>
+  <data name="Minimize"><value>Minimize</value></data>
+  <data name="Maximize"><value>Maximize</value></data>
+  <data name="NewTab"><value>New Tab</value></data>
+  <data name="Back"><value>Back</value></data>
+  <data name="Forward"><value>Forward</value></data>
+  <data name="GoUp"><value>Up</value></data>
+  <data name="Refresh"><value>Refresh</value></data>
+  <data name="Search"><value>Search</value></data>
+  <data name="SearchPlaceholder"><value>Search files...</value></data>
+  <data name="Settings"><value>Settings</value></data>
+  <data name="ShowNexusExplorer"><value>Show Nexus Explorer</value></data>
+  <data name="Exit"><value>Exit</value></data>
+  <data name="RunningInBackground"><value>Nexus Explorer — Running in background</value></data>
+
+  <data name="ActionNew"><value>New</value></data>
+  <data name="ActionSort"><value>Sort</value></data>
+  <data name="ActionView"><value>View</value></data>
+  <data name="ActionRestore"><value>Restore</value></data>
+  <data name="ActionEmptyRecycleBin"><value>Empty Recycle Bin</value></data>
+  <data name="ActionMore"><value>More...</value></data>
+
+  <data name="FilesView"><value>Files</value></data>
+  <data name="ProjectView"><value>Project</value></data>
+  <data name="Icons"><value>Icons</value></data>
+  <data name="Details"><value>Details</value></data>
+  <data name="List"><value>List</value></data>
+  <data name="SmallIcons"><value>Small Icons</value></data>
+  <data name="MediumIcons"><value>Medium Icons</value></data>
+  <data name="LargeIcons"><value>Large Icons</value></data>
+  <data name="ExtraLargeIcons"><value>Extra Large Icons</value></data>
+  <data name="SplitTerminal"><value>Split terminal</value></data>
+  <data name="Terminal"><value>Terminal</value></data>
+  <data name="ShowHiddenFiles"><value>Show Hidden Files</value></data>
+  <data name="ShowItemInfo"><value>Show Item Information</value></data>
+  <data name="ShowHidePreview"><value>Show/Hide Preview</value></data>
+  <data name="Preview"><value>Preview</value></data>
+  <data name="SelectFileToPreview"><value>Select a file to preview</value></data>
+
+  <data name="Open"><value>Open</value></data>
+  <data name="OpenWith"><value>Open With...</value></data>
+  <data name="OpenWithEditor"><value>Open with editor</value></data>
+  <data name="OpenInNewTab"><value>Open in New Tab</value></data>
+  <data name="OpenInTerminal"><value>Open in Terminal</value></data>
+  <data name="OpenInOtherTerminal"><value>Open in Other Terminal</value></data>
+  <data name="Project"><value>Project</value></data>
+  <data name="Cut"><value>Cut</value></data>
+  <data name="Copy"><value>Copy</value></data>
+  <data name="CopyPath"><value>Copy Path</value></data>
+  <data name="CopyAddress"><value>Copy address</value></data>
+  <data name="Paste"><value>Paste</value></data>
+  <data name="Rename"><value>Rename</value></data>
+  <data name="Duplicate"><value>Duplicate</value></data>
+  <data name="Delete"><value>Delete</value></data>
+  <data name="PermanentlyDelete"><value>Permanently Delete</value></data>
+  <data name="MoreOptions"><value>More options</value></data>
+  <data name="CompressArchive"><value>Compress / Archive</value></data>
+  <data name="Compress"><value>Compress</value></data>
+  <data name="ExtractHere"><value>Extract Here</value></data>
+  <data name="OpenWithWinRar"><value>Open with WinRAR</value></data>
+  <data name="ExtractHereWinRar"><value>Extract here (WinRAR)</value></data>
+  <data name="ExtractToFolderWinRar"><value>Extract to folder (WinRAR)</value></data>
+  <data name="AddToArchiveWinRar"><value>Add to archive (WinRAR)</value></data>
+  <data name="MoveCopy"><value>Move / Copy</value></data>
+  <data name="MoveTo"><value>Move To...</value></data>
+  <data name="CopyTo"><value>Copy To...</value></data>
+  <data name="FolderColor"><value>Folder Color</value></data>
+  <data name="AddPin"><value>Add / Pin</value></data>
+  <data name="PinToQuickAccess"><value>Pin to Quick Access</value></data>
+  <data name="AddToSidebarGroup"><value>Add to Sidebar Group</value></data>
+  <data name="ShowInExplorer"><value>Show in Explorer</value></data>
+  <data name="Properties"><value>Properties</value></data>
+  <data name="Undo"><value>Undo</value></data>
+
+  <data name="ColName"><value>Name</value></data>
+  <data name="ColModified"><value>Modified</value></data>
+  <data name="ColSize"><value>Size</value></data>
+  <data name="ColColor"><value>Color</value></data>
+  <data name="ShowColorColumn"><value>Show Color column</value></data>
+
+  <data name="SortBy"><value>Sort by</value></data>
+  <data name="SortName"><value>Name</value></data>
+  <data name="SortDateModified"><value>Date modified</value></data>
+  <data name="SortSize"><value>Size</value></data>
+  <data name="SortType"><value>Type</value></data>
+  <data name="SortColor"><value>Color</value></data>
+  <data name="Ascending"><value>Ascending</value></data>
+  <data name="Descending"><value>Descending</value></data>
+  <data name="GroupBy"><value>Group by</value></data>
+  <data name="GroupNone"><value>None</value></data>
+
+  <data name="NewFolder"><value>New Folder</value></data>
+  <data name="NewFile"><value>New File</value></data>
+  <data name="NewGroup"><value>New Group</value></data>
+  <data name="Cancel"><value>Cancel</value></data>
+  <data name="Create"><value>Create</value></data>
+  <data name="ConfirmDelete"><value>Confirm Delete</value></data>
+
+  <data name="SidebarFavorites"><value>FAVORITES</value></data>
+  <data name="SidebarLocations"><value>LOCATIONS</value></data>
+  <data name="SidebarNetwork"><value>NETWORK</value></data>
+  <data name="SidebarColors"><value>COLORS</value></data>
+  <data name="LocHome"><value>Home</value></data>
+  <data name="LocDesktop"><value>Desktop</value></data>
+  <data name="LocDocuments"><value>Documents</value></data>
+  <data name="LocDownloads"><value>Downloads</value></data>
+  <data name="LocPictures"><value>Pictures</value></data>
+  <data name="LocVideos"><value>Videos</value></data>
+  <data name="LocMusic"><value>Music</value></data>
+  <data name="LocThisPC"><value>This PC</value></data>
+  <data name="LocRecycleBin"><value>Recycle Bin</value></data>
+  <data name="LocNetwork"><value>Network</value></data>
+
+  <data name="GroupToday"><value>Today</value></data>
+  <data name="GroupYesterday"><value>Yesterday</value></data>
+  <data name="GroupEarlierThisWeek"><value>Earlier this week</value></data>
+  <data name="GroupLastWeek"><value>Last week</value></data>
+  <data name="GroupEarlierThisMonth"><value>Earlier this month</value></data>
+  <data name="GroupOlder"><value>Older</value></data>
+  <data name="GroupUnknown"><value>Unknown</value></data>
+  <data name="GroupFolders"><value>Folders</value></data>
+  <data name="GroupEmpty"><value>Empty</value></data>
+  <data name="GroupSmall"><value>Small</value></data>
+  <data name="GroupMedium"><value>Medium</value></data>
+  <data name="GroupLarge"><value>Large</value></data>
+  <data name="GroupHuge"><value>Huge</value></data>
+  <data name="GroupImages"><value>Images</value></data>
+  <data name="GroupDocuments"><value>Documents</value></data>
+  <data name="GroupCode"><value>Code</value></data>
+  <data name="GroupArchives"><value>Archives</value></data>
+  <data name="GroupOther"><value>Other</value></data>
+  <data name="GroupNoColor"><value>No color</value></data>
+
+  <data name="Ready"><value>Ready</value></data>
+  <data name="Loading"><value>Loading...</value></data>
+  <data name="FolderIsEmpty"><value>This folder is empty</value></data>
+  <data name="ItemSingular"><value>1 item</value></data>
+  <data name="ItemsPluralFormat"><value>{0} items</value></data>
+  <data name="SelectedFormat"><value>{0} selected</value></data>
+  <data name="SelectedWithSizeFormat"><value>{0} selected · {1}</value></data>
+  <data name="SearchingStatus"><value>Searching...</value></data>
+  <data name="NoItemsFound"><value>No items found</value></data>
+  <data name="PathCopied"><value>Path copied</value></data>
+  <data name="ClipboardCleared"><value>Clipboard cleared</value></data>
+  <data name="ClipboardItemsFormat"><value>{0} item(s) in clipboard</value></data>
+  <data name="AccessDenied"><value>Access denied</value></data>
+  <data name="FolderNotFound"><value>Folder not found</value></data>
+  <data name="ErrorGeneric"><value>Error</value></data>
+  <data name="PathNotFoundFormat"><value>Path not found: {0}</value></data>
+
+  <data name="SettingsAppearance"><value>Appearance</value></data>
+  <data name="SettingsDefaultManager"><value>Default Manager</value></data>
+  <data name="SettingsShortcuts"><value>Shortcuts</value></data>
+  <data name="SettingsTheme"><value>Theme</value></data>
+  <data name="SettingsThemeSubtitle"><value>Choose how Nexus Explorer looks. Each theme restyles the whole app.</value></data>
+  <data name="ThemeSystem"><value>Use Windows setting</value></data>
+  <data name="ThemeSystemDesc"><value>Automatically switch between Light and Dark to match Windows.</value></data>
+  <data name="ThemeLight"><value>Light</value></data>
+  <data name="ThemeLightDesc"><value>Clean monochrome light palette with low visual noise.</value></data>
+  <data name="ThemeDark"><value>Dark</value></data>
+  <data name="ThemeDarkDesc"><value>Deep slate dark surfaces for comfortable low-light viewing.</value></data>
+  <data name="SettingsAccentColor"><value>Accent color</value></data>
+  <data name="SettingsAccentColorSubtitle"><value>Pick an accent color for selections, focus rings, and primary buttons.</value></data>
+  <data name="AccentBlue"><value>Blue</value></data>
+  <data name="AccentIndigo"><value>Indigo</value></data>
+  <data name="AccentTeal"><value>Teal</value></data>
+  <data name="AccentGreen"><value>Green</value></data>
+  <data name="AccentAmber"><value>Amber</value></data>
+  <data name="AccentRose"><value>Rose</value></data>
+  <data name="SettingsLanguage"><value>Language</value></data>
+  <data name="SettingsLanguageSubtitle"><value>Choose the display language for Nexus Explorer.</value></data>
+  <data name="LanguageSystem"><value>Use Windows setting</value></data>
+  <data name="LanguageEnglish"><value>English</value></data>
+  <data name="LanguageSpanish"><value>Español</value></data>
+  <data name="LanguageRestartHint"><value>Restart Nexus Explorer to apply language changes.</value></data>
+  <data name="HotkeyMinModifierError"><value>Use at least one modifier (Ctrl, Alt, Shift or Win).</value></data>
+</root>

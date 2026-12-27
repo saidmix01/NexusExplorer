@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -78,11 +79,15 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Apply the persisted theme before constructing MainWindow so there is no white flash in Dark/System mode.
+            // Apply persisted language & theme before constructing ViewModel/MainWindow
+            // so all localized strings and theme colors resolve cleanly on first render.
             try
             {
                 var persistence = Services.GetRequiredService<IStatePersistenceService>();
                 var savedState = Task.Run(() => persistence.LoadAsync()).GetAwaiter().GetResult();
+
+                ApplyStartupLanguage(savedState?.Preferences.Language ?? AppLanguage.System);
+
                 var rawTheme = savedState?.Preferences.Theme ?? ThemeMode.System;
                 var rawAccent = savedState?.Preferences.Accent ?? AccentColor.Blue;
                 var (startupTheme, startupAccent) = UserPreferences.NormalizeThemeAndAccent(rawTheme, rawAccent);
@@ -90,7 +95,7 @@ public partial class App : Application
             }
             catch
             {
-                ThemeService.Instance.ApplyTheme(ThemeMode.System);
+                ThemeService.Instance.ApplyTheme(ThemeMode.System, AccentColor.Blue);
             }
 
             _viewModel = Services.GetRequiredService<MainWindowViewModel>();
@@ -135,6 +140,22 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void ApplyStartupLanguage(AppLanguage language)
+    {
+        var culture = language switch
+        {
+            AppLanguage.English => CultureInfo.GetCultureInfo("en-US"),
+            AppLanguage.Spanish => CultureInfo.GetCultureInfo("es-ES"),
+            _ => CultureInfo.InstalledUICulture
+        };
+
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.CurrentCulture = culture;
+        NexusExplorer.App.Resources.Strings.Culture = culture;
     }
 
     private void SetupTrayIcon()

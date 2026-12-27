@@ -4,6 +4,7 @@
              xmlns:models="using:NexusExplorer.Core.Models"
              xmlns:controls="using:NexusExplorer.App.Controls"
              xmlns:views="using:NexusExplorer.App.Views"
+             xmlns:res="using:NexusExplorer.App.Resources"
              xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
              x:Class="NexusExplorer.App.Views.FileDetailsView"
              x:DataType="vm:MainWindowViewModel"
@@ -16,7 +17,7 @@
                 BorderThickness="0,0,0,1" Padding="6,8">
             <Border.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Header="Show Color column" Command="{Binding ToggleShowColorColumnCommand}">
+                    <MenuItem Header="{x:Static res:Strings.ShowColorColumn}" Command="{Binding ToggleShowColorColumnCommand}">
                         <MenuItem.Icon>
                             <fluent:SymbolIcon Symbol="Checkmark" IsVisible="{Binding ShowColorColumn}" />
                         </MenuItem.Icon>
@@ -31,7 +32,7 @@
                 <Border Grid.Column="1" Padding="8,0" Background="Transparent" Cursor="Hand"
                         PointerPressed="Header_PointerPressed" Tag="{x:Static models:FileSortMode.Name}">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="Name" FontWeight="SemiBold" FontSize="{StaticResource NexusFontSmall}"
+                        <TextBlock Text="{x:Static res:Strings.ColName}" FontWeight="SemiBold" FontSize="{StaticResource NexusFontSmall}"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SortDirectionGlyph}" FontSize="9" VerticalAlignment="Center"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}"
@@ -48,7 +49,7 @@
                 <Border Grid.Column="3" Padding="8,0" Background="Transparent" Cursor="Hand"
                         PointerPressed="Header_PointerPressed" Tag="{x:Static models:FileSortMode.DateModified}">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="Modified" FontWeight="SemiBold" FontSize="{StaticResource NexusFontSmall}"
+                        <TextBlock Text="{x:Static res:Strings.ColModified}" FontWeight="SemiBold" FontSize="{StaticResource NexusFontSmall}"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SortDirectionGlyph}" FontSize="9" VerticalAlignment="Center"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}"
@@ -65,7 +66,7 @@
                 <Border Grid.Column="5" Padding="8,0" Background="Transparent" Cursor="Hand"
                         PointerPressed="Header_PointerPressed" Tag="{x:Static models:FileSortMode.Size}">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <TextBlock Text="Size" FontWeight="SemiBold" FontSize="12"
+                        <TextBlock Text="{x:Static res:Strings.ColSize}" FontWeight="SemiBold" FontSize="12"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SortDirectionGlyph}" FontSize="9" VerticalAlignment="Center"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}"
@@ -78,7 +79,7 @@
                         IsVisible="{Binding ShowColorColumn}"
                         PointerPressed="Header_PointerPressed" Tag="{x:Static models:FileSortMode.Color}">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock Text="Color" FontWeight="SemiBold" FontSize="12"
+                        <TextBlock Text="{x:Static res:Strings.ColColor}" FontWeight="SemiBold" FontSize="12"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SortDirectionGlyph}" FontSize="9" VerticalAlignment="Center"
                                    Foreground="{DynamicResource NexusDetailsHeaderForeground}"
@@ -195,7 +196,7 @@
 
                                 <!-- Modified column -->
                                 <TextBlock Width="{Binding #DetailsRoot.ModifiedColumnWidth}"
-                                           Text="{Binding LastModified, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
+                                           Text="{Binding LastModified, StringFormat='{}{0:g}'}"
                                            FontSize="12" Foreground="{DynamicResource NexusFileItemSecondaryText}"
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" Padding="4,0" />
