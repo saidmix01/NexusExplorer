@@ -54,8 +54,8 @@ public partial class App : Application
         if (NexusExplorer.App.Services.MotionPreference.AnimationsEnabled())
             Styles.Add(new NexusExplorer.App.Themes.MotionStyles());
 
-        // Apply the default theme immediately so DynamicResource bindings resolve
-        ThemeService.Instance.ApplyTheme(ThemeMode.RefinedMinimalism);
+        // Apply the system theme immediately so DynamicResource bindings resolve
+        ThemeService.Instance.ApplyTheme(ThemeMode.System);
         StartupTiming.Mark("Theme applied");
 
         // Wire up global unhandled exception handlers
@@ -78,6 +78,19 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Apply the persisted theme before constructing MainWindow so there is no white flash in Dark/System mode.
+            try
+            {
+                var persistence = Services.GetRequiredService<IStatePersistenceService>();
+                var savedState = Task.Run(() => persistence.LoadAsync()).GetAwaiter().GetResult();
+                var startupTheme = savedState?.Preferences.Theme ?? ThemeMode.System;
+                ThemeService.Instance.ApplyTheme(startupTheme);
+            }
+            catch
+            {
+                ThemeService.Instance.ApplyTheme(ThemeMode.System);
+            }
+
             _viewModel = Services.GetRequiredService<MainWindowViewModel>();
             StartupTiming.Mark("MainWindowViewModel resolved");
             _viewModel.ApplicationExitRequested += ExitApplication;

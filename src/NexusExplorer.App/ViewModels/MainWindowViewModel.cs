@@ -519,7 +519,7 @@ public partial class MainWindowViewModel : ObservableObject
     private bool _showItemInfo = false;
 
     [ObservableProperty]
-    private ThemeMode _currentTheme = ThemeMode.RefinedMinimalism;
+    private ThemeMode _currentTheme = ThemeMode.System;
 
     /// <summary>Selected section in the Settings window: 0=Appearance, 1=Default Manager, 2=Shortcuts.</summary>
     [ObservableProperty]
@@ -546,7 +546,12 @@ public partial class MainWindowViewModel : ObservableObject
     partial void OnCurrentThemeChanged(ThemeMode value)
     {
         ThemeService.Instance.ApplyTheme(value);
+        RefreshTabThemeBindings();
+        ScheduleSessionSave();
+    }
 
+    private void RefreshTabThemeBindings()
+    {
         // Force tab binding converters to re-evaluate with new theme colors.
         // Temporarily toggle IsActive to trigger PropertyChanged notification.
         foreach (var tab in Tabs)
@@ -755,6 +760,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         SidebarGroups.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CustomGroups));
         SelectedItems.CollectionChanged += (_, _) => NotifySelectionStateChanged();
+        ThemeService.Instance.ThemeApplied += RefreshTabThemeBindings;
 
         LoadSidebarAsync();
         LoadFolderColorPresets();

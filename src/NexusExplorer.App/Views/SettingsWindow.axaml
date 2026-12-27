@@ -185,31 +185,24 @@
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">
                                         <RadioButton GroupName="Theme"
+                                                     IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.System}, Mode=TwoWay}">
+                                            <StackPanel Spacing="1">
+                                                <TextBlock Text="Use Windows setting" FontWeight="SemiBold" FontSize="13" />
+                                                <TextBlock Text="Automatically switch between Light and Dark to match Windows." Classes="muted" FontSize="11" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton GroupName="Theme"
                                                      IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.RefinedMinimalism}, Mode=TwoWay}">
                                             <StackPanel Spacing="1">
-                                                <TextBlock Text="Refined Minimalism" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="Light monochrome palette, blue accent, low visual noise." Classes="muted" FontSize="11" />
-                                            </StackPanel>
-                                        </RadioButton>
-                                        <RadioButton GroupName="Theme"
-                                                     IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.ModernPastel}, Mode=TwoWay}">
-                                            <StackPanel Spacing="1">
-                                                <TextBlock Text="Modern Pastel" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="Warm cream surfaces, amber accent, pastel folder accents." Classes="muted" FontSize="11" />
-                                            </StackPanel>
-                                        </RadioButton>
-                                        <RadioButton GroupName="Theme"
-                                                     IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.AdvancedHierarchy}, Mode=TwoWay}">
-                                            <StackPanel Spacing="1">
-                                                <TextBlock Text="Advanced Hierarchy" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="Clean dense layout, teal accent, built for productivity." Classes="muted" FontSize="11" />
+                                                <TextBlock Text="Light" FontWeight="SemiBold" FontSize="13" />
+                                                <TextBlock Text="Clean monochrome light palette with low visual noise." Classes="muted" FontSize="11" />
                                             </StackPanel>
                                         </RadioButton>
                                         <RadioButton GroupName="Theme"
                                                      IsChecked="{Binding CurrentTheme, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:ThemeMode.ContextualDark}, Mode=TwoWay}">
                                             <StackPanel Spacing="1">
-                                                <TextBlock Text="Contextual Dark" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Text="Deep slate dark surfaces, indigo accent, preview-focused." Classes="muted" FontSize="11" />
+                                                <TextBlock Text="Dark" FontWeight="SemiBold" FontSize="13" />
+                                                <TextBlock Text="Deep slate dark surfaces for comfortable low-light viewing." Classes="muted" FontSize="11" />
                                             </StackPanel>
                                         </RadioButton>
                                     </StackPanel>

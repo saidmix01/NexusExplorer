@@ -130,17 +130,18 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// Maps any <see cref="ThemeMode"/> (including legacy Light/Dark/System) to one of the
-    /// four current themes, matching the normalization done by <see cref="ThemeService"/>.
+    /// Maps legacy Light/Dark values while preserving <see cref="ThemeMode.System"/>.
     /// </summary>
     private static ThemeMode NormalizeTheme(ThemeMode mode) => mode switch
     {
+        ThemeMode.System or
         ThemeMode.RefinedMinimalism or
         ThemeMode.ModernPastel or
         ThemeMode.AdvancedHierarchy or
         ThemeMode.ContextualDark => mode,
         ThemeMode.Dark => ThemeMode.ContextualDark,
-        _ => ThemeMode.RefinedMinimalism
+        ThemeMode.Light => ThemeMode.RefinedMinimalism,
+        _ => ThemeMode.System
     };
 
     [RelayCommand]
@@ -156,20 +157,14 @@ public partial class MainWindowViewModel
     private void SetThemeContextualDark() => CurrentTheme = ThemeMode.ContextualDark;
 
     /// <summary>
-    /// Cycles through the four themes in order (used by the toolbar quick-switch button).
+    /// Alternates between Light and Dark themes (used by the quick-switch shortcut/button).
     /// </summary>
     [RelayCommand]
     private void ToggleTheme()
     {
-        CurrentTheme = CurrentTheme switch
-        {
-            ThemeMode.RefinedMinimalism => ThemeMode.ModernPastel,
-            ThemeMode.ModernPastel => ThemeMode.AdvancedHierarchy,
-            ThemeMode.AdvancedHierarchy => ThemeMode.ContextualDark,
-            ThemeMode.ContextualDark => ThemeMode.RefinedMinimalism,
-            // Legacy values collapse onto the cycle start
-            _ => ThemeMode.RefinedMinimalism
-        };
+        CurrentTheme = ThemeService.Instance.IsDark
+            ? ThemeMode.RefinedMinimalism
+            : ThemeMode.ContextualDark;
     }
 
     // --- Search logic ---

@@ -9,10 +9,10 @@ namespace NexusExplorer.Tests;
 public class ThemeTests
 {
     [Fact]
-    public void ThemeMode_Default_IsRefinedMinimalism()
+    public void ThemeMode_Default_IsSystem()
     {
         var prefs = new UserPreferences();
-        Assert.Equal(ThemeMode.RefinedMinimalism, prefs.Theme);
+        Assert.Equal(ThemeMode.System, prefs.Theme);
     }
 
     [Fact]
@@ -40,10 +40,10 @@ public class ThemeTests
     }
 
     [Fact]
-    public void AppState_DefaultTheme_IsRefinedMinimalism()
+    public void AppState_DefaultTheme_IsSystem()
     {
         var state = new AppState();
-        Assert.Equal(ThemeMode.RefinedMinimalism, state.Preferences.Theme);
+        Assert.Equal(ThemeMode.System, state.Preferences.Theme);
     }
 
     [Fact]

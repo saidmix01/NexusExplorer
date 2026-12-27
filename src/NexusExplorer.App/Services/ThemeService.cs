@@ -2,7 +2,9 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using NexusExplorer.Core.Models;
 
 namespace NexusExplorer.App.Services;
@@ -21,17 +23,24 @@ public sealed class ThemeService
     public static ThemeService Instance => _instance ??= new ThemeService();
 
     private ResourceDictionary? _currentThemeDictionary;
-    private ThemeMode _currentMode = ThemeMode.RefinedMinimalism;
+    private ThemeMode _selectedMode = ThemeMode.System;
+    private ThemeMode _effectiveMode = ThemeMode.RefinedMinimalism;
+    private bool _platformHooked;
 
     /// <summary>
-    /// The currently active (normalized) theme mode.
+    /// Raised on the UI thread after the effective theme changes (including live OS theme changes).
     /// </summary>
-    public ThemeMode CurrentMode => _currentMode;
+    public event Action? ThemeApplied;
+
+    /// <summary>
+    /// The currently active (effective) theme mode.
+    /// </summary>
+    public ThemeMode CurrentMode => _effectiveMode;
 
     /// <summary>
     /// Whether the current effective theme is a dark theme.
     /// </summary>
-    public bool IsDark => Normalize(_currentMode) == ThemeMode.ContextualDark;
+    public bool IsDark => _effectiveMode == ThemeMode.ContextualDark;
 
     /// <summary>
     /// Applies the given theme. Swaps resource dictionaries on the Application
@@ -39,11 +48,14 @@ public sealed class ThemeService
     /// </summary>
     public void ApplyTheme(ThemeMode mode)
     {
-        var theme = Normalize(mode);
-        _currentMode = theme;
+        _selectedMode = mode;
+        var theme = ResolveEffectiveTheme(mode);
+        _effectiveMode = theme;
 
         var app = Application.Current;
         if (app is null) return;
+
+        EnsurePlatformColorListener(app);
 
         // Remove the old Nexus theme dictionary if present
         if (_currentThemeDictionary is not null)
@@ -68,6 +80,29 @@ public sealed class ThemeService
         app.RequestedThemeVariant = theme == ThemeMode.ContextualDark
             ? ThemeVariant.Dark
             : ThemeVariant.Light;
+
+        ThemeApplied?.Invoke();
+    }
+
+    private void EnsurePlatformColorListener(Application app)
+    {
+        if (_platformHooked || app.PlatformSettings is not { } platformSettings)
+            return;
+
+        _platformHooked = true;
+        platformSettings.ColorValuesChanged += OnPlatformColorValuesChanged;
+    }
+
+    private void OnPlatformColorValuesChanged(object? sender, PlatformColorValues e)
+    {
+        if (_selectedMode != ThemeMode.System)
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_selectedMode == ThemeMode.System)
+                ApplyTheme(ThemeMode.System);
+        });
     }
 
     /// <summary>
@@ -82,10 +117,9 @@ public sealed class ThemeService
     };
 
     /// <summary>
-    /// Normalizes any <see cref="ThemeMode"/> (including legacy Light/Dark/System values)
-    /// to one of the four current themes. System resolves to light/dark via OS preference.
+    /// Resolves any <see cref="ThemeMode"/> (including System) to an actual theme dictionary.
     /// </summary>
-    private static ThemeMode Normalize(ThemeMode mode) => mode switch
+    private static ThemeMode ResolveEffectiveTheme(ThemeMode mode) => mode switch
     {
         ThemeMode.RefinedMinimalism or
         ThemeMode.ModernPastel or
