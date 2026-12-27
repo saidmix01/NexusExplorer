@@ -27,6 +27,7 @@ public sealed class TerminalControl : Control
     // Scrollback & selection (in absolute row coordinates: 0 .. ScrollbackCount + Rows - 1)
     private int _scrollOffset;
     private int _lastKnownScrollback;
+    private long _lastKnownTotal;
     private int _firstRenderedAbsRow;
     private (int Row, int Col)? _selStart;
     private (int Row, int Col)? _selEnd;
@@ -58,6 +59,7 @@ public sealed class TerminalControl : Control
         _buffer = buffer;
         _scrollOffset = 0;
         _lastKnownScrollback = buffer.ScrollbackCount;
+        _lastKnownTotal = buffer.TotalScrolledLines;
         ClearSelection();
         MeasureCellSize();
         InvalidateVisual();
@@ -84,7 +86,8 @@ public sealed class TerminalControl : Control
     public void ScrollBy(int deltaLines)
     {
         if (_buffer is null) return;
-        var maxOffset = _buffer.ScrollbackCount;
+        // Full-screen programs (vim, less) have no history to scroll through.
+        var maxOffset = _buffer.IsAlternateScreen ? 0 : _buffer.ScrollbackCount;
         _scrollOffset = Math.Clamp(_scrollOffset + deltaLines, 0, maxOffset);
         InvalidateVisual();
     }
@@ -117,12 +120,35 @@ public sealed class TerminalControl : Control
         if (_buffer is not null)
         {
             var currentScrollback = _buffer.ScrollbackCount;
-            if (_scrollOffset > 0 && currentScrollback > _lastKnownScrollback)
+            var added = _buffer.TotalScrolledLines - _lastKnownTotal;
+            if (currentScrollback < _lastKnownScrollback)
+            {
+                // History was erased: old positions no longer exist.
+                _scrollOffset = 0;
+                ClearSelection();
+            }
+            else
             {
                 // Keep the user's viewport pinned on the same lines while scrolled up.
-                _scrollOffset = Math.Min(currentScrollback, _scrollOffset + (currentScrollback - _lastKnownScrollback));
+                if (_scrollOffset > 0)
+                    _scrollOffset = (int)Math.Min(currentScrollback, _scrollOffset + added);
+
+                // Once the ring is full every new line discards the oldest one, so absolute
+                // rows shift: move the selection with its text.
+                var discarded = added - (currentScrollback - _lastKnownScrollback);
+                if (discarded > 0 && _selStart is { } s && _selEnd is { } en)
+                {
+                    if (Math.Min(s.Row, en.Row) < discarded)
+                        ClearSelection();
+                    else
+                    {
+                        _selStart = (s.Row - (int)discarded, s.Col);
+                        _selEnd = (en.Row - (int)discarded, en.Col);
+                    }
+                }
             }
             _lastKnownScrollback = currentScrollback;
+            _lastKnownTotal = _buffer.TotalScrolledLines;
         }
 
         if (!_renderPending)
@@ -227,7 +253,7 @@ public sealed class TerminalControl : Control
         if (visibleRows <= 0) return;
 
         var scrollbackCount = _buffer.ScrollbackCount;
-        _scrollOffset = Math.Clamp(_scrollOffset, 0, scrollbackCount);
+        _scrollOffset = Math.Clamp(_scrollOffset, 0, _buffer.IsAlternateScreen ? 0 : scrollbackCount);
 
         // Anchor the bottom of the viewport at the cursor (or last row) minus _scrollOffset.
         var bottomScreenRow = Math.Max(visibleRows - 1, _buffer.CursorRow);

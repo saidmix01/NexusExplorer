@@ -56,6 +56,9 @@ public partial class TerminalViewModel : ObservableObject
     private DateTime _lastOutputTime = DateTime.MinValue;
     private bool _isAtPrompt;
 
+    // Tab whose output is being written to its buffer right now (UI thread only).
+    private TabItem? _writingTab;
+
     /// <summary>
     /// True if the shell appears to be busy (received output within the last 800ms).
     /// Used to skip directory sync when a process is actively running.
@@ -101,6 +104,13 @@ public partial class TerminalViewModel : ObservableObject
 
     private void OnBufferWorkingDirectoryChanged(string path)
     {
+        // A background tab changed directory: remember it, but do not navigate the active tab.
+        if (_writingTab is not null && !ReferenceEquals(_writingTab, _currentTab))
+        {
+            _writingTab.TerminalWorkingDirectory = path;
+            return;
+        }
+
         _isAtPrompt = true;
         WorkingDirectory = path;
         if (_currentTab is not null)
@@ -127,9 +137,7 @@ public partial class TerminalViewModel : ObservableObject
             HasError = false;
             ErrorMessage = null;
 
-            // Detach first to avoid double-subscription (duplicated output) when re-attaching.
-            _currentSession.OutputReceived -= OnOutputReceived;
-            _currentSession.OutputReceived += OnOutputReceived;
+            // Output is captured per session for its whole life (see CaptureOutput).
             _currentSession.ProcessExited -= OnProcessExited;
             _currentSession.ProcessExited += OnProcessExited;
 
@@ -155,7 +163,11 @@ public partial class TerminalViewModel : ObservableObject
             WireBufferEvents(tabBuffer);
             _tabBuffers[tab.Id] = tabBuffer;
         }
+        var (columns, rows) = (_buffer.Columns, _buffer.Rows);
         _buffer = tabBuffer;
+        // The panel may have been resized while this tab was in the background.
+        if (tabBuffer.Columns != columns || tabBuffer.Rows != rows)
+            _ = ResizeAsync(columns, rows);
         _control?.SetBuffer(_buffer);
         _control?.NotifyOutputChanged();
     }
@@ -173,9 +185,6 @@ public partial class TerminalViewModel : ObservableObject
         if (_currentTab.TerminalSession is not null && _currentTab.TerminalSession.IsRunning)
         {
             _currentSession = _currentTab.TerminalSession;
-            // Detach first to avoid double-subscription (duplicated output).
-            _currentSession.OutputReceived -= OnOutputReceived;
-            _currentSession.OutputReceived += OnOutputReceived;
             _currentSession.ProcessExited -= OnProcessExited;
             _currentSession.ProcessExited += OnProcessExited;
             IsSessionActive = true;
@@ -202,8 +211,6 @@ public partial class TerminalViewModel : ObservableObject
         {
             // Session already exists — just sync the working directory
             _currentSession = _currentTab.TerminalSession;
-            _currentSession.OutputReceived -= OnOutputReceived;
-            _currentSession.OutputReceived += OnOutputReceived;
             _currentSession.ProcessExited -= OnProcessExited;
             _currentSession.ProcessExited += OnProcessExited;
             IsSessionActive = true;
@@ -360,29 +367,36 @@ public partial class TerminalViewModel : ObservableObject
             _ => shellFileName
         };
 
+        // The user may switch tabs while the shell starts: keep working on the tab that asked.
+        var tab = _currentTab;
+        var buffer = _buffer;
+        if (tab is not null)
+            _tabBuffers[tab.Id] = buffer;
+
         try
         {
             var options = new TerminalSessionOptions
             {
                 WorkingDirectory = workingDirectory,
                 ShellPath = shellPath,
-                Columns = _buffer.Columns,
-                Rows = _buffer.Rows
+                Columns = buffer.Columns,
+                Rows = buffer.Rows
             };
 
             var session = await _terminalSessionService.CreateSessionAsync(options);
-            _currentSession = session;
-            _currentSession.OutputReceived += OnOutputReceived;
-            _currentSession.ProcessExited += OnProcessExited;
-
-            if (_currentTab is not null)
+            if (tab is not null)
             {
-                _currentTab.TerminalSession = session;
-                _currentTab.TerminalWorkingDirectory = workingDirectory;
-                _currentTab.TerminalError = null;
+                tab.TerminalSession = session;
+                tab.TerminalWorkingDirectory = workingDirectory;
+                tab.TerminalError = null;
             }
+            CaptureOutput(session, tab, buffer);
 
-            _utf8Decoder = Encoding.UTF8.GetDecoder();
+            if (!ReferenceEquals(tab, _currentTab))
+                return;
+
+            _currentSession = session;
+            _currentSession.ProcessExited += OnProcessExited;
             WorkingDirectory = workingDirectory;
             IsSessionActive = true;
             HasError = false;
@@ -390,27 +404,48 @@ public partial class TerminalViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            var message = $"Failed to start terminal: {ex.Message}";
+            if (tab is not null) tab.TerminalError = message;
+            if (!ReferenceEquals(tab, _currentTab)) return;
             HasError = true;
-            ErrorMessage = $"Failed to start terminal: {ex.Message}";
-            if (_currentTab is not null) _currentTab.TerminalError = ErrorMessage;
+            ErrorMessage = message;
             IsSessionActive = false;
         }
     }
 
-    private Decoder _utf8Decoder = Encoding.UTF8.GetDecoder();
-
-    private void OnOutputReceived(object? sender, ReadOnlyMemory<byte> data)
+    /// <summary>
+    /// Writes everything a session prints to the buffer of its own tab, also while that tab is in
+    /// the background. Otherwise the output of a long command is lost when the user switches tabs.
+    /// </summary>
+    private void CaptureOutput(ITerminalSession session, TabItem? tab, RichTerminalBuffer buffer)
     {
-        _lastOutputTime = DateTime.UtcNow;
-        var span = data.Span;
-        var charBuf = new char[Encoding.UTF8.GetMaxCharCount(span.Length)];
-        var charCount = _utf8Decoder.GetChars(span, charBuf, flush: false);
-        var rawText = new string(charBuf, 0, charCount);
-        Dispatcher.UIThread.Post(() =>
+        // One decoder per session: a multi-byte character can be split between two reads.
+        var decoder = Encoding.UTF8.GetDecoder();
+
+        session.OutputReceived += (_, data) =>
         {
-            _buffer.Write(rawText);
-            _control?.NotifyOutputChanged();
-        });
+            if (ReferenceEquals(session, _currentSession))
+                _lastOutputTime = DateTime.UtcNow;
+
+            var span = data.Span;
+            var chars = new char[Encoding.UTF8.GetMaxCharCount(span.Length)];
+            var count = decoder.GetChars(span, chars, flush: false);
+            var text = new string(chars, 0, count);
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                // The session was closed or replaced: drop what it still had pending.
+                if (tab is not null && !ReferenceEquals(tab.TerminalSession, session))
+                    return;
+
+                _writingTab = tab;
+                try { buffer.Write(text); }
+                finally { _writingTab = null; }
+
+                if (ReferenceEquals(buffer, _buffer))
+                    _control?.NotifyOutputChanged();
+            });
+        };
     }
 
     private void OnProcessExited(object? sender, int exitCode)
@@ -427,7 +462,6 @@ public partial class TerminalViewModel : ObservableObject
     {
         if (_currentSession is not null)
         {
-            _currentSession.OutputReceived -= OnOutputReceived;
             _currentSession.ProcessExited -= OnProcessExited;
         }
     }

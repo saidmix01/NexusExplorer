@@ -39,6 +39,8 @@ public sealed partial class RichTerminalBuffer
     public int CursorRow => _cursorRow;
     public int CursorCol => _cursorCol;
     public int ScrollbackCount => _scrollbackCount;
+    /// <summary>Lines ever pushed to the scrollback; keeps growing once the ring is full.</summary>
+    public long TotalScrolledLines { get; private set; }
     public bool IsAlternateScreen => _isAlternateScreen;
     public bool IsDirty { get; private set; } = true;
 
@@ -348,6 +350,7 @@ public sealed partial class RichTerminalBuffer
             _scrollbackHead = (_scrollbackHead + 1) % MaxScrollback;
             if (_scrollbackCount < MaxScrollback)
                 _scrollbackCount++;
+            TotalScrolledLines++;
         }
 
         for (var r = 0; r < _rows - 1; r++)
@@ -512,6 +515,13 @@ public sealed partial class RichTerminalBuffer
                 break;
             case 2: case 3:
                 for (var r = 0; r < _rows; r++) ClearRow(r);
+                if (mode == 3)
+                {
+                    // ESC[3J (sent by cls / Clear-Host) also erases the saved lines.
+                    Array.Clear(_scrollbackRing);
+                    _scrollbackHead = 0;
+                    _scrollbackCount = 0;
+                }
                 break;
         }
     }
