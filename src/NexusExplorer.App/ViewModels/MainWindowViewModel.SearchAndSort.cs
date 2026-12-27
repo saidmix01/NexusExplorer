@@ -215,6 +215,8 @@ public partial class MainWindowViewModel
 
         IsLoading = true;
         IsEmpty = false;
+        SelectedItems.Clear();
+        SelectedItem = null;
         Items.Clear();
         ItemCount = 0;
         StatusText = "Searching...";
