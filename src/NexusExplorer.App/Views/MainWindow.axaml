@@ -1293,7 +1293,7 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*">
+                                    <Grid Grid.Row="1" Name="DualPaneGrid" ColumnDefinitions="*,0,0">
                                         <Grid.Styles>
                                             <Style Selector="Border.paneFrame">
                                                 <Setter Property="BorderThickness" Value="0" />

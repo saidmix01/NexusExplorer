@@ -103,6 +103,8 @@ public partial class MainWindow : Window
                     UpdateContentLayout(vm);
                 if (args.PropertyName == nameof(MainWindowViewModel.IsPreviewVisible))
                     UpdatePreviewLayout(vm.IsPreviewVisible);
+                if (args.PropertyName == nameof(MainWindowViewModel.IsDualPane))
+                    UpdateDualPaneLayout(vm.IsDualPane);
                 if (args.PropertyName == nameof(MainWindowViewModel.IsCreateDialogVisible) && vm.IsCreateDialogVisible)
                     FocusCreateDialogTextBox();
                 if (args.PropertyName == nameof(MainWindowViewModel.IsGroupDialogVisible) && vm.IsGroupDialogVisible)
@@ -110,6 +112,7 @@ public partial class MainWindow : Window
             };
             UpdateContentLayout(vm);
             UpdatePreviewLayout(vm.IsPreviewVisible);
+            UpdateDualPaneLayout(vm.IsDualPane);
 
             // Auto-scroll the breadcrumb to the right end so the current folder
             // (last segment) stays visible when the path grows.
@@ -504,6 +507,25 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainWindowViewModel vm)
             UpdateContentLayout(vm);
+    }
+
+    private void UpdateDualPaneLayout(bool isDualPane)
+    {
+        var dualGrid = this.FindControl<Grid>("DualPaneGrid");
+        if (dualGrid is null || dualGrid.ColumnDefinitions.Count < 3) return;
+
+        if (isDualPane)
+        {
+            dualGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            dualGrid.ColumnDefinitions[1].Width = new GridLength(6, GridUnitType.Pixel);
+            dualGrid.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
+        }
+        else
+        {
+            dualGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            dualGrid.ColumnDefinitions[1].Width = new GridLength(0);
+            dualGrid.ColumnDefinitions[2].Width = new GridLength(0);
+        }
     }
 
     // ================================================================
