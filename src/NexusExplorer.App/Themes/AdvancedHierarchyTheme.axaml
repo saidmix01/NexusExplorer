@@ -90,8 +90,8 @@
     <!-- === Text === -->
     <SolidColorBrush x:Key="NexusText" Color="#1A202C" />
     <SolidColorBrush x:Key="NexusTextPrimary" Color="#1A202C" />
-    <SolidColorBrush x:Key="NexusTextSecondary" Color="#718096" />
-    <SolidColorBrush x:Key="NexusTextTertiary" Color="#A0AEC0" />
+    <SolidColorBrush x:Key="NexusTextSecondary" Color="#475569" />
+    <SolidColorBrush x:Key="NexusTextTertiary" Color="#566479" />
     <SolidColorBrush x:Key="NexusTextDisabled" Color="#CBD5E0" />
     <SolidColorBrush x:Key="NexusTextPlaceholder" Color="#A0AEC0" />
 
@@ -138,14 +138,14 @@
     <!-- === File View === -->
     <SolidColorBrush x:Key="NexusFileViewBackground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="NexusFileItemText" Color="#1A202C" />
-    <SolidColorBrush x:Key="NexusFileItemSecondaryText" Color="#718096" />
-    <SolidColorBrush x:Key="NexusFileItemInfoText" Color="#A0AEC0" />
-    <SolidColorBrush x:Key="NexusFileItemExtensionText" Color="#B4BEC9" />
+    <SolidColorBrush x:Key="NexusFileItemSecondaryText" Color="#475569" />
+    <SolidColorBrush x:Key="NexusFileItemInfoText" Color="#566479" />
+    <SolidColorBrush x:Key="NexusFileItemExtensionText" Color="#566479" />
     <SolidColorBrush x:Key="NexusGroupHeaderText" Color="#1A202C" />
     <SolidColorBrush x:Key="NexusGroupHeaderBorder" Color="#E2E8F0" />
     <SolidColorBrush x:Key="NexusDetailsHeaderBackground" Color="#F7FAFC" />
     <SolidColorBrush x:Key="NexusDetailsHeaderBorder" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="NexusDetailsHeaderForeground" Color="#718096" />
+    <SolidColorBrush x:Key="NexusDetailsHeaderForeground" Color="#475569" />
 
     <!-- === Preview Panel === -->
     <SolidColorBrush x:Key="NexusPreviewBackground" Color="#FFFFFF" />
@@ -155,15 +155,15 @@
     <SolidColorBrush x:Key="NexusPreviewTextBorder" Color="#E2E8F0" />
     <SolidColorBrush x:Key="NexusPreviewTextForeground" Color="#2D3748" />
     <SolidColorBrush x:Key="NexusPreviewFileName" Color="#1A202C" />
-    <SolidColorBrush x:Key="NexusPreviewMetadata" Color="#718096" />
-    <SolidColorBrush x:Key="NexusPreviewPlaceholder" Color="#A0AEC0" />
+    <SolidColorBrush x:Key="NexusPreviewMetadata" Color="#475569" />
+    <SolidColorBrush x:Key="NexusPreviewPlaceholder" Color="#566479" />
 
     <!-- === Status Bar === -->
     <Color x:Key="NexusStatusBarGradientStart">#F7FAFC</Color>
     <Color x:Key="NexusStatusBarGradientEnd">#EDF2F7</Color>
     <SolidColorBrush x:Key="NexusStatusBarBorder" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="NexusStatusBarText" Color="#718096" />
-    <SolidColorBrush x:Key="NexusStatusBarTextSecondary" Color="#A0AEC0" />
+    <SolidColorBrush x:Key="NexusStatusBarText" Color="#475569" />
+    <SolidColorBrush x:Key="NexusStatusBarTextSecondary" Color="#566479" />
     <SolidColorBrush x:Key="NexusStatusBarIcon" Color="#A0AEC0" />
     <SolidColorBrush x:Key="NexusSliderTrack" Color="#E2E8F0" />
     <SolidColorBrush x:Key="NexusSliderThumb" Color="#718096" />
@@ -172,7 +172,7 @@
     <SolidColorBrush x:Key="NexusDialogBackground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="NexusDialogScrim" Color="#661A202C" />
     <SolidColorBrush x:Key="NexusDialogText" Color="#2D3748" />
-    <SolidColorBrush x:Key="NexusDialogLabel" Color="#718096" />
+    <SolidColorBrush x:Key="NexusDialogLabel" Color="#475569" />
 
     <!-- === Progress === -->
     <SolidColorBrush x:Key="NexusProgressBackground" Color="#FFFFFF" />
