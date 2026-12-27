@@ -81,18 +81,18 @@ public sealed class ThumbnailService : IThumbnailService
             cancellationToken.ThrowIfCancellationRequested();
             _logger.LogDebug("Thumbnail cache miss: {Path}", item.Path);
 
-            var ext = (item.Extension ?? Path.GetExtension(item.Name))?.ToLowerInvariant();
+            var itemExt = (item.Extension ?? Path.GetExtension(item.Name))?.ToLowerInvariant();
             Bitmap? bitmap = null;
 
-            if (ext is not null && ImageExtensions.Contains(ext))
+            if (itemExt is not null && ImageExtensions.Contains(itemExt))
             {
                 // Standard image decoding
                 bitmap = await Task.Run(() => DecodeImage(item.Path, size, cancellationToken), cancellationToken);
             }
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                     && WindowsShellIconExtractor.ShouldExtractShellIcon(ext))
+                     && WindowsShellIconExtractor.ShouldExtractShellIcon(itemExt))
             {
-                // Windows shell icon extraction
+                // Windows per-file shell icon extraction (.exe, .lnk, etc.)
                 bitmap = await WindowsShellIconExtractor.ExtractIconAsync(item.Path, size, cancellationToken);
             }
 

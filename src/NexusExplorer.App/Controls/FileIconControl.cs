@@ -208,20 +208,19 @@ public class FileIconControl : Panel
         _symbolIcon[!TextElement.ForegroundProperty] = new DynamicResourceExtension(GetIconResourceKey(symbol));
         _symbolIcon.IsVisible = true;
 
-        // Attempt thumbnail loading if enabled
-        // For shell-icon files (.lnk, .exe), always try extraction regardless of UseThumbnails
-        var shouldTryThumbnail = UseThumbnails || IsShellIconFile(item);
-
-        if (shouldTryThumbnail && _thumbnailService is { } thumbnailService)
+        // Attempt thumbnail or associated Windows program icon loading (1.3)
+        if (UseThumbnails || IsShellIconFile(item))
         {
-            if (thumbnailService.CanGenerateThumbnail(item))
+            if (_thumbnailService is { } thumbnailService && thumbnailService.CanGenerateThumbnail(item))
             {
                 _cts = new CancellationTokenSource();
                 var token = _cts.Token;
 
                 try
                 {
-                    var thumb = await thumbnailService.GetThumbnailAsync(item, IconSize, token);
+                    var scale = VisualRoot?.RenderScaling ?? 1.0;
+                    var requestSize = (int)Math.Ceiling(IconSize * scale);
+                    var thumb = await thumbnailService.GetThumbnailAsync(item, requestSize, token);
 
                     if (!token.IsCancellationRequested && thumb is Bitmap bitmap)
                     {
@@ -233,6 +232,24 @@ public class FileIconControl : Panel
                 catch (OperationCanceledException)
                 {
                     // Expected when item changes rapidly (e.g., scrolling)
+                }
+            }
+        }
+        else if (OperatingSystem.IsWindows())
+        {
+            var ext = (item.Extension ?? System.IO.Path.GetExtension(item.Name));
+            if (!string.IsNullOrWhiteSpace(ext))
+            {
+                _cts = new CancellationTokenSource();
+                var token = _cts.Token;
+                var scale = VisualRoot?.RenderScaling ?? 1.0;
+                var requestSize = (int)Math.Ceiling(IconSize * scale);
+                var iconBitmap = await Services.Thumbnails.WindowsShellIconExtractor.GetOrExtractAssociatedIconAsync(ext, requestSize);
+                if (!token.IsCancellationRequested && iconBitmap is not null)
+                {
+                    _thumbnailImage.Source = iconBitmap;
+                    _thumbnailImage.IsVisible = true;
+                    _symbolIcon.IsVisible = false;
                 }
             }
         }
