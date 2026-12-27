@@ -85,7 +85,9 @@ public partial class TerminalViewModel : ObservableObject
         _control.SetTheme(TerminalTheme.LinuxDark);
 
         // If the control already has a known size, resize the buffer to match
-        if (control.CellWidth > 0 && control.CellHeight > 0 && control.Bounds.Width > 0 && control.Bounds.Height > 0)
+        if (control.CellWidth > 0 && control.CellHeight > 0
+            && control.Bounds.Width >= control.CellWidth * 10
+            && control.Bounds.Height >= control.CellHeight * 2)
         {
             var cols = Terminal.TerminalSizeHelper.CalculateColumns(control.Bounds.Width, control.CellWidth);
             var rows = Terminal.TerminalSizeHelper.CalculateRows(control.Bounds.Height, control.CellHeight);
@@ -323,6 +325,9 @@ public partial class TerminalViewModel : ObservableObject
 
     public async Task ResizeAsync(int columns, int rows)
     {
+        if (columns < 10 || rows < 2)
+            return;
+
         _buffer.Resize(columns, rows);
         if (_currentSession is null || !_currentSession.IsRunning) return;
         try { await _currentSession.ResizeAsync(columns, rows); } catch { }

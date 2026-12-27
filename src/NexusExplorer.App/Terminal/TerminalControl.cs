@@ -408,7 +408,9 @@ public sealed class TerminalControl : Control
     {
         var result = base.ArrangeOverride(finalSize);
 
-        if (_cellWidth > 0 && _cellHeight > 0)
+        if (_cellWidth > 0 && _cellHeight > 0
+            && finalSize.Width >= _cellWidth * 10
+            && finalSize.Height >= _cellHeight * 2)
         {
             var cols = TerminalSizeHelper.CalculateColumns(finalSize.Width, _cellWidth);
             var rows = TerminalSizeHelper.CalculateRows(finalSize.Height, _cellHeight);
