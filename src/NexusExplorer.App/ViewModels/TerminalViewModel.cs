@@ -347,6 +347,9 @@ public partial class TerminalViewModel : ObservableObject
 
     private async Task CreateSessionAsync(string workingDirectory)
     {
+        if (string.IsNullOrWhiteSpace(workingDirectory) || !Directory.Exists(workingDirectory))
+            workingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
         if (!_terminalSessionService.IsSupported)
         {
             HasError = true;

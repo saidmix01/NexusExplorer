@@ -1011,6 +1011,12 @@ public partial class MainWindow : Window
         var presenter = c.FindAncestorOfType<Avalonia.Controls.FlyoutPresenter>();
         if (presenter?.Parent is Avalonia.Controls.Primitives.Popup popup)
             popup.IsOpen = false;
+
+        if (c.Tag is string viewTag && viewTag is "Split" or "Terminal")
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                this.FindControl<TerminalView>("TerminalPanel")?.FocusTerminal());
+        }
     }
 
     private void ExpandSearchBox()
