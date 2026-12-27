@@ -883,7 +883,7 @@
                                                                         </MenuItem>
                                                                     </ContextMenu>
                                                                 </Border.ContextMenu>
-                                                                <Grid>
+                                                                <Grid ToolTip.Tip="{Binding DriveSpaceTooltip}">
                                                                     <Border Background="{DynamicResource NexusSelection}"
                                                                             CornerRadius="{StaticResource NexusRadiusSmall}"
                                                                             Margin="-8,-5">
@@ -897,18 +897,28 @@
                                                                                 CornerRadius="2"
                                                                                 Background="{DynamicResource NexusAccent}" />
                                                                     </Border>
-                                                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,0,0">
-                                                                        <!-- Color swatch for color-group entries -->
-                                                                        <Ellipse Width="14" Height="14" VerticalAlignment="Center"
-                                                                                 IsVisible="{Binding ColorHex, Converter={x:Static vm:HasFolderColorConverter.Instance}}"
-                                                                                 Fill="{Binding ColorHex, Converter={x:Static vm:FolderColorBrushConverter.Instance}}" />
-                                                                        <fluent:SymbolIcon Symbol="{Binding Converter={x:Static vm:NavigationNameToIconConverter.Instance}}"
-                                                                                           Foreground="{DynamicResource NexusSidebarItemForeground}"
-                                                                                           FontSize="16" VerticalAlignment="Center" IconVariant="Regular"
-                                                                                           IsVisible="{Binding ColorHex, Converter={x:Static vm:IsNullConverter.Instance}}" />
-                                                                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource NexusFontBody}"
-                                                                                   VerticalAlignment="Center"
-                                                                                   Foreground="{DynamicResource NexusSidebarItemForeground}" />
+                                                                    <StackPanel Spacing="3" Margin="4,0,0,0">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                            <!-- Color swatch for color-group entries -->
+                                                                            <Ellipse Width="14" Height="14" VerticalAlignment="Center"
+                                                                                     IsVisible="{Binding ColorHex, Converter={x:Static vm:HasFolderColorConverter.Instance}}"
+                                                                                     Fill="{Binding ColorHex, Converter={x:Static vm:FolderColorBrushConverter.Instance}}" />
+                                                                            <fluent:SymbolIcon Symbol="{Binding Converter={x:Static vm:NavigationNameToIconConverter.Instance}}"
+                                                                                               Foreground="{DynamicResource NexusSidebarItemForeground}"
+                                                                                               FontSize="16" VerticalAlignment="Center" IconVariant="Regular"
+                                                                                               IsVisible="{Binding ColorHex, Converter={x:Static vm:IsNullConverter.Instance}}" />
+                                                                            <TextBlock Text="{Binding Name}" FontSize="{StaticResource NexusFontBody}"
+                                                                                       VerticalAlignment="Center"
+                                                                                       Foreground="{DynamicResource NexusSidebarItemForeground}" />
+                                                                        </StackPanel>
+                                                                        <ProgressBar Value="{Binding DriveUsagePercent}"
+                                                                                     Minimum="0" Maximum="100"
+                                                                                     Height="3" MinHeight="3"
+                                                                                     CornerRadius="2"
+                                                                                     Margin="26,0,6,2"
+                                                                                     IsVisible="{Binding HasDriveSpace}"
+                                                                                     Foreground="{Binding DriveUsagePercent, Converter={x:Static vm:DriveUsageBrushConverter.Instance}}"
+                                                                                     Background="{DynamicResource NexusDriveUsageBackground}" />
                                                                     </StackPanel>
                                                                 </Grid>
                                                             </Border>

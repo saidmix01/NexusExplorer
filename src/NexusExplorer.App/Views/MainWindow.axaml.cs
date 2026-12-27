@@ -36,6 +36,11 @@ public partial class MainWindow : Window
         Loaded += OnWindowLoaded;
         PropertyChanged += OnWindowPropertyChanged;
 
+        if (OperatingSystem.IsWindows())
+        {
+            Win32Properties.AddWndProcHookCallback(this, WndProcHook);
+        }
+
         // Register window-level drag events for the drag preview overlay
         // Use Bubble strategy with handledEventsToo so we see events after child handlers process them
         AddHandler(DragDrop.DragOverEvent, OnWindowDragOver, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -1039,6 +1044,23 @@ public partial class MainWindow : Window
     // ================================================================
 
     private DateTime _lastTypeAheadUtc;
+
+    private nint WndProcHook(nint hWnd, uint msg, nint wParam, nint lParam, ref bool handled)
+    {
+        const uint WM_DEVICECHANGE = 0x0219;
+        const nint DBT_DEVNODES_CHANGED = 0x0007;
+        const nint DBT_DEVICEARRIVAL = 0x8000;
+        const nint DBT_DEVICEREMOVECOMPLETE = 0x8004;
+
+        if (msg == WM_DEVICECHANGE &&
+            (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE || wParam == DBT_DEVNODES_CHANGED))
+        {
+            if (DataContext is MainWindowViewModel vm)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.RefreshSidebarDrivesAsync());
+        }
+
+        return IntPtr.Zero;
+    }
 
     private void OnWindowPreviewKeyDown(object? sender, KeyEventArgs e)
     {

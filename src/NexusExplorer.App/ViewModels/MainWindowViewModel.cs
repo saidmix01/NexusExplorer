@@ -1859,6 +1859,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         var path = _tabService.ActiveTab.Refresh();
         LoadDirectory(path, silent: true);
+        _ = RefreshSidebarDriveSpaceAsync();
         await Task.CompletedTask;
     }
 

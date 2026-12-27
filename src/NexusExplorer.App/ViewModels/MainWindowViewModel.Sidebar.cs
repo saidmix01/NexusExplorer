@@ -120,6 +120,7 @@ public partial class MainWindowViewModel
             SidebarGroups.Add(group);
         }
             UpdateActiveSidebarItem(CurrentPath);
+            _ = RefreshSidebarDriveSpaceAsync();
         }
         catch (Exception ex)
         {
@@ -194,6 +195,111 @@ public partial class MainWindowViewModel
             IsAvailable = item.IsAvailable,
             ColorHex = item.ColorHex
         };
+    }
+
+    /// <summary>
+    /// Rebuilds the drive entries in LOCATIONS and NETWORK when a volume is connected or removed,
+    /// then refreshes their free/total space in the background.
+    /// </summary>
+    public async Task RefreshSidebarDrivesAsync()
+    {
+        try
+        {
+            var drives = await _fileSystemService.GetDrivesAsync();
+            var locations = FindGroup(SidebarGroupIds.Locations);
+            var network = FindGroup(SidebarGroupIds.Network);
+
+            if (locations is not null)
+            {
+                for (int i = locations.Items.Count - 1; i >= 0; i--)
+                {
+                    if (locations.Items[i].Kind == NavigationItemKind.Drive)
+                        locations.Items.RemoveAt(i);
+                }
+
+                foreach (var drive in drives.Where(d => d.Kind != NavigationItemKind.Network))
+                    locations.Items.Add(drive);
+            }
+
+            if (network is not null)
+            {
+                for (int i = network.Items.Count - 1; i >= 0; i--)
+                {
+                    if (network.Items[i].Kind == NavigationItemKind.Drive || network.Items[i].Kind == NavigationItemKind.Network)
+                        network.Items.RemoveAt(i);
+                }
+
+                foreach (var drive in drives.Where(d => d.Kind == NavigationItemKind.Network))
+                    network.Items.Add(drive);
+            }
+
+            await RefreshSidebarDriveSpaceAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Failed to refresh sidebar drives.");
+        }
+    }
+
+    /// <summary>
+    /// Reads free/total space for sidebar drives off the UI thread with a per-drive timeout
+    /// so disconnected network drives never stall the UI.
+    /// </summary>
+    public async Task RefreshSidebarDriveSpaceAsync()
+    {
+        var driveItems = SidebarGroups
+            .SelectMany(g => g.Items)
+            .Where(i => i.Kind is NavigationItemKind.Drive or NavigationItemKind.Network
+                        && !string.IsNullOrWhiteSpace(i.Path)
+                        && !VirtualPaths.IsVirtual(i.Path))
+            .ToList();
+
+        if (driveItems.Count == 0)
+            return;
+
+        var tasks = driveItems.Select(async item =>
+        {
+            var space = await ReadDriveSpaceWithTimeoutAsync(item.Path, TimeSpan.FromMilliseconds(800));
+            if (space is { } s)
+            {
+                item.TotalSpaceBytes = s.Total;
+                item.FreeSpaceBytes = s.Free;
+                item.DriveSpaceTooltip = Resources.Strings.Format(
+                    nameof(Resources.Strings.DriveSpaceAvailableFormat),
+                    FileSizeConverter.Format(s.Free),
+                    FileSizeConverter.Format(s.Total));
+            }
+            else
+            {
+                item.TotalSpaceBytes = null;
+                item.FreeSpaceBytes = null;
+                item.DriveSpaceTooltip = null;
+            }
+        });
+
+        await Task.WhenAll(tasks);
+    }
+
+    private static async Task<(long Free, long Total)?> ReadDriveSpaceWithTimeoutAsync(string path, TimeSpan timeout)
+    {
+        var readTask = Task.Run<(long Free, long Total)?>(() =>
+        {
+            try
+            {
+                var info = new DriveInfo(path);
+                if (!info.IsReady)
+                    return null;
+
+                return (info.AvailableFreeSpace, info.TotalSize);
+            }
+            catch
+            {
+                return null;
+            }
+        });
+
+        var completed = await Task.WhenAny(readTask, Task.Delay(timeout));
+        return completed == readTask ? await readTask : null;
     }
 
     private SidebarGroup CreateSystemGroup(string id, string name, List<SidebarGroupState> persistedGroups)
