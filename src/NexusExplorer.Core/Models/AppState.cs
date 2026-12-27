@@ -78,6 +78,23 @@ public sealed class UserPreferences
 
     /// <summary>Whether the Color column is shown in Details view (hidden by default).</summary>
     public bool ShowColorColumn { get; set; }
+
+    /// <summary>
+    /// Migrates retired/legacy <see cref="ThemeMode"/> values once on load while preserving
+    /// <see cref="ThemeMode.System"/>, <see cref="ThemeMode.RefinedMinimalism"/>, and
+    /// <see cref="ThemeMode.ContextualDark"/>.
+    /// </summary>
+    public static (ThemeMode Theme, AccentColor Accent) NormalizeThemeAndAccent(ThemeMode theme, AccentColor accent) => theme switch
+    {
+        ThemeMode.ModernPastel => (ThemeMode.RefinedMinimalism, AccentColor.Amber),
+        ThemeMode.AdvancedHierarchy => (ThemeMode.RefinedMinimalism, AccentColor.Teal),
+        ThemeMode.Light => (ThemeMode.RefinedMinimalism, accent),
+        ThemeMode.Dark => (ThemeMode.ContextualDark, accent),
+        ThemeMode.System or
+        ThemeMode.RefinedMinimalism or
+        ThemeMode.ContextualDark => (theme, accent),
+        _ => (ThemeMode.System, accent)
+    };
 }
 
 /// <summary>

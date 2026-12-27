@@ -25,9 +25,7 @@ public sealed class ThemeContrastTests
     public static IEnumerable<object[]> ThemeFiles() =>
     [
         ["RefinedMinimalismTheme.axaml"],
-        ["ContextualDarkTheme.axaml"],
-        ["ModernPastelTheme.axaml"],
-        ["AdvancedHierarchyTheme.axaml"]
+        ["ContextualDarkTheme.axaml"]
     ];
 
     [Theory]

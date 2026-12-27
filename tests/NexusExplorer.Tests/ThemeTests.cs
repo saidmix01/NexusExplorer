@@ -103,4 +103,20 @@ public class ThemeTests
         Assert.Equal("Test Tab", state.Tabs[0].Title);
         Assert.Equal(ExplorerViewMode.Details, state.Tabs[0].ViewMode);
     }
+
+    [Fact]
+    public void LegacyTheme_ModernPastel_MigratesToLightWithAmberAccent()
+    {
+        var (theme, accent) = UserPreferences.NormalizeThemeAndAccent(ThemeMode.ModernPastel, AccentColor.Blue);
+        Assert.Equal(ThemeMode.RefinedMinimalism, theme);
+        Assert.Equal(AccentColor.Amber, accent);
+    }
+
+    [Fact]
+    public void LegacyTheme_AdvancedHierarchy_MigratesToLightWithTealAccent()
+    {
+        var (theme, accent) = UserPreferences.NormalizeThemeAndAccent(ThemeMode.AdvancedHierarchy, AccentColor.Blue);
+        Assert.Equal(ThemeMode.RefinedMinimalism, theme);
+        Assert.Equal(AccentColor.Teal, accent);
+    }
 }

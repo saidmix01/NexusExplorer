@@ -238,8 +238,6 @@ public sealed class ThemeService
     /// </summary>
     private static string GetThemeUri(ThemeMode theme) => theme switch
     {
-        ThemeMode.ModernPastel => "avares://NexusExplorer.App/Themes/ModernPastelTheme.axaml",
-        ThemeMode.AdvancedHierarchy => "avares://NexusExplorer.App/Themes/AdvancedHierarchyTheme.axaml",
         ThemeMode.ContextualDark => "avares://NexusExplorer.App/Themes/ContextualDarkTheme.axaml",
         _ => "avares://NexusExplorer.App/Themes/RefinedMinimalismTheme.axaml"
     };
@@ -250,12 +248,12 @@ public sealed class ThemeService
     private static ThemeMode ResolveEffectiveTheme(ThemeMode mode) => mode switch
     {
         ThemeMode.RefinedMinimalism or
-        ThemeMode.ModernPastel or
-        ThemeMode.AdvancedHierarchy or
         ThemeMode.ContextualDark => mode,
 
         // Legacy mappings
-        ThemeMode.Light => ThemeMode.RefinedMinimalism,
+        ThemeMode.Light or
+        ThemeMode.ModernPastel or
+        ThemeMode.AdvancedHierarchy => ThemeMode.RefinedMinimalism,
         ThemeMode.Dark => ThemeMode.ContextualDark,
         ThemeMode.System => IsOsDark() ? ThemeMode.ContextualDark : ThemeMode.RefinedMinimalism,
         _ => ThemeMode.RefinedMinimalism

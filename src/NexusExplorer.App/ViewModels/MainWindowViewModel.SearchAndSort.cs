@@ -129,29 +129,8 @@ public partial class MainWindowViewModel
         ShowItemInfo = !ShowItemInfo;
     }
 
-    /// <summary>
-    /// Maps legacy Light/Dark values while preserving <see cref="ThemeMode.System"/>.
-    /// </summary>
-    private static ThemeMode NormalizeTheme(ThemeMode mode) => mode switch
-    {
-        ThemeMode.System or
-        ThemeMode.RefinedMinimalism or
-        ThemeMode.ModernPastel or
-        ThemeMode.AdvancedHierarchy or
-        ThemeMode.ContextualDark => mode,
-        ThemeMode.Dark => ThemeMode.ContextualDark,
-        ThemeMode.Light => ThemeMode.RefinedMinimalism,
-        _ => ThemeMode.System
-    };
-
     [RelayCommand]
     private void SetThemeRefinedMinimalism() => CurrentTheme = ThemeMode.RefinedMinimalism;
-
-    [RelayCommand]
-    private void SetThemeModernPastel() => CurrentTheme = ThemeMode.ModernPastel;
-
-    [RelayCommand]
-    private void SetThemeAdvancedHierarchy() => CurrentTheme = ThemeMode.AdvancedHierarchy;
 
     [RelayCommand]
     private void SetThemeContextualDark() => CurrentTheme = ThemeMode.ContextualDark;
