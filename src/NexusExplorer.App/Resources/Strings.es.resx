@@ -323,4 +323,103 @@
   <data name="NoProjectDetectedDesc"><value>Esta carpeta no parece ser un proyecto de Node.js, .NET, Rust o Python.</value></data>
   <data name="RunInTerminal"><value>Ejecutar en terminal</value></data>
   <data name="Run"><value>Ejecutar</value></data>
+
+  <!-- Rutas virtuales y Este equipo -->
+  <data name="ColorFallbackFormat"><value>Color {0}</value></data>
+  <data name="DevicesAndDrives"><value>Dispositivos y unidades</value></data>
+  <data name="NetworkLocations"><value>Ubicaciones de red</value></data>
+
+  <!-- Confirmaciones, Conflictos y Papelera -->
+  <data name="ConfirmEmptyRecycleBin"><value>¿Vaciar permanentemente la Papelera? Esto no se puede deshacer.</value></data>
+  <data name="NothingWasDeleted"><value>No se eliminó nada.</value></data>
+  <data name="PermanentlyDeletedSingle"><value>Se eliminó 1 elemento permanentemente.</value></data>
+  <data name="PermanentlyDeletedPluralFormat"><value>Se eliminaron {0} elementos permanentemente.</value></data>
+  <data name="NothingWasRestored"><value>No se restauró nada.</value></data>
+  <data name="RestoredSingle"><value>Se restauró 1 elemento.</value></data>
+  <data name="RestoredPluralFormat"><value>Se restauraron {0} elementos.</value></data>
+  <data name="DeletePartialErrorFormat"><value>{0} eliminados, {1} con error: {2}</value></data>
+  <data name="DeleteCancelled"><value>Eliminación cancelada</value></data>
+  <data name="ConflictFolderMessageFormat"><value>El destino ya tiene una carpeta llamada '{0}'.</value></data>
+  <data name="ConflictFileMessageFormat"><value>El destino ya tiene un archivo llamado '{0}'.</value></data>
+  <data name="FolderLabel"><value>Carpeta</value></data>
+  <data name="CloseConfirmationRunningOp"><value>Hay una operación de archivos en curso.
+Cerrar Nexus ahora puede interrumpirla.</value></data>
+
+  <!-- Estado de operaciones de archivos -->
+  <data name="ClipboardItemSingle"><value>1 elemento en el portapapeles</value></data>
+  <data name="ClipboardItemsPluralFormat"><value>{0} elementos en el portapapeles</value></data>
+  <data name="PathsCopiedPluralFormat"><value>{0} rutas copiadas</value></data>
+  <data name="ArchiveCreatedFormat"><value>Creado {0}</value></data>
+  <data name="NoZipSelectedForExtraction"><value>No hay ningún archivo ZIP seleccionado para extraer.</value></data>
+  <data name="ExtractedToFormat"><value>Extraído en {0}</value></data>
+  <data name="CopiedSingleToFormat"><value>Se copió 1 elemento a {0}</value></data>
+  <data name="CopiedPluralToFormat"><value>Se copiaron {0} elementos a {1}</value></data>
+  <data name="MovedSingleToFormat"><value>Se movió 1 elemento a {0}</value></data>
+  <data name="MovedPluralToFormat"><value>Se movieron {0} elementos a {1}</value></data>
+  <data name="CopyCancelled"><value>Copia cancelada</value></data>
+  <data name="MoveCancelled"><value>Movimiento cancelado</value></data>
+  <data name="CopyFailed"><value>Error al copiar</value></data>
+  <data name="MoveFailed"><value>Error al mover</value></data>
+  <data name="UndoneSingle"><value>Deshecho (1 elemento)</value></data>
+  <data name="UndonePluralFormat"><value>Deshecho ({0} elementos)</value></data>
+  <data name="RedoneSingle"><value>Rehecho (1 elemento)</value></data>
+  <data name="RedonePluralFormat"><value>Rehecho ({0} elementos)</value></data>
+  <data name="DuplicatedSingle"><value>Se duplicó 1 elemento</value></data>
+  <data name="DuplicatedPluralFormat"><value>Se duplicaron {0} elementos</value></data>
+
+  <!-- Estado y errores de MainWindowViewModel -->
+  <data name="CannotOpenFileFormat"><value>No se puede abrir el archivo: {0}</value></data>
+  <data name="CannotOpenFormat"><value>No se puede abrir: {0}</value></data>
+  <data name="CannotOpenWithFormat"><value>No se puede abrir con {0}: {1}</value></data>
+  <data name="CannotShowInExplorerFormat"><value>No se puede mostrar en el explorador: {0}</value></data>
+  <data name="NotAvailableInVersion"><value>No disponible en esta versión</value></data>
+  <data name="DefaultExplorerRegistered"><value>NexusExplorer es ahora el explorador de archivos predeterminado</value></data>
+  <data name="DefaultExplorerRegisterFailed"><value>No se pudo registrar como explorador predeterminado</value></data>
+  <data name="DefaultExplorerRestored"><value>Explorador de Windows restaurado como predeterminado</value></data>
+  <data name="DefaultExplorerRestoreFailed"><value>No se pudo restaurar el explorador predeterminado</value></data>
+  <data name="StartupNotAvailable"><value>Iniciar con Windows no está disponible en esta versión.</value></data>
+  <data name="StartupChangeFailed"><value>No se pudo cambiar la configuración de inicio de Windows.</value></data>
+  <data name="StartupEnabledStatus"><value>Nexus Explorer se iniciará con Windows.</value></data>
+  <data name="StartupDisabledStatus"><value>Nexus Explorer ya no se iniciará con Windows.</value></data>
+  <data name="SentSingleToFormat"><value>Se envió 1 elemento a {0}</value></data>
+  <data name="SentPluralToFormat"><value>Se enviaron {0} elementos a {1}</value></data>
+  <data name="ProjectFolderMissing"><value>La carpeta del proyecto ya no existe.</value></data>
+  <data name="RunningCommandFormat"><value>Ejecutando: {0}</value></data>
+  <data name="TargetFolderMissing"><value>La carpeta de destino ya no existe.</value></data>
+  <data name="CannotOpenProfileFormat"><value>No se puede abrir {0}: {1}</value></data>
+  <data name="RecycleBinRestoreHint"><value>Haz clic derecho en un elemento de la papelera para restaurarlo.</value></data>
+  <data name="PinnedToQuickAccessFormat"><value>Anclado '{0}' a Acceso rápido</value></data>
+  <data name="UnpinnedFromQuickAccessFormat"><value>Desanclado '{0}' de Acceso rápido</value></data>
+  <data name="AccessDeniedFolderMessage"><value>Acceso denegado. No tienes permiso para ver esta carpeta.</value></data>
+  <data name="FolderNoLongerExistsFormat"><value>La carpeta "{0}" ya no existe.</value></data>
+  <data name="CannotReadFolderFormat"><value>No se puede leer la carpeta: {0}</value></data>
+  <data name="UnexpectedErrorFormat"><value>Ocurrió un error inesperado: {0}</value></data>
+  <data name="NoNetworkDrivesMapped"><value>No hay unidades de red asignadas. Usa la barra de direcciones (Ctrl+L) para ir a \\servidor\recurso</value></data>
+  <data name="RecycleBinUnavailable"><value>La Papelera de reciclaje no está disponible en este sistema.</value></data>
+
+  <!-- Búsqueda y barra lateral -->
+  <data name="SearchResultsSingle"><value>1 resultado</value></data>
+  <data name="SearchResultsPluralFormat"><value>{0} resultados</value></data>
+  <data name="SearchResultsPendingSingle"><value>1 resultado...</value></data>
+  <data name="SearchResultsPendingPluralFormat"><value>{0} resultados...</value></data>
+  <data name="SearchScopeSuffix"><value> (búsqueda hasta 5 niveles, carpetas del sistema omitidas)</value></data>
+  <data name="SearchFailedFormat"><value>Error en la búsqueda: {0}</value></data>
+  <data name="DeletedGroupFormat"><value>Grupo '{0}' eliminado</value></data>
+  <data name="RenamedGroupFormat"><value>Grupo renombrado a '{0}'</value></data>
+  <data name="CreatedGroupFormat"><value>Grupo '{0}' creado</value></data>
+  <data name="RemovedFromGroupFormat"><value>Quitado '{0}' del grupo '{1}'</value></data>
+  <data name="AddedToGroupFormat"><value>Agregado '{0}' al grupo '{1}'</value></data>
+  <data name="GroupNameEmptyError"><value>El nombre del grupo no puede estar vacío.</value></data>
+  <data name="GroupNameDuplicateError"><value>Ya existe un grupo con este nombre.</value></data>
+
+  <!-- Propiedades y terminal -->
+  <data name="NotFoundFormat"><value>No encontrado: {0}</value></data>
+  <data name="AccessDeniedMessage"><value>Acceso denegado.</value></data>
+  <data name="ErrorMessageFormat"><value>Error: {0}</value></data>
+  <data name="AccessDeniedAttributes"><value>Acceso denegado. No se pueden cambiar los atributos.</value></data>
+  <data name="TerminalInputFailedFormat"><value>Error de entrada: {0}</value></data>
+  <data name="TerminalSyncFailedFormat"><value>Error de sincronización: {0}</value></data>
+  <data name="TerminalUnsupportedPlatform"><value>La terminal no es compatible con esta plataforma.</value></data>
+  <data name="TerminalNoSupportedShell"><value>No se encontró un shell compatible (se requiere PowerShell).</value></data>
+  <data name="PreviewFailedFormat"><value>Error de vista previa: {0}</value></data>
 </root>

@@ -362,7 +362,7 @@ public partial class MainWindowViewModel
     {
         if (group is null || group.IsSystem) return;
         SidebarGroups.Remove(group);
-        StatusText = $"Deleted group '{group.Name}'";
+        StatusText = Resources.Strings.Format(nameof(Resources.Strings.DeletedGroupFormat), group.Name);
         ScheduleSessionSave();
     }
 
@@ -383,7 +383,7 @@ public partial class MainWindowViewModel
 
         if (name.Length == 0)
         {
-            GroupDialogError = "Group name cannot be empty.";
+            GroupDialogError = Resources.Strings.GroupNameEmptyError;
             return;
         }
 
@@ -391,14 +391,14 @@ public partial class MainWindowViewModel
         if (SidebarGroups.Any(g => !g.IsSystem && !ReferenceEquals(g, _groupDialogTarget)
                                    && string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            GroupDialogError = "A group with this name already exists.";
+            GroupDialogError = Resources.Strings.GroupNameDuplicateError;
             return;
         }
 
         if (_groupDialogTarget is not null)
         {
             _groupDialogTarget.Name = name;
-            StatusText = $"Renamed group to '{name}'";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.RenamedGroupFormat), name);
         }
         else
         {
@@ -410,7 +410,7 @@ public partial class MainWindowViewModel
                 IsExpanded = true
             };
             SidebarGroups.Add(group);
-            StatusText = $"Created group '{name}'";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.CreatedGroupFormat), name);
         }
 
         IsGroupDialogVisible = false;
@@ -435,7 +435,7 @@ public partial class MainWindowViewModel
         if (group is null) return;
 
         group.Items.Remove(item);
-        StatusText = $"Removed '{item.Name}' from group '{group.Name}'"; ScheduleSessionSave();
+        StatusText = Resources.Strings.Format(nameof(Resources.Strings.RemovedFromGroupFormat), item.Name, group.Name); ScheduleSessionSave();
     }
 
     [RelayCommand]
@@ -473,7 +473,7 @@ public partial class MainWindowViewModel
         if (group.Items.Any(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase))) return;
 
         group.Items.Add(CreateCustomNavigationItem(path, Path.GetFileName(path) ?? path));
-        StatusText = $"Added '{Path.GetFileName(path)}' to group '{group.Name}'"; ScheduleSessionSave();
+        StatusText = Resources.Strings.Format(nameof(Resources.Strings.AddedToGroupFormat), Path.GetFileName(path), group.Name); ScheduleSessionSave();
     }
 
     /// <summary>Adds the currently selected folder to the given custom group.</summary>

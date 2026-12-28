@@ -23,7 +23,9 @@ public partial class MainWindowViewModel
         if (paths.Count > 0)
         {
             _clipboardService.SetCopy(paths);
-            StatusText = $"{_clipboardService.Count} item(s) in clipboard";
+            StatusText = _clipboardService.Count == 1
+                ? Resources.Strings.ClipboardItemSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.ClipboardItemsPluralFormat), _clipboardService.Count);
         }
     }
 
@@ -31,7 +33,7 @@ public partial class MainWindowViewModel
     private void ClearClipboard()
     {
         _clipboardService.Clear();
-        StatusText = "Clipboard cleared";
+        StatusText = Resources.Strings.ClipboardCleared;
     }
 
     [RelayCommand]
@@ -41,7 +43,9 @@ public partial class MainWindowViewModel
         if (paths.Count == 0) return;
         var text = string.Join(Environment.NewLine, paths);
         CopyTextToClipboardRequested?.Invoke(text);
-        StatusText = paths.Count == 1 ? "Path copied" : $"{paths.Count} paths copied";
+        StatusText = paths.Count == 1
+            ? Resources.Strings.PathCopied
+            : Resources.Strings.Format(nameof(Resources.Strings.PathsCopiedPluralFormat), paths.Count);
     }
 
     /// <summary>
@@ -66,7 +70,7 @@ public partial class MainWindowViewModel
         var result = await _fileOperationManager.CompressAsync(paths, title);
 
         if (result.Success)
-            StatusText = $"Created {Path.GetFileName(result.ArchivePath)}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.ArchiveCreatedFormat), Path.GetFileName(result.ArchivePath));
         else if (!result.Cancelled && result.Error is not null)
             StatusText = result.Error;
 
@@ -84,7 +88,7 @@ public partial class MainWindowViewModel
             p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
         if (archivePath is null)
         {
-            StatusText = "No ZIP file selected for extraction.";
+            StatusText = Resources.Strings.NoZipSelectedForExtraction;
             return;
         }
 
@@ -97,7 +101,7 @@ public partial class MainWindowViewModel
         var result = await _fileOperationManager.ExtractAsync(archivePath, null, title);
 
         if (result.Success)
-            StatusText = $"Extracted to {Path.GetFileName(result.ArchivePath)}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.ExtractedToFormat), Path.GetFileName(result.ArchivePath));
         else if (!result.Cancelled && result.Error is not null)
             StatusText = result.Error;
 
@@ -246,18 +250,23 @@ public partial class MainWindowViewModel
 
         if (result.Success)
         {
+            var destName = Path.GetFileName(destination);
             StatusText = _isMoveToModeCopy
-                ? $"Copied {result.ItemsProcessed} item(s) to {Path.GetFileName(destination)}"
-                : $"Moved {result.ItemsProcessed} item(s) to {Path.GetFileName(destination)}";
+                ? (result.ItemsProcessed == 1
+                    ? Resources.Strings.Format(nameof(Resources.Strings.CopiedSingleToFormat), destName)
+                    : Resources.Strings.Format(nameof(Resources.Strings.CopiedPluralToFormat), result.ItemsProcessed, destName))
+                : (result.ItemsProcessed == 1
+                    ? Resources.Strings.Format(nameof(Resources.Strings.MovedSingleToFormat), destName)
+                    : Resources.Strings.Format(nameof(Resources.Strings.MovedPluralToFormat), result.ItemsProcessed, destName));
             await RefreshCurrentDirectoryAsync();
         }
         else if (result.Cancelled)
         {
-            StatusText = _isMoveToModeCopy ? "Copy cancelled" : "Move cancelled";
+            StatusText = _isMoveToModeCopy ? Resources.Strings.CopyCancelled : Resources.Strings.MoveCancelled;
         }
         else
         {
-            StatusText = result.Error ?? (_isMoveToModeCopy ? "Copy failed" : "Move failed");
+            StatusText = result.Error ?? (_isMoveToModeCopy ? Resources.Strings.CopyFailed : Resources.Strings.MoveFailed);
         }
     }
 
@@ -476,8 +485,8 @@ public partial class MainWindowViewModel
 
             _pendingDelete = new PendingDelete(PendingDeleteMode.DeleteFromRecycleBin, binIds);
             DeleteConfirmationMessage = binIds.Count == 1
-                ? $"Permanently delete '{(SelectedItems.FirstOrDefault() ?? SelectedItem)?.Name}'? This cannot be undone."
-                : $"Permanently delete {binIds.Count} items? This cannot be undone.";
+                ? Resources.Strings.Format(nameof(Resources.Strings.ConfirmDeletePermanentSingleFormat), (SelectedItems.FirstOrDefault() ?? SelectedItem)?.Name)
+                : Resources.Strings.Format(nameof(Resources.Strings.ConfirmDeletePermanentPluralFormat), binIds.Count);
             IsDeleteConfirmationVisible = true;
             return Task.CompletedTask;
         }
@@ -487,8 +496,8 @@ public partial class MainWindowViewModel
 
         _pendingDelete = new PendingDelete(PendingDeleteMode.Recycle, paths);
         DeleteConfirmationMessage = paths.Count == 1
-            ? $"Move '{Path.GetFileName(paths[0])}' to the Recycle Bin?"
-            : $"Move {paths.Count} items to the Recycle Bin?";
+            ? Resources.Strings.Format(nameof(Resources.Strings.ConfirmDeleteRecycleSingleFormat), Path.GetFileName(paths[0]))
+            : Resources.Strings.Format(nameof(Resources.Strings.ConfirmDeleteRecyclePluralFormat), paths.Count);
         IsDeleteConfirmationVisible = true;
         return Task.CompletedTask;
     }
@@ -507,7 +516,7 @@ public partial class MainWindowViewModel
             if (_recycleBinQuery is not null)
             {
                 var ok = await _recycleBinQuery.EmptyAsync();
-                StatusText = ok ? "Recycle Bin emptied." : "Couldn't empty the Recycle Bin.";
+                StatusText = ok ? Resources.Strings.RecycleBinEmptied : Resources.Strings.RecycleBinEmptyFailed;
                 if (ActivePane.CurrentPath == VirtualPaths.RecycleBin)
                     LoadDirectory(VirtualPaths.RecycleBin);
             }
@@ -525,8 +534,10 @@ public partial class MainWindowViewModel
                     removed++;
             }
             StatusText = removed == 0
-                ? "Nothing was deleted."
-                : removed == 1 ? "Permanently deleted 1 item." : $"Permanently deleted {removed} items.";
+                ? Resources.Strings.NothingWasDeleted
+                : removed == 1
+                    ? Resources.Strings.PermanentlyDeletedSingle
+                    : Resources.Strings.Format(nameof(Resources.Strings.PermanentlyDeletedPluralFormat), removed);
 
             if (ActivePane.CurrentPath == VirtualPaths.RecycleBin)
                 LoadDirectory(VirtualPaths.RecycleBin);
@@ -549,10 +560,10 @@ public partial class MainWindowViewModel
 
             if (result.Success && result.Errors.Count > 0)
             {
-                StatusText = $"{result.ItemsProcessed} deleted, {result.Errors.Count} failed: {result.Errors[0]}";
+                StatusText = Resources.Strings.Format(nameof(Resources.Strings.DeletePartialErrorFormat), result.ItemsProcessed, result.Errors.Count, result.Errors[0]);
             }
             else if (result.Cancelled)
-                StatusText = "Delete cancelled";
+                StatusText = Resources.Strings.DeleteCancelled;
             else if (!result.Success && result.Error is not null)
                 StatusText = result.Error;
         }
@@ -582,8 +593,8 @@ public partial class MainWindowViewModel
 
         _pendingDelete = new PendingDelete(PendingDeleteMode.Permanent, paths);
         DeleteConfirmationMessage = paths.Count == 1
-            ? $"Permanently delete '{Path.GetFileName(paths[0])}'? This cannot be undone."
-            : $"Permanently delete {paths.Count} items? This cannot be undone.";
+            ? Resources.Strings.Format(nameof(Resources.Strings.ConfirmDeletePermanentSingleFormat), Path.GetFileName(paths[0]))
+            : Resources.Strings.Format(nameof(Resources.Strings.ConfirmDeletePermanentPluralFormat), paths.Count);
         IsDeleteConfirmationVisible = true;
         return Task.CompletedTask;
     }
@@ -614,8 +625,10 @@ public partial class MainWindowViewModel
         }
 
         StatusText = restored == 0
-            ? "Nothing was restored."
-            : restored == 1 ? "Restored 1 item." : $"Restored {restored} items.";
+            ? Resources.Strings.NothingWasRestored
+            : restored == 1
+                ? Resources.Strings.RestoredSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.RestoredPluralFormat), restored);
 
         LoadDirectory(VirtualPaths.RecycleBin);
     }
@@ -627,7 +640,7 @@ public partial class MainWindowViewModel
         if (IsDeleteConfirmationVisible) return;
 
         _pendingDelete = new PendingDelete(PendingDeleteMode.EmptyRecycleBin, []);
-        DeleteConfirmationMessage = "Permanently empty the Recycle Bin? This cannot be undone.";
+        DeleteConfirmationMessage = Resources.Strings.ConfirmEmptyRecycleBin;
         IsDeleteConfirmationVisible = true;
     }
 
@@ -739,11 +752,13 @@ public partial class MainWindowViewModel
             {
                 _conflictTcs = tcs;
                 ApplyConflictToAll = false;
-                ConflictMessage = $"The destination already has a {(conflict.IsDirectory ? "folder" : "file")} named '{conflict.FileName}'.";
+                ConflictMessage = conflict.IsDirectory
+                    ? Resources.Strings.Format(nameof(Resources.Strings.ConflictFolderMessageFormat), conflict.FileName)
+                    : Resources.Strings.Format(nameof(Resources.Strings.ConflictFileMessageFormat), conflict.FileName);
                 if (conflict.IsDirectory)
                 {
-                    ConflictSourceInfo = "Folder";
-                    ConflictDestinationInfo = "Folder";
+                    ConflictSourceInfo = Resources.Strings.FolderLabel;
+                    ConflictDestinationInfo = Resources.Strings.FolderLabel;
                 }
                 else
                 {
@@ -910,7 +925,7 @@ public partial class MainWindowViewModel
 
     public void RequestCloseConfirmation()
     {
-        CloseConfirmationMessage = "A file operation is currently running.\nClosing Nexus now may interrupt it.";
+        CloseConfirmationMessage = Resources.Strings.CloseConfirmationRunningOp;
         IsCloseConfirmationVisible = true;
     }
 
@@ -955,7 +970,9 @@ public partial class MainWindowViewModel
         await RefreshCurrentDirectoryAsync();
         if (result.Success)
         {
-            StatusText = $"Undone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
+            StatusText = result.ItemsReverted == 1
+                ? Resources.Strings.UndoneSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.UndonePluralFormat), result.ItemsReverted);
         }
         else if (result.Error is not null)
         {
@@ -972,7 +989,9 @@ public partial class MainWindowViewModel
         if (result.Success)
         {
             await RefreshCurrentDirectoryAsync();
-            StatusText = $"Redone ({result.ItemsReverted} item{(result.ItemsReverted != 1 ? "s" : "")})";
+            StatusText = result.ItemsReverted == 1
+                ? Resources.Strings.RedoneSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.RedonePluralFormat), result.ItemsReverted);
         }
         else if (result.Error is not null)
         {
@@ -1023,7 +1042,9 @@ public partial class MainWindowViewModel
             }
 
             await RefreshCurrentDirectoryAsync();
-            StatusText = $"Duplicated {paths.Count} item{(paths.Count != 1 ? "s" : "")}";
+            StatusText = paths.Count == 1
+                ? Resources.Strings.DuplicatedSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.DuplicatedPluralFormat), paths.Count);
         }
         else if (!result.Success && !result.Cancelled && result.Error is not null)
         {

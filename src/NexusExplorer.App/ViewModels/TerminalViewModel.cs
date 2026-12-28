@@ -298,7 +298,7 @@ public partial class TerminalViewModel : ObservableObject
         if (text.Length > 0)
             _isAtPrompt = false;
         try { await _currentSession.WriteInputAsync(text); }
-        catch (Exception ex) { HasError = true; ErrorMessage = $"Input failed: {ex.Message}"; }
+        catch (Exception ex) { HasError = true; ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.TerminalInputFailedFormat), ex.Message); }
     }
 
     public async Task SendKeyAsync(byte[] data)
@@ -307,7 +307,7 @@ public partial class TerminalViewModel : ObservableObject
         if (data.Length > 0)
             _isAtPrompt = false;
         try { await _currentSession.WriteInputAsync(data.AsMemory()); }
-        catch (Exception ex) { HasError = true; ErrorMessage = $"Input failed: {ex.Message}"; }
+        catch (Exception ex) { HasError = true; ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.TerminalInputFailedFormat), ex.Message); }
     }
 
     public async Task SyncWorkingDirectoryAsync(string path)
@@ -325,7 +325,7 @@ public partial class TerminalViewModel : ObservableObject
             if (_currentTab is not null)
                 _currentTab.TerminalWorkingDirectory = path;
         }
-        catch (Exception ex) { HasError = true; ErrorMessage = $"Sync failed: {ex.Message}"; }
+        catch (Exception ex) { HasError = true; ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.TerminalSyncFailedFormat), ex.Message); }
     }
 
     public async Task ResizeAsync(int columns, int rows)
@@ -364,7 +364,7 @@ public partial class TerminalViewModel : ObservableObject
         {
             _logger.LogWarning("Terminal requested on unsupported platform.");
             HasError = true;
-            ErrorMessage = "Terminal is not supported on this platform.";
+            ErrorMessage = Resources.Strings.TerminalUnsupportedPlatform;
             if (_currentTab is not null) _currentTab.TerminalError = ErrorMessage;
             return;
         }
@@ -374,7 +374,7 @@ public partial class TerminalViewModel : ObservableObject
         {
             _logger.LogWarning("No supported shell found for terminal session.");
             HasError = true;
-            ErrorMessage = "No supported shell found (PowerShell required).";
+            ErrorMessage = Resources.Strings.TerminalNoSupportedShell;
             if (_currentTab is not null) _currentTab.TerminalError = ErrorMessage;
             return;
         }

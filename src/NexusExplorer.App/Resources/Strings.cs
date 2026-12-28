@@ -18,8 +18,14 @@ public static class Strings
     public static string Get(string name)
         => s_resourceManager.GetString(name, Culture ?? CultureInfo.CurrentUICulture) ?? name;
 
+    public static string Get(string name, CultureInfo? culture)
+        => s_resourceManager.GetString(name, culture ?? Culture ?? CultureInfo.CurrentUICulture) ?? name;
+
     public static string Format(string name, params object?[] args)
         => string.Format(CultureInfo.CurrentCulture, Get(name), args);
+
+    public static string Format(string name, CultureInfo? culture, params object?[] args)
+        => string.Format(culture ?? CultureInfo.CurrentCulture, Get(name, culture), args);
 
     // === Window / Tray / Navigation ===
     public static string AppName => Get(nameof(AppName));
@@ -318,4 +324,102 @@ public static class Strings
     public static string NoProjectDetectedDesc => Get(nameof(NoProjectDetectedDesc));
     public static string RunInTerminal => Get(nameof(RunInTerminal));
     public static string Run => Get(nameof(Run));
+
+    // === Virtual paths & This PC ===
+    public static string ColorFallbackFormat => Get(nameof(ColorFallbackFormat));
+    public static string DevicesAndDrives => Get(nameof(DevicesAndDrives));
+    public static string NetworkLocations => Get(nameof(NetworkLocations));
+
+    // === Confirmations, Conflicts & Recycle Bin ===
+    public static string ConfirmEmptyRecycleBin => Get(nameof(ConfirmEmptyRecycleBin));
+    public static string NothingWasDeleted => Get(nameof(NothingWasDeleted));
+    public static string PermanentlyDeletedSingle => Get(nameof(PermanentlyDeletedSingle));
+    public static string PermanentlyDeletedPluralFormat => Get(nameof(PermanentlyDeletedPluralFormat));
+    public static string NothingWasRestored => Get(nameof(NothingWasRestored));
+    public static string RestoredSingle => Get(nameof(RestoredSingle));
+    public static string RestoredPluralFormat => Get(nameof(RestoredPluralFormat));
+    public static string DeletePartialErrorFormat => Get(nameof(DeletePartialErrorFormat));
+    public static string DeleteCancelled => Get(nameof(DeleteCancelled));
+    public static string ConflictFolderMessageFormat => Get(nameof(ConflictFolderMessageFormat));
+    public static string ConflictFileMessageFormat => Get(nameof(ConflictFileMessageFormat));
+    public static string FolderLabel => Get(nameof(FolderLabel));
+    public static string CloseConfirmationRunningOp => Get(nameof(CloseConfirmationRunningOp));
+
+    // === File Operations Status ===
+    public static string ClipboardItemSingle => Get(nameof(ClipboardItemSingle));
+    public static string ClipboardItemsPluralFormat => Get(nameof(ClipboardItemsPluralFormat));
+    public static string PathsCopiedPluralFormat => Get(nameof(PathsCopiedPluralFormat));
+    public static string ArchiveCreatedFormat => Get(nameof(ArchiveCreatedFormat));
+    public static string NoZipSelectedForExtraction => Get(nameof(NoZipSelectedForExtraction));
+    public static string ExtractedToFormat => Get(nameof(ExtractedToFormat));
+    public static string CopiedSingleToFormat => Get(nameof(CopiedSingleToFormat));
+    public static string CopiedPluralToFormat => Get(nameof(CopiedPluralToFormat));
+    public static string MovedSingleToFormat => Get(nameof(MovedSingleToFormat));
+    public static string MovedPluralToFormat => Get(nameof(MovedPluralToFormat));
+    public static string CopyCancelled => Get(nameof(CopyCancelled));
+    public static string MoveCancelled => Get(nameof(MoveCancelled));
+    public static string CopyFailed => Get(nameof(CopyFailed));
+    public static string MoveFailed => Get(nameof(MoveFailed));
+    public static string UndoneSingle => Get(nameof(UndoneSingle));
+    public static string UndonePluralFormat => Get(nameof(UndonePluralFormat));
+    public static string RedoneSingle => Get(nameof(RedoneSingle));
+    public static string RedonePluralFormat => Get(nameof(RedonePluralFormat));
+    public static string DuplicatedSingle => Get(nameof(DuplicatedSingle));
+    public static string DuplicatedPluralFormat => Get(nameof(DuplicatedPluralFormat));
+
+    // === MainWindowViewModel Status & Errors ===
+    public static string CannotOpenFileFormat => Get(nameof(CannotOpenFileFormat));
+    public static string CannotOpenFormat => Get(nameof(CannotOpenFormat));
+    public static string CannotOpenWithFormat => Get(nameof(CannotOpenWithFormat));
+    public static string CannotShowInExplorerFormat => Get(nameof(CannotShowInExplorerFormat));
+    public static string NotAvailableInVersion => Get(nameof(NotAvailableInVersion));
+    public static string DefaultExplorerRegistered => Get(nameof(DefaultExplorerRegistered));
+    public static string DefaultExplorerRegisterFailed => Get(nameof(DefaultExplorerRegisterFailed));
+    public static string DefaultExplorerRestored => Get(nameof(DefaultExplorerRestored));
+    public static string DefaultExplorerRestoreFailed => Get(nameof(DefaultExplorerRestoreFailed));
+    public static string StartupNotAvailable => Get(nameof(StartupNotAvailable));
+    public static string StartupChangeFailed => Get(nameof(StartupChangeFailed));
+    public static string StartupEnabledStatus => Get(nameof(StartupEnabledStatus));
+    public static string StartupDisabledStatus => Get(nameof(StartupDisabledStatus));
+    public static string SentSingleToFormat => Get(nameof(SentSingleToFormat));
+    public static string SentPluralToFormat => Get(nameof(SentPluralToFormat));
+    public static string ProjectFolderMissing => Get(nameof(ProjectFolderMissing));
+    public static string RunningCommandFormat => Get(nameof(RunningCommandFormat));
+    public static string TargetFolderMissing => Get(nameof(TargetFolderMissing));
+    public static string CannotOpenProfileFormat => Get(nameof(CannotOpenProfileFormat));
+    public static string RecycleBinRestoreHint => Get(nameof(RecycleBinRestoreHint));
+    public static string PinnedToQuickAccessFormat => Get(nameof(PinnedToQuickAccessFormat));
+    public static string UnpinnedFromQuickAccessFormat => Get(nameof(UnpinnedFromQuickAccessFormat));
+    public static string AccessDeniedFolderMessage => Get(nameof(AccessDeniedFolderMessage));
+    public static string FolderNoLongerExistsFormat => Get(nameof(FolderNoLongerExistsFormat));
+    public static string CannotReadFolderFormat => Get(nameof(CannotReadFolderFormat));
+    public static string UnexpectedErrorFormat => Get(nameof(UnexpectedErrorFormat));
+    public static string NoNetworkDrivesMapped => Get(nameof(NoNetworkDrivesMapped));
+    public static string RecycleBinUnavailable => Get(nameof(RecycleBinUnavailable));
+
+    // === Search & Sidebar ===
+    public static string SearchResultsSingle => Get(nameof(SearchResultsSingle));
+    public static string SearchResultsPluralFormat => Get(nameof(SearchResultsPluralFormat));
+    public static string SearchResultsPendingSingle => Get(nameof(SearchResultsPendingSingle));
+    public static string SearchResultsPendingPluralFormat => Get(nameof(SearchResultsPendingPluralFormat));
+    public static string SearchScopeSuffix => Get(nameof(SearchScopeSuffix));
+    public static string SearchFailedFormat => Get(nameof(SearchFailedFormat));
+    public static string DeletedGroupFormat => Get(nameof(DeletedGroupFormat));
+    public static string RenamedGroupFormat => Get(nameof(RenamedGroupFormat));
+    public static string CreatedGroupFormat => Get(nameof(CreatedGroupFormat));
+    public static string RemovedFromGroupFormat => Get(nameof(RemovedFromGroupFormat));
+    public static string AddedToGroupFormat => Get(nameof(AddedToGroupFormat));
+    public static string GroupNameEmptyError => Get(nameof(GroupNameEmptyError));
+    public static string GroupNameDuplicateError => Get(nameof(GroupNameDuplicateError));
+
+    // === Properties & Terminal ===
+    public static string NotFoundFormat => Get(nameof(NotFoundFormat));
+    public static string AccessDeniedMessage => Get(nameof(AccessDeniedMessage));
+    public static string ErrorMessageFormat => Get(nameof(ErrorMessageFormat));
+    public static string AccessDeniedAttributes => Get(nameof(AccessDeniedAttributes));
+    public static string TerminalInputFailedFormat => Get(nameof(TerminalInputFailedFormat));
+    public static string TerminalSyncFailedFormat => Get(nameof(TerminalSyncFailedFormat));
+    public static string TerminalUnsupportedPlatform => Get(nameof(TerminalUnsupportedPlatform));
+    public static string TerminalNoSupportedShell => Get(nameof(TerminalNoSupportedShell));
+    public static string PreviewFailedFormat => Get(nameof(PreviewFailedFormat));
 }

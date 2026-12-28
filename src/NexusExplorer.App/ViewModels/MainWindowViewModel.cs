@@ -806,7 +806,7 @@ public partial class MainWindowViewModel : ObservableObject
                     }
                     catch (Exception ex)
                     {
-                        StatusText = $"Cannot open file: {ex.Message}";
+                        StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotOpenFileFormat), ex.Message);
                     }
                 },
                 // Reuse the existing terminal-run pipeline so Project Explorer can actually run
@@ -1100,7 +1100,7 @@ public partial class MainWindowViewModel : ObservableObject
         else
         {
             // Check if it's a potential UNC path or unmapped drive
-            StatusText = $"Path not found: {path}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.PathNotFoundFormat), path);
         }
     }
 
@@ -1201,22 +1201,22 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void SetAsDefaultExplorer()
     {
-        if (!CanSetDefaultExplorer) { StatusText = "Not available in this version"; return; }
+        if (!CanSetDefaultExplorer) { StatusText = Resources.Strings.NotAvailableInVersion; return; }
         var success = NexusExplorer.Platform.Windows.DefaultExplorerService.Register();
         StatusText = success
-            ? "NexusExplorer is now the default file explorer"
-            : "Failed to register as default explorer";
+            ? Resources.Strings.DefaultExplorerRegistered
+            : Resources.Strings.DefaultExplorerRegisterFailed;
         OnPropertyChanged(nameof(IsDefaultExplorer));
     }
 
     [RelayCommand]
     private void RestoreDefaultExplorer()
     {
-        if (!CanSetDefaultExplorer) { StatusText = "Not available in this version"; return; }
+        if (!CanSetDefaultExplorer) { StatusText = Resources.Strings.NotAvailableInVersion; return; }
         var success = NexusExplorer.Platform.Windows.DefaultExplorerService.Unregister();
         StatusText = success
-            ? "Windows Explorer restored as default"
-            : "Failed to restore default explorer";
+            ? Resources.Strings.DefaultExplorerRestored
+            : Resources.Strings.DefaultExplorerRestoreFailed;
         OnPropertyChanged(nameof(IsDefaultExplorer));
     }
 
@@ -1241,7 +1241,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (!OperatingSystem.IsWindows() || !CanStartWithWindows)
         {
-            StatusText = "Run at startup isn't available in this version.";
+            StatusText = Resources.Strings.StartupNotAvailable;
             return;
         }
 
@@ -1250,13 +1250,13 @@ public partial class MainWindowViewModel : ObservableObject
         {
             // Roll back the UI toggle to reflect the real OS state.
             StartWithWindows = NexusExplorer.Platform.Windows.StartupService.IsEnabled();
-            StatusText = "Couldn't change the Windows startup setting.";
+            StatusText = Resources.Strings.StartupChangeFailed;
         }
         else
         {
             StatusText = StartWithWindows
-                ? "Nexus Explorer will start with Windows."
-                : "Nexus Explorer will no longer start with Windows.";
+                ? Resources.Strings.StartupEnabledStatus
+                : Resources.Strings.StartupDisabledStatus;
         }
 
         try
@@ -1425,7 +1425,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"Cannot open with {editor.Name}: {ex.Message}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotOpenWithFormat), editor.Name, ex.Message);
         }
     }
 
@@ -1461,7 +1461,9 @@ public partial class MainWindowViewModel : ObservableObject
             paths, target, title, conflictResolver: CreateConflictResolver());
 
         if (result.Success)
-            StatusText = $"Sent {result.ItemsProcessed} item(s) to {target.Name}";
+            StatusText = result.ItemsProcessed == 1
+                ? Resources.Strings.Format(nameof(Resources.Strings.SentSingleToFormat), target.Name)
+                : Resources.Strings.Format(nameof(Resources.Strings.SentPluralToFormat), result.ItemsProcessed, target.Name);
         else if (!result.Cancelled && result.Error is not null)
             StatusText = result.Error;
 
@@ -1729,7 +1731,7 @@ public partial class MainWindowViewModel : ObservableObject
         var workingDir = command.WorkingDirectory;
         if (string.IsNullOrWhiteSpace(workingDir) || !Directory.Exists(workingDir))
         {
-            StatusText = "The project folder no longer exists.";
+            StatusText = Resources.Strings.ProjectFolderMissing;
             return;
         }
 
@@ -1738,7 +1740,7 @@ public partial class MainWindowViewModel : ObservableObject
         // Submit the command line to the shell (Enter is a trailing carriage return).
         var line = command.DisplayCommand + "\r";
         await Terminal.SendInputAsync(line);
-        StatusText = $"Running: {command.DisplayCommand}";
+        StatusText = Resources.Strings.Format(nameof(Resources.Strings.RunningCommandFormat), command.DisplayCommand);
     }
 
     [RelayCommand]
@@ -1772,7 +1774,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(targetPath) || !Directory.Exists(targetPath))
         {
-            StatusText = "The target folder no longer exists.";
+            StatusText = Resources.Strings.TargetFolderMissing;
             _logger.LogWarning("Cannot open terminal '{Name}': directory does not exist ({Directory}).",
                 profile.Name, targetPath);
             return;
@@ -1786,7 +1788,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to launch terminal {Name} in {Directory}.", profile.Name, targetPath);
-            StatusText = $"Cannot open {profile.Name}: {ex.Message}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotOpenProfileFormat), profile.Name, ex.Message);
         }
     }
 
@@ -1956,7 +1958,7 @@ public partial class MainWindowViewModel : ObservableObject
         // or navigate into them. Offer restore via the context menu instead.
         if (CurrentPath == VirtualPaths.RecycleBin)
         {
-            StatusText = "Right-click a recycled item to restore it.";
+            StatusText = Resources.Strings.RecycleBinRestoreHint;
             return;
         }
 
@@ -1984,12 +1986,12 @@ public partial class MainWindowViewModel : ObservableObject
                 }
                 catch (Exception ex2)
                 {
-                    StatusText = $"Cannot open file: {ex2.Message}";
+                    StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotOpenFileFormat), ex2.Message);
                 }
             }
             catch (Exception ex)
             {
-                StatusText = $"Cannot open file: {ex.Message}";
+                StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotOpenFileFormat), ex.Message);
             }
         }
     }
@@ -2005,7 +2007,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"Cannot open: {ex.Message}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotOpenFormat), ex.Message);
         }
     }
 
@@ -2020,7 +2022,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"Cannot show in explorer: {ex.Message}";
+            StatusText = Resources.Strings.Format(nameof(Resources.Strings.CannotShowInExplorerFormat), ex.Message);
         }
     }
 
@@ -2056,7 +2058,7 @@ public partial class MainWindowViewModel : ObservableObject
             Section = NavigationSection.Favorites
         });
 
-        StatusText = $"Pinned '{Path.GetFileName(path)}' to Quick Access";
+        StatusText = Resources.Strings.Format(nameof(Resources.Strings.PinnedToQuickAccessFormat), Path.GetFileName(path));
         ScheduleSessionSave();
     }
 
@@ -2075,7 +2077,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (item is not null)
             favorites!.Items.Remove(item);
 
-        StatusText = $"Unpinned '{Path.GetFileName(path)}' from Quick Access";
+        StatusText = Resources.Strings.Format(nameof(Resources.Strings.UnpinnedFromQuickAccessFormat), Path.GetFileName(path));
         ScheduleSessionSave();
     }
 
@@ -2181,7 +2183,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void CopyCurrentPath()
     {
-        var path = VirtualPaths.IsVirtual(CurrentPath) ? VirtualPaths.GetDisplayName(CurrentPath) : CurrentPath;
+        var path = VirtualPaths.IsVirtual(CurrentPath) ? Helpers.VirtualPathDisplayHelper.GetDisplayName(CurrentPath) : CurrentPath;
         CopyTextToClipboardRequested?.Invoke(path);
         StatusText = Resources.Strings.PathCopied;
     }
@@ -2332,7 +2334,7 @@ public partial class MainWindowViewModel : ObservableObject
             }
 
             CurrentPath = path;
-            AddressBarText = VirtualPaths.IsVirtual(path) ? VirtualPaths.GetDisplayName(path) : path;
+            AddressBarText = VirtualPaths.IsVirtual(path) ? Helpers.VirtualPathDisplayHelper.GetDisplayName(path) : path;
             IsAddressBarEditing = false;
             HasError = false;
             ErrorMessage = string.Empty;
@@ -2448,8 +2450,8 @@ public partial class MainWindowViewModel : ObservableObject
             // On a silent background refresh, don't disrupt the view with an error overlay.
             if (silent) return;
             HasError = true;
-            ErrorMessage = "Access denied. You don't have permission to view this folder.";
-            StatusText = "Access denied";
+            ErrorMessage = Resources.Strings.AccessDeniedFolderMessage;
+            StatusText = Resources.Strings.AccessDenied;
             ItemCount = 0;
         }
         catch (DirectoryNotFoundException ex)
@@ -2457,8 +2459,8 @@ public partial class MainWindowViewModel : ObservableObject
             _logger.LogWarning(ex, "Directory not found: {Path}", path);
             if (silent) return;
             HasError = true;
-            ErrorMessage = $"The folder \"{Path.GetFileName(path)}\" no longer exists.";
-            StatusText = "Folder not found";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.FolderNoLongerExistsFormat), Path.GetFileName(path));
+            StatusText = Resources.Strings.FolderNotFound;
             ItemCount = 0;
         }
         catch (IOException ex)
@@ -2466,8 +2468,8 @@ public partial class MainWindowViewModel : ObservableObject
             _logger.LogError(ex, "Cannot read directory: {Path}", path);
             if (silent) return;
             HasError = true;
-            ErrorMessage = $"Cannot read folder: {ex.Message}";
-            StatusText = "Error";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.CannotReadFolderFormat), ex.Message);
+            StatusText = Resources.Strings.ErrorGeneric;
             ItemCount = 0;
         }
         catch (Exception ex)
@@ -2475,8 +2477,8 @@ public partial class MainWindowViewModel : ObservableObject
             _logger.LogError(ex, "Unexpected error loading directory: {Path}", path);
             if (silent) return;
             HasError = true;
-            ErrorMessage = $"An unexpected error occurred: {ex.Message}";
-            StatusText = "Error";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.UnexpectedErrorFormat), ex.Message);
+            StatusText = Resources.Strings.ErrorGeneric;
             ItemCount = 0;
         }
         finally
@@ -2593,8 +2595,8 @@ public partial class MainWindowViewModel : ObservableObject
             result.Add(new FileSystemItem
             {
                 IsGroupHeader = true,
-                GroupName = "Devices and Drives",
-                Name = "Devices and Drives",
+                GroupName = Resources.Strings.DevicesAndDrives,
+                Name = Resources.Strings.DevicesAndDrives,
                 Path = "",
                 Type = FileSystemItemType.File
             });
@@ -2619,8 +2621,8 @@ public partial class MainWindowViewModel : ObservableObject
             result.Add(new FileSystemItem
             {
                 IsGroupHeader = true,
-                GroupName = "Network Locations",
-                Name = "Network Locations",
+                GroupName = Resources.Strings.NetworkLocations,
+                Name = Resources.Strings.NetworkLocations,
                 Path = "",
                 Type = FileSystemItemType.File
             });
@@ -2651,7 +2653,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (networkDrives.Count == 0)
         {
             // Show informational status for empty network view
-            StatusText = "No network drives mapped. Use the address bar (Ctrl+L) to navigate to \\\\server\\share";
+            StatusText = Resources.Strings.NoNetworkDrivesMapped;
             return Enumerable.Empty<FileSystemItem>();
         }
 
@@ -2762,7 +2764,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (_recycleBinQuery is null || !_recycleBinQuery.IsSupported)
         {
-            StatusText = "The Recycle Bin isn't available on this system.";
+            StatusText = Resources.Strings.RecycleBinUnavailable;
             return Enumerable.Empty<FileSystemItem>();
         }
 
@@ -2904,7 +2906,7 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             HasPreviewError = true;
-            PreviewErrorMessage = $"Preview failed: {ex.Message}";
+            PreviewErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.PreviewFailedFormat), ex.Message);
             PreviewType = PreviewType.None;
         }
         finally
@@ -3096,7 +3098,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (!silent)
         {
             pane.CurrentPath = path;
-            pane.AddressBarText = VirtualPaths.IsVirtual(path) ? VirtualPaths.GetDisplayName(path) : path;
+            pane.AddressBarText = VirtualPaths.IsVirtual(path) ? Helpers.VirtualPathDisplayHelper.GetDisplayName(path) : path;
             pane.HasError = false;
             pane.ErrorMessage = string.Empty;
             pane.IsLoading = true;
@@ -3360,7 +3362,7 @@ public partial class MainWindowViewModel : ObservableObject
         // Handle virtual paths
         if (VirtualPaths.IsVirtual(path))
         {
-            Breadcrumbs.Add(new BreadcrumbItem { Name = VirtualPaths.GetDisplayName(path), Path = path, IsLast = true, IsFirst = true });
+            Breadcrumbs.Add(new BreadcrumbItem { Name = Helpers.VirtualPathDisplayHelper.GetDisplayName(path), Path = path, IsLast = true, IsFirst = true });
             return;
         }
 

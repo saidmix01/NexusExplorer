@@ -159,17 +159,17 @@ public partial class PropertiesViewModel : ObservableObject
         catch (FileNotFoundException ex)
         {
             HasError = true;
-            ErrorMessage = $"Not found: {ex.FileName}";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.NotFoundFormat), ex.FileName);
         }
         catch (UnauthorizedAccessException)
         {
             HasError = true;
-            ErrorMessage = "Access denied.";
+            ErrorMessage = Resources.Strings.AccessDeniedMessage;
         }
         catch (Exception ex)
         {
             HasError = true;
-            ErrorMessage = $"Error: {ex.Message}";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.ErrorMessageFormat), ex.Message);
         }
     }
 
@@ -358,12 +358,12 @@ public partial class PropertiesViewModel : ObservableObject
         catch (UnauthorizedAccessException)
         {
             HasError = true;
-            ErrorMessage = "Access denied. Cannot change attributes.";
+            ErrorMessage = Resources.Strings.AccessDeniedAttributes;
         }
         catch (IOException ex)
         {
             HasError = true;
-            ErrorMessage = $"Error: {ex.Message}";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.ErrorMessageFormat), ex.Message);
         }
     }
 

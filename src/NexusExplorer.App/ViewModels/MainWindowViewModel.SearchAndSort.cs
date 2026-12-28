@@ -219,7 +219,7 @@ public partial class MainWindowViewModel
         SelectedItem = null;
         Items.Clear();
         ItemCount = 0;
-        StatusText = "Searching...";
+        StatusText = Resources.Strings.SearchingStatus;
 
         try
         {
@@ -236,7 +236,9 @@ public partial class MainWindowViewModel
                 {
                     searchResults.AddRange(immediateMatches);
                     UpdateSearchUI(searchResults);
-                    StatusText = $"{searchResults.Count} results";
+                    StatusText = searchResults.Count == 1
+                        ? Resources.Strings.SearchResultsSingle
+                        : Resources.Strings.Format(nameof(Resources.Strings.SearchResultsPluralFormat), searchResults.Count);
                 }
             }
             catch (OperationCanceledException) { throw; }
@@ -259,7 +261,9 @@ public partial class MainWindowViewModel
                 {
                     lastUiUpdateMs = nowMs;
                     UpdateSearchUI(searchResults);
-                    StatusText = $"{searchResults.Count} results...";
+                    StatusText = searchResults.Count == 1
+                        ? Resources.Strings.SearchResultsPendingSingle
+                        : Resources.Strings.Format(nameof(Resources.Strings.SearchResultsPendingPluralFormat), searchResults.Count);
                 }
             }
             
@@ -268,8 +272,12 @@ public partial class MainWindowViewModel
             IsEmpty = searchResults.Count == 0;
             // SearchService stops 5 levels down and skips system folders: say so, so that an
             // empty result is not read as "the file does not exist".
-            StatusText = (IsEmpty ? "No items found" : $"{searchResults.Count} results")
-                + " (searched 5 subfolder levels, system folders skipped)";
+            StatusText = (IsEmpty
+                ? Resources.Strings.NoItemsFound
+                : (searchResults.Count == 1
+                    ? Resources.Strings.SearchResultsSingle
+                    : Resources.Strings.Format(nameof(Resources.Strings.SearchResultsPluralFormat), searchResults.Count)))
+                + Resources.Strings.SearchScopeSuffix;
         }
         catch (OperationCanceledException)
         {
@@ -278,8 +286,8 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             HasError = true;
-            ErrorMessage = $"Search failed: {ex.Message}";
-            StatusText = "Error";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.SearchFailedFormat), ex.Message);
+            StatusText = Resources.Strings.ErrorGeneric;
         }
         finally
         {

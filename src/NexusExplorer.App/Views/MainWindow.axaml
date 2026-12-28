@@ -425,7 +425,7 @@
                                                     DragDrop.DragOver="TabItem_DragOver"
                                                     DragDrop.DragLeave="TabItem_DragLeave"
                                                     DragDrop.Drop="TabItem_Drop"
-                                                    ToolTip.Tip="{Binding Title}">
+                                                    ToolTip.Tip="{Binding Converter={x:Static vm:TabDisplayTitleConverter.Instance}}">
                                                 <Border.ContextMenu>
                                                     <ContextMenu>
                                                         <MenuItem Header="{x:Static res:Strings.DuplicateTab}" Click="TabCtx_DuplicateTab">
@@ -454,7 +454,7 @@
                                                                                Foreground="{Binding FolderColor, Converter={x:Static vm:FolderColorBrushConverter.Instance}}"
                                                                                IsVisible="{Binding FolderColor, Converter={x:Static vm:HasFolderColorConverter.Instance}}" />
                                                         </Panel>
-                                                        <TextBlock Grid.Column="1" Classes="tabTitle" Text="{Binding Title}"
+                                                        <TextBlock Grid.Column="1" Classes="tabTitle" Text="{Binding Converter={x:Static vm:TabDisplayTitleConverter.Instance}}"
                                                                    VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis" />
                                                         <Button Grid.Column="2" Classes="tabClose" Content="&#xE8BB;"

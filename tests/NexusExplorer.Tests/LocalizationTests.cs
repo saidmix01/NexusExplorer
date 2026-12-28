@@ -178,4 +178,56 @@ public partial class LocalizationTests
 
         Assert.True(violations.Count == 0, "Hardcoded English strings found in XAML:\n" + string.Join("\n", violations));
     }
+
+    [Fact]
+    public void ViewModels_DoNotAssignHardcodedStringsToStatusErrorOrConfirmations()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "NexusExplorer.slnx")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        var vmDir = Path.Combine(dir!.FullName, "src", "NexusExplorer.App", "ViewModels");
+        var vmFiles = Directory.GetFiles(vmDir, "*.cs");
+
+        var assignmentRegex = new Regex(
+            @"(?:StatusText|ErrorMessage|DeleteConfirmationMessage|CloseConfirmationMessage|ConflictMessage|ConflictSourceInfo|ConflictDestinationInfo|GroupDialogError)\s*=\s*\$?""([^""]+)""",
+            RegexOptions.Compiled);
+
+        var violations = new List<string>();
+        foreach (var file in vmFiles)
+        {
+            var lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i];
+                var match = assignmentRegex.Match(line);
+                if (!match.Success) continue;
+                var literal = Regex.Replace(match.Groups[1].Value, @"\{[^}]*\}", string.Empty);
+                if (Regex.IsMatch(literal, @"[A-Za-z]{2,}"))
+                    violations.Add($"{Path.GetFileName(file)}:{i + 1}: {line.Trim()}");
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Hardcoded string literals assigned to StatusText/ErrorMessage/confirmations in ViewModels:\n"
+            + string.Join("\n", violations));
+    }
+
+    [Fact]
+    public void VirtualPathDisplayHelper_ReturnsLocalizedNames()
+    {
+        var es = CultureInfo.GetCultureInfo("es-ES");
+        Assert.Equal("Este equipo", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetDisplayName(VirtualPaths.ThisPC, es));
+        Assert.Equal("Red", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetDisplayName(VirtualPaths.Network, es));
+        Assert.Equal("Papelera", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetDisplayName(VirtualPaths.RecycleBin, es));
+        Assert.Equal("Este equipo", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetTabDisplayTitle(new TabItem(VirtualPaths.ThisPC), es));
+
+        var en = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal("This PC", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetDisplayName(VirtualPaths.ThisPC, en));
+        Assert.Equal("Network", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetDisplayName(VirtualPaths.Network, en));
+        Assert.Equal("Recycle Bin", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetDisplayName(VirtualPaths.RecycleBin, en));
+        Assert.Equal("This PC", NexusExplorer.App.Helpers.VirtualPathDisplayHelper.GetTabDisplayTitle(new TabItem(VirtualPaths.ThisPC), en));
+    }
 }
