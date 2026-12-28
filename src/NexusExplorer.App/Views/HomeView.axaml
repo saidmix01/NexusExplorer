@@ -18,7 +18,7 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="12,10" />
-            <Setter Property="Width" Value="216" />
+            <Setter Property="Width" Value="248" />
             <Setter Property="Margin" Value="0,0,10,10" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
@@ -200,7 +200,10 @@
                                         <ProgressBar Value="{Binding DriveUsedPercent}"
                                                      Minimum="0"
                                                      Maximum="100"
+                                                     MinWidth="0"
+                                                     HorizontalAlignment="Stretch"
                                                      Height="4"
+                                                     CornerRadius="2"
                                                      IsVisible="{Binding HasDriveSpace}"
                                                      Foreground="{DynamicResource NexusAccent}"
                                                      Background="{DynamicResource NexusProgressTrack}" />

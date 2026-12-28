@@ -425,8 +425,13 @@
                                                     DragDrop.AllowDrop="True"
                                                     DragDrop.DragOver="TabItem_DragOver"
                                                     DragDrop.DragLeave="TabItem_DragLeave"
-                                                    DragDrop.Drop="TabItem_Drop"
-                                                    ToolTip.Tip="{Binding Converter={x:Static vm:TabDisplayTitleConverter.Instance}}">
+                                                    DragDrop.Drop="TabItem_Drop">
+                                                <ToolTip.Tip>
+                                                    <MultiBinding Converter="{x:Static vm:TabDisplayTitleConverter.Instance}">
+                                                        <Binding Path="CurrentPath" />
+                                                        <Binding Path="Title" />
+                                                    </MultiBinding>
+                                                </ToolTip.Tip>
                                                 <Border.ContextMenu>
                                                     <ContextMenu>
                                                         <MenuItem Header="{x:Static res:Strings.DuplicateTab}" Click="TabCtx_DuplicateTab">
@@ -455,9 +460,16 @@
                                                                                Foreground="{Binding FolderColor, Converter={x:Static vm:FolderColorBrushConverter.Instance}}"
                                                                                IsVisible="{Binding FolderColor, Converter={x:Static vm:HasFolderColorConverter.Instance}}" />
                                                         </Panel>
-                                                        <TextBlock Grid.Column="1" Classes="tabTitle" Text="{Binding Converter={x:Static vm:TabDisplayTitleConverter.Instance}}"
+                                                        <TextBlock Grid.Column="1" Classes="tabTitle"
                                                                    VerticalAlignment="Center"
-                                                                   TextTrimming="CharacterEllipsis" />
+                                                                   TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Text>
+                                                                <MultiBinding Converter="{x:Static vm:TabDisplayTitleConverter.Instance}">
+                                                                    <Binding Path="CurrentPath" />
+                                                                    <Binding Path="Title" />
+                                                                </MultiBinding>
+                                                            </TextBlock.Text>
+                                                        </TextBlock>
                                                         <Button Grid.Column="2" Classes="tabClose" Content="&#xE8BB;"
                                                                 ToolTip.Tip="{x:Static res:Strings.CloseTab}"
                                                                 AutomationProperties.Name="{x:Static res:Strings.CloseTab}"
