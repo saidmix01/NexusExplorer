@@ -291,7 +291,10 @@ public partial class App : Application
         // Only un-minimize; preserve a maximized window instead of forcing it back to Normal.
         if (_mainWindow.WindowState == WindowState.Minimized)
             _mainWindow.WindowState = WindowState.Normal;
+        // Briefly toggle Topmost so Windows brings a tray-restored window to the foreground reliably.
+        _mainWindow.Topmost = true;
         _mainWindow.Activate();
+        _mainWindow.Topmost = false;
         // Tray icon stays visible at all times.
     }
 

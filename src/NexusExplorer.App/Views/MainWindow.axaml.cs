@@ -1115,6 +1115,7 @@ public partial class MainWindow : Window
     // ================================================================
 
     private DateTime _lastTypeAheadUtc;
+    private DateTime _lastQuickLookToggleUtc;
 
     private nint WndProcHook(nint hWnd, uint msg, nint wParam, nint lParam, ref bool handled)
     {
@@ -1142,6 +1143,12 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.Escape || (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None))
             {
+                if (e.Key == Key.Space && (DateTime.UtcNow - _lastQuickLookToggleUtc).TotalMilliseconds < 350)
+                {
+                    e.Handled = true;
+                    return;
+                }
+                _lastQuickLookToggleUtc = DateTime.UtcNow;
                 vm.CloseQuickLookCommand.Execute(null);
                 e.Handled = true;
             }
@@ -1183,6 +1190,12 @@ public partial class MainWindow : Window
 
             if (vm.SelectedItem is { IsGroupHeader: false } && vm.SelectedItem.Type != FileSystemItemType.Drive)
             {
+                if ((DateTime.UtcNow - _lastQuickLookToggleUtc).TotalMilliseconds < 350)
+                {
+                    e.Handled = true;
+                    return;
+                }
+                _lastQuickLookToggleUtc = DateTime.UtcNow;
                 vm.ToggleQuickLookCommand.Execute(null);
                 e.Handled = true;
                 return;
