@@ -2,6 +2,14 @@
 
 A modern, cross-platform desktop file manager built with .NET 10 and Avalonia UI, featuring a Windows 11-inspired interface.
 
+## Highlights (v1.2.0)
+
+- **Home Page (`shell:Home`)** — Quick-access view with Pinned folders, Recent folders (up to 12, tracked locally in `recent.json`), and Drives with live space indicators.
+- **Command Palette (`Ctrl+Shift+P`)** — Accent-insensitive search over commands, themes/accents, views, pinned/recent folders, and direct path navigation.
+- **Toast Notifications with Undo** — Non-blocking bottom-center notifications after file operations, including Recycle Bin restore by unique `$Recycle.Bin` entry.
+- **Contextual Empty States & Row Density** — Empty folder actions (New Folder / Paste), hidden-files count prompt, and configurable row height (**Compact · Normal · Spacious**) across Details, List, and Sidebar.
+- **Integrated Terminal & Live Preview** — Tabbed PowerShell terminal (`Ctrl+\``) and file preview (`Ctrl+P`), localized in English and Spanish.
+
 ## Architecture
 
 The solution follows a clean, layered architecture with strict separation of concerns:

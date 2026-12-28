@@ -13,7 +13,7 @@
     four-part MSIX version (1.0.0 -> 1.0.0.0). Bump it for every Store submission.
   -->
   <PropertyGroup>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Nexus File Manager</Product>
     <Company>Said Andres Avendaño</Company>
     <Authors>Said Andres Avendaño</Authors>
