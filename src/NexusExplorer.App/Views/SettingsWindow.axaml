@@ -313,6 +313,18 @@
                                     </StackPanel>
                                 </Border>
 
+                                <TextBlock Text="{x:Static res:Strings.SettingsRecentFoldersTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <Border Classes="card">
+                                    <StackPanel Spacing="10">
+                                        <CheckBox Content="{x:Static res:Strings.TrackRecentFolders}"
+                                                  IsChecked="{Binding TrackRecentFolders, Mode=TwoWay}" />
+                                        <Button Content="{x:Static res:Strings.ClearRecentFolders}"
+                                                Classes="secondaryBtn"
+                                                HorizontalAlignment="Left"
+                                                Command="{Binding ClearRecentFoldersCommand}" />
+                                    </StackPanel>
+                                </Border>
+
                                 <TextBlock Text="{x:Static res:Strings.DefaultManagerTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="12">

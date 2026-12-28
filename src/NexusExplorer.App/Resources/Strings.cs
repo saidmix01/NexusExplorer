@@ -435,4 +435,10 @@ public static class Strings
     public static string ToastRenamedToFormat => Get(nameof(ToastRenamedToFormat));
     public static string ToastCreatedFolderFormat => Get(nameof(ToastCreatedFolderFormat));
     public static string ToastCreatedFileFormat => Get(nameof(ToastCreatedFileFormat));
+
+    // === Recent Folders & Home ===
+    public static string SettingsRecentFoldersTitle => Get(nameof(SettingsRecentFoldersTitle));
+    public static string TrackRecentFolders => Get(nameof(TrackRecentFolders));
+    public static string ClearRecentFolders => Get(nameof(ClearRecentFolders));
+    public static string RecentFoldersCleared => Get(nameof(RecentFoldersCleared));
 }

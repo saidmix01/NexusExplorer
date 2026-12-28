@@ -435,4 +435,10 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="ToastRenamedToFormat"><value>Renombrado a '{0}'</value></data>
   <data name="ToastCreatedFolderFormat"><value>Carpeta '{0}' creada</value></data>
   <data name="ToastCreatedFileFormat"><value>Archivo '{0}' creado</value></data>
+
+  <!-- Carpetas recientes e Inicio -->
+  <data name="SettingsRecentFoldersTitle"><value>Carpetas recientes</value></data>
+  <data name="TrackRecentFolders"><value>Guardar carpetas recientes para la página de inicio</value></data>
+  <data name="ClearRecentFolders"><value>Borrar carpetas recientes</value></data>
+  <data name="RecentFoldersCleared"><value>Carpetas recientes borradas</value></data>
 </root>

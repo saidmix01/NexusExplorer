@@ -82,6 +82,9 @@ public sealed class UserPreferences
     /// <summary>Whether the Color column is shown in Details view (hidden by default).</summary>
     public bool ShowColorColumn { get; set; }
 
+    /// <summary>Whether recently visited folders are recorded for the Home page.</summary>
+    public bool TrackRecentFolders { get; set; } = true;
+
     /// <summary>
     /// Migrates retired/legacy <see cref="ThemeMode"/> values once on load while preserving
     /// <see cref="ThemeMode.System"/>, <see cref="ThemeMode.RefinedMinimalism"/>, and

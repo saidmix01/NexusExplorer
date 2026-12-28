@@ -24,6 +24,8 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly IOperationHistoryService _historyService;
     private readonly ISendToService _sendToService;
     private readonly IRecycleBinQueryService? _recycleBinQuery;
+    private readonly IRecentFoldersService? _recentFoldersService;
+    private CancellationTokenSource? _recentDwellCts;
     private readonly IFileWatcherService _fileWatcherService;
     private readonly IStatePersistenceService _statePersistence;
     private readonly IFolderColorService _folderColorService;
@@ -745,6 +747,7 @@ public partial class MainWindowViewModel : ObservableObject
         IRecycleBinQueryService? recycleBinQuery = null,
         IProjectDetectionService? projectDetectionService = null,
         IShellNewTemplateService? shellNewTemplateService = null,
+        IRecentFoldersService? recentFoldersService = null,
         ILogger<MainWindowViewModel>? logger = null)
     {
         StartupTiming.Mark("MainWindowViewModel ctor begin");
@@ -773,6 +776,7 @@ public partial class MainWindowViewModel : ObservableObject
         _projectDetectionService = projectDetectionService;
         _shellNewTemplateService = shellNewTemplateService;
         _recycleBinQuery = recycleBinQuery;
+        _recentFoldersService = recentFoldersService;
         _logger = logger ?? NullLogger<MainWindowViewModel>.Instance;
 
         PrimaryPane = new FilePaneViewModel(
@@ -2474,7 +2478,11 @@ public partial class MainWindowViewModel : ObservableObject
 
             // Start watching this directory for external changes
             if (!VirtualPaths.IsVirtual(path))
+            {
                 _fileWatcherService.Watch(path);
+                if (!silent)
+                    ScheduleRecentFolderVisit(path);
+            }
             else
                 _fileWatcherService.StopWatching();
         }
@@ -3260,6 +3268,55 @@ public partial class MainWindowViewModel : ObservableObject
                 : (entries.Count == 1 ? Resources.Strings.ToastMovedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastMovedPluralFormat), entries.Count));
             Toast.Show(msg, op.Id);
         }
+    }
+
+    [ObservableProperty]
+    private bool _trackRecentFolders = true;
+
+    partial void OnTrackRecentFoldersChanged(bool value)
+    {
+        if (_recentFoldersService is not null)
+            _recentFoldersService.IsEnabled = value;
+        ScheduleSessionSave();
+    }
+
+    [RelayCommand]
+    private async Task ClearRecentFoldersAsync()
+    {
+        if (_recentFoldersService is null) return;
+        await _recentFoldersService.ClearAsync();
+        StatusText = Resources.Strings.RecentFoldersCleared;
+    }
+
+    private void ScheduleRecentFolderVisit(string path)
+    {
+        _recentDwellCts?.Cancel();
+        _recentDwellCts?.Dispose();
+        if (_recentFoldersService is null || !_recentFoldersService.IsEnabled || VirtualPaths.IsVirtual(path))
+            return;
+
+        var cts = new CancellationTokenSource();
+        _recentDwellCts = cts;
+        var token = cts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(2000, token);
+                if (token.IsCancellationRequested) return;
+                if (string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase))
+                    await _recentFoldersService.RecordVisitAsync(path, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Navigated away before 2 seconds.
+            }
+            catch
+            {
+                // Best-effort tracking.
+            }
+        }, token);
     }
 
     public ToastViewModel Toast { get; }

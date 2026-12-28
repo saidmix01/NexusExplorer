@@ -435,4 +435,10 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="ToastRenamedToFormat"><value>Renamed to '{0}'</value></data>
   <data name="ToastCreatedFolderFormat"><value>Created folder '{0}'</value></data>
   <data name="ToastCreatedFileFormat"><value>Created '{0}'</value></data>
+
+  <!-- Recent Folders & Home -->
+  <data name="SettingsRecentFoldersTitle"><value>Recent folders</value></data>
+  <data name="TrackRecentFolders"><value>Save recent folders for the Home page</value></data>
+  <data name="ClearRecentFolders"><value>Clear recent folders</value></data>
+  <data name="RecentFoldersCleared"><value>Recent folders cleared</value></data>
 </root>

@@ -30,6 +30,9 @@ public partial class MainWindowViewModel
                 // Restore preferences
                 IsPreviewVisible = state.Preferences.ShowPreviewPanel;
                 ShowColorColumn = state.Preferences.ShowColorColumn;
+                TrackRecentFolders = state.Preferences.TrackRecentFolders;
+                if (_recentFoldersService is not null)
+                    _recentFoldersService.IsEnabled = TrackRecentFolders;
                 IconZoomLevel = state.Preferences.IconZoomLevel;
                 // Normalize legacy persisted theme values (Light/Dark/System) onto the
                 // current four-theme set so the Settings selection reflects reality.
@@ -175,7 +178,8 @@ public partial class MainWindowViewModel
                 Language = CurrentLanguage,
                 GlobalHotkeyEnabled = GlobalHotkeyEnabled,
                 GlobalHotkeyShortcut = GlobalHotkeyShortcut,
-                StartWithWindows = StartWithWindows
+                StartWithWindows = StartWithWindows,
+                TrackRecentFolders = TrackRecentFolders
             },
             SidebarGroups = SidebarGroups.Select(g => new SidebarGroupState
             {
