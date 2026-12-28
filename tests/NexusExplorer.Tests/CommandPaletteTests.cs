@@ -83,4 +83,78 @@ public class CommandPaletteTests
 
         Assert.Equal(ShortcutDefinitions.TogglePreview, preview.Shortcut);
     }
+
+    [Fact]
+    public void Search_IgnoresAccentsAndCase()
+    {
+        var item = new CommandPaletteItem
+        {
+            Id = "nav.page",
+            Title = "Página de inicio",
+            Category = "Navegación",
+            Execute = _ => { }
+        };
+
+        var results = CommandPaletteSearch.FilterAndRank([item], "pagina");
+        Assert.Single(results);
+        Assert.Equal("nav.page", results[0].Id);
+    }
+
+    [Fact]
+    public void Search_OrdersByMatchQuality_AndBoostsRecent()
+    {
+        var starts = new CommandPaletteItem { Id = "1", Title = "Vista previa", Category = "Vista", Execute = _ => { } };
+        var wordStarts = new CommandPaletteItem { Id = "2", Title = "Mostrar vista", Category = "Vista", Execute = _ => { } };
+        var contains = new CommandPaletteItem { Id = "3", Title = "Entrevistar", Category = "Vista", Execute = _ => { } };
+        var subseq = new CommandPaletteItem { Id = "4", Title = "V-i-s-t-a", Category = "Vista", Execute = _ => { } };
+
+        var results = CommandPaletteSearch.FilterAndRank([subseq, contains, wordStarts, starts], "vista");
+        Assert.Equal(["1", "2", "3", "4"], results.Select(r => r.Id).ToArray());
+
+        // Recency boosts wordStarts above another equal-tier item
+        var wordA = new CommandPaletteItem { Id = "a", Title = "Abrir carpeta", Category = "Archivos", Execute = _ => { } };
+        var wordB = new CommandPaletteItem { Id = "b", Title = "Abrir archivo", Category = "Archivos", Execute = _ => { } };
+        var recentResults = CommandPaletteSearch.FilterAndRank([wordA, wordB], "abrir", ["b"]);
+        Assert.Equal("b", recentResults[0].Id);
+    }
+
+    [Fact]
+    public void Search_MatchesEnglishKeywordsEvenWhenTitleIsSpanish()
+    {
+        var dark = new CommandPaletteItem
+        {
+            Id = "theme.dark",
+            Title = "Tema oscuro",
+            Keywords = "theme dark oscuro",
+            Category = "Apariencia",
+            Execute = _ => { }
+        };
+
+        var results = CommandPaletteSearch.FilterAndRank([dark], "dark");
+        Assert.Single(results);
+    }
+
+    [Fact]
+    public void Search_ExcludesUnavailableCommands()
+    {
+        var disabled = new CommandPaletteItem
+        {
+            Id = "disabled",
+            Title = "Pegar",
+            Category = "Archivos",
+            CanExecute = () => false,
+            Execute = _ => { }
+        };
+
+        var results = CommandPaletteSearch.FilterAndRank([disabled], "pegar");
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void LooksLikeFilePath_DetectsDriveAndUncPaths()
+    {
+        Assert.True(CommandPaletteSearch.LooksLikeFilePath(@"C:\Users"));
+        Assert.True(CommandPaletteSearch.LooksLikeFilePath(@"\\server\share"));
+        Assert.False(CommandPaletteSearch.LooksLikeFilePath("oscuro"));
+    }
 }
