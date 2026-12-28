@@ -35,7 +35,7 @@ public class FilePropertiesServiceTests : IDisposable
         Assert.Equal(filePath, props.Path);
         Assert.Equal(_testDir, props.DirectoryPath);
         Assert.False(props.IsDirectory);
-        Assert.Equal("Text File", props.TypeDescription);
+        Assert.False(string.IsNullOrWhiteSpace(props.TypeDescription));
         Assert.True(props.Size > 0);
         Assert.NotNull(props.Created);
         Assert.NotNull(props.Modified);
@@ -438,5 +438,15 @@ public class FilePropertiesServiceTests : IDisposable
         Assert.Null(vmMulti.ReadOnlyCheckState);
         Assert.Null(vmMulti.HiddenCheckState);
         Assert.False(vmMulti.AttributesChanged);
+    }
+
+    [Fact]
+    public void PropertiesLocalizationHelper_TranslatesServiceKeys()
+    {
+        Assert.False(string.IsNullOrWhiteSpace(NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslateTypeDescription("Folder")));
+        Assert.False(string.IsNullOrWhiteSpace(NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslateTypeDescription("type:ext:PDF")));
+        Assert.Equal(NexusExplorer.App.Resources.Strings.AccessAllow, NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslateAccessType("Allow"));
+        Assert.Equal(NexusExplorer.App.Resources.Strings.AccessDeny, NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslateAccessType("Deny"));
+        Assert.Equal(NexusExplorer.App.Resources.Strings.RightFullControl, NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslatePermissions("Full control"));
     }
 }

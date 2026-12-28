@@ -208,8 +208,8 @@ public partial class PropertiesViewModel : ObservableObject
         var props = await _propertiesService.GetPropertiesAsync(item.Path, ct);
 
         ItemName = props.Name;
-        Title = $"Properties - {props.Name}";
-        TypeDescription = props.TypeDescription;
+        Title = Resources.Strings.Format(nameof(Resources.Strings.PropertiesTitleFormat), props.Name);
+        TypeDescription = Helpers.PropertiesLocalizationHelper.TranslateTypeDescription(props.TypeDescription);
         Location = props.DirectoryPath;
         IsDirectory = props.IsDirectory;
         _isLoadingAttributes = true;
@@ -242,14 +242,14 @@ public partial class PropertiesViewModel : ObservableObject
 
         if (props.IsDirectory)
         {
-            SizeText = "Calculating...";
-            ContainsText = "Calculating...";
+            SizeText = Resources.Strings.Calculating;
+            ContainsText = Resources.Strings.Calculating;
             IsCalculatingSize = true;
 
             var progress = new Progress<DirectorySizeProgress>(p =>
             {
                 SizeText = FormatSize(p.CurrentSize);
-                ContainsText = $"{p.FileCount:N0} files, {p.FolderCount:N0} folders";
+                ContainsText = FormatItemCounts(p.FileCount, p.FolderCount);
             });
 
             try
@@ -258,7 +258,7 @@ public partial class PropertiesViewModel : ObservableObject
                 SizeText = FormatSize(result.TotalSize);
                 SizeOnDiskText = result.TotalSizeOnDisk.HasValue ? FormatSize(result.TotalSizeOnDisk.Value) : "";
                 SizeWarningText = FormatSkippedWarning(result.SkippedFolders, result.SkippedFiles);
-                ContainsText = $"{result.FileCount:N0} files, {result.FolderCount:N0} folders";
+                ContainsText = FormatItemCounts(result.FileCount, result.FolderCount);
             }
             catch (OperationCanceledException) { }
             finally
@@ -284,7 +284,18 @@ public partial class PropertiesViewModel : ObservableObject
 
             DetailGroups.Clear();
             foreach (var g in groups)
-                DetailGroups.Add(new DetailGroupViewModel(g.Name, g.Properties));
+            {
+                var translatedProps = g.Properties
+                    .Select(p => new DetailProperty
+                    {
+                        Name = Helpers.PropertiesLocalizationHelper.TranslateDetailPropertyName(p.Name),
+                        Value = Helpers.PropertiesLocalizationHelper.TranslateDetailPropertyValue(p.Name, p.Value)
+                    })
+                    .ToList();
+                DetailGroups.Add(new DetailGroupViewModel(
+                    Helpers.PropertiesLocalizationHelper.TranslateDetailGroupName(g.Name),
+                    translatedProps));
+            }
         }
         catch (OperationCanceledException) { }
         catch { /* details are best-effort */ }
@@ -303,10 +314,17 @@ public partial class PropertiesViewModel : ObservableObject
             ct.ThrowIfCancellationRequested();
 
             SecurityOwnerText = info.Owner ?? "";
-            SecurityNote = info.Note;
+            SecurityNote = Helpers.PropertiesLocalizationHelper.TranslateSecurityNote(info.Note);
             SecurityEntries.Clear();
             foreach (var e in info.Entries)
-                SecurityEntries.Add(e);
+            {
+                SecurityEntries.Add(new SecurityEntry
+                {
+                    Principal = e.Principal,
+                    Permissions = Helpers.PropertiesLocalizationHelper.TranslatePermissions(e.Permissions),
+                    AccessType = Helpers.PropertiesLocalizationHelper.TranslateAccessType(e.AccessType)
+                });
+            }
         }
         catch (OperationCanceledException) { }
         catch { /* security is best-effort */ }
@@ -321,9 +339,11 @@ public partial class PropertiesViewModel : ObservableObject
         var fileCount = _items.Count(i => i.Type == FileSystemItemType.File);
         var folderCount = _items.Count(i => i.Type == FileSystemItemType.Directory);
 
-        ItemName = $"{_items.Count} items selected";
-        Title = $"Properties - {_items.Count} items";
-        TypeDescription = "Multiple items";
+        ItemName = Resources.Strings.Format(nameof(Resources.Strings.ItemsSelectedFormat), _items.Count);
+        Title = Resources.Strings.Format(
+            nameof(Resources.Strings.PropertiesTitleFormat),
+            Resources.Strings.Format(nameof(Resources.Strings.PropertiesItemsCountFormat), _items.Count));
+        TypeDescription = Resources.Strings.MultipleItems;
         Location = Path.GetDirectoryName(_items[0].Path) ?? "";
         IsDirectory = false;
         CreatedText = "";
@@ -333,7 +353,7 @@ public partial class PropertiesViewModel : ObservableObject
         ContainsText = FormatItemCounts(fileCount, folderCount);
 
         // Calculate total size
-        SizeText = "Calculating...";
+        SizeText = Resources.Strings.Calculating;
         IsCalculatingSize = true;
 
         long totalSize = 0;
@@ -366,7 +386,10 @@ public partial class PropertiesViewModel : ObservableObject
             }
 
             SizeText = FormatSize(totalSize);
-            ContainsText = FormatItemCounts(fileCount, folderCount) + $" ({totalFiles:N0} files, {totalFolders:N0} folders total)";
+            ContainsText = FormatItemCounts(fileCount, folderCount)
+                + Resources.Strings.Format(
+                    nameof(Resources.Strings.TotalCountsSuffixFormat),
+                    FormatItemCounts(totalFiles, totalFolders));
         }
         catch (OperationCanceledException) { }
         finally
@@ -594,10 +617,18 @@ public partial class PropertiesViewModel : ObservableObject
 
     private static string FormatItemCounts(int files, int folders)
     {
-        var parts = new List<string>();
-        if (files > 0) parts.Add($"{files} file{(files != 1 ? "s" : "")}");
-        if (folders > 0) parts.Add($"{folders} folder{(folders != 1 ? "s" : "")}");
-        return string.Join(", ", parts);
+        var filePart = files <= 0 ? null
+            : files == 1
+                ? Resources.Strings.FileSingleCount
+                : Resources.Strings.Format(nameof(Resources.Strings.FilePluralCountFormat), files);
+        var folderPart = folders <= 0 ? null
+            : folders == 1
+                ? Resources.Strings.FolderSingleCount
+                : Resources.Strings.Format(nameof(Resources.Strings.FolderPluralCountFormat), folders);
+
+        if (filePart is not null && folderPart is not null)
+            return Resources.Strings.Format(nameof(Resources.Strings.FileAndFolderCountsFormat), filePart, folderPart);
+        return filePart ?? folderPart ?? "";
     }
 }
 

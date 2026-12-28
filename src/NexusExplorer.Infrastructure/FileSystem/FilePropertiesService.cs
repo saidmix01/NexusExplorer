@@ -51,7 +51,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
         if (File.Exists(path))
         {
             var info = new FileInfo(path);
-            var typeDesc = GetFileTypeDescription(info.Extension);
+            var typeDesc = GetFileTypeDescription(info.FullName, info.Extension);
             var clusterSize = TryGetClusterSize(info.FullName);
             return new FileProperties
             {
@@ -96,7 +96,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
             if (isFile)
             {
                 var fi = new FileInfo(path);
-                fileProps.Add(new DetailProperty { Name = "Item type", Value = GetFileTypeDescription(fi.Extension) });
+                fileProps.Add(new DetailProperty { Name = "Item type", Value = GetFileTypeDescription(fi.FullName, fi.Extension) });
                 fileProps.Add(new DetailProperty { Name = "Folder path", Value = fi.DirectoryName ?? "" });
                 fileProps.Add(new DetailProperty { Name = "Size", Value = FormatSize(fi.Length) });
                 fileProps.Add(new DetailProperty { Name = "Date created", Value = FormatDate(fi.CreationTime) });
@@ -149,13 +149,13 @@ public sealed class FilePropertiesService : IFilePropertiesService
             if (OperatingSystem.IsWindows())
                 return GetWindowsSecurity(path);
 
-            // Non-Windows: expose the POSIX owner and a note (full ACL editing isn't offered).
+            // Non-Windows: expose the POSIX owner and a fixed key (full ACL editing isn't offered).
             var owner = TryGetOwner(path);
             return new SecurityInfo
             {
                 Owner = owner,
                 Entries = [],
-                Note = "Detailed per-user permissions are only available on Windows."
+                Note = "security:windows-only"
             };
         }, cancellationToken);
     }
@@ -193,7 +193,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
         }
         catch (Exception ex)
         {
-            return new SecurityInfo { Note = $"Unable to read permissions: {ex.Message}" };
+            return new SecurityInfo { Note = $"security:error:{ex.Message}" };
         }
     }
 
@@ -486,39 +486,49 @@ public sealed class FilePropertiesService : IFilePropertiesService
         }, cancellationToken);
     }
 
-    private static string GetFileTypeDescription(string? extension)
+    private static string GetFileTypeDescription(string fullPath, string? extension)
     {
-        if (string.IsNullOrEmpty(extension)) return "File";
-
-        return extension.ToLowerInvariant() switch
+        if (OperatingSystem.IsWindows())
         {
-            ".cs" => "C# Source File",
-            ".js" => "JavaScript File",
-            ".ts" => "TypeScript File",
-            ".json" => "JSON File",
-            ".xml" => "XML File",
-            ".html" => "HTML File",
-            ".css" => "CSS File",
-            ".txt" => "Text File",
-            ".md" => "Markdown File",
-            ".pdf" => "PDF Document",
-            ".doc" or ".docx" => "Word Document",
-            ".xls" or ".xlsx" => "Excel Spreadsheet",
-            ".png" => "PNG Image",
-            ".jpg" or ".jpeg" => "JPEG Image",
-            ".gif" => "GIF Image",
-            ".svg" => "SVG Image",
-            ".zip" => "ZIP Archive",
-            ".rar" => "RAR Archive",
-            ".7z" => "7-Zip Archive",
-            ".exe" => "Executable",
-            ".dll" => "Dynamic Link Library",
-            ".sln" or ".slnx" => "Visual Studio Solution",
-            ".csproj" => "C# Project File",
-            ".mp3" => "MP3 Audio",
-            ".mp4" => "MP4 Video",
-            ".avi" => "AVI Video",
-            _ => $"{extension.TrimStart('.').ToUpperInvariant()} File"
-        };
+            try
+            {
+                var shfi = new SHFILEINFOW();
+                const uint ShgfiTypeName = 0x000000400;
+                var res = SHGetFileInfoW(fullPath, 0, ref shfi, (uint)Marshal.SizeOf<SHFILEINFOW>(), ShgfiTypeName);
+                if (res != IntPtr.Zero && !string.IsNullOrWhiteSpace(shfi.szTypeName))
+                    return shfi.szTypeName;
+            }
+            catch
+            {
+                // Fall back to extension key below.
+            }
+        }
+
+        if (string.IsNullOrEmpty(extension))
+            return "type:file";
+
+        return "type:ext:" + extension.TrimStart('.').ToUpperInvariant();
     }
+
+    [SupportedOSPlatform("windows")]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct SHFILEINFOW
+    {
+        public IntPtr hIcon;
+        public int iIcon;
+        public uint dwAttributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szDisplayName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
+        public string szTypeName;
+    }
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SHGetFileInfoW(
+        string pszPath,
+        uint dwFileAttributes,
+        ref SHFILEINFOW psfi,
+        uint cbFileInfo,
+        uint uFlags);
 }
