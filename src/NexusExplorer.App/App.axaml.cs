@@ -287,14 +287,18 @@ public partial class App : Application
     {
         if (_mainWindow is null) return;
         _trayMenu?.Hide();
+        bool wasMinimized = _mainWindow.WindowState == WindowState.Minimized;
         _mainWindow.Show();
         // Only un-minimize; preserve a maximized window instead of forcing it back to Normal.
-        if (_mainWindow.WindowState == WindowState.Minimized)
+        if (wasMinimized)
             _mainWindow.WindowState = WindowState.Normal;
-        // Briefly toggle Topmost so Windows brings a tray-restored window to the foreground reliably.
-        _mainWindow.Topmost = true;
+
+        if (OperatingSystem.IsWindows() && _mainWindow.TryGetPlatformHandle()?.Handle is { } hwnd && hwnd != IntPtr.Zero)
+        {
+            NexusExplorer.Platform.Windows.WindowsWindowActivator.BringToForeground(hwnd, wasMinimized);
+        }
+
         _mainWindow.Activate();
-        _mainWindow.Topmost = false;
         // Tray icon stays visible at all times.
     }
 
