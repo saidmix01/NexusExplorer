@@ -465,4 +465,10 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="CategoryFolders"><value>Folders</value></data>
   <data name="GoToHome"><value>Go to Home</value></data>
   <data name="CommandOpenPathFormat"><value>Open '{0}'</value></data>
+
+  <!-- Empty States -->
+  <data name="EmptyRecycleBinMessage"><value>The Recycle Bin is empty</value></data>
+  <data name="EmptyHiddenSingle"><value>There is 1 hidden item</value></data>
+  <data name="EmptyHiddenPluralFormat"><value>There are {0} hidden items</value></data>
+  <data name="ShowHiddenFilesButton"><value>Show hidden files</value></data>
 </root>

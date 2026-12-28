@@ -465,4 +465,10 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="CategoryFolders"><value>Carpetas</value></data>
   <data name="GoToHome"><value>Ir a Inicio</value></data>
   <data name="CommandOpenPathFormat"><value>Abrir '{0}'</value></data>
+
+  <!-- Estados vacíos -->
+  <data name="EmptyRecycleBinMessage"><value>La papelera está vacía</value></data>
+  <data name="EmptyHiddenSingle"><value>Hay 1 elemento oculto</value></data>
+  <data name="EmptyHiddenPluralFormat"><value>Hay {0} elementos ocultos</value></data>
+  <data name="ShowHiddenFilesButton"><value>Mostrar ocultos</value></data>
 </root>

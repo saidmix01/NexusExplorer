@@ -2472,9 +2472,11 @@ public partial class MainWindowViewModel : ObservableObject
             }
 
             // Filter hidden files if the option is disabled
+            var allItemsList = resultItems as IList<FileSystemItem> ?? resultItems.ToList();
+            HiddenItemsCount = ShowHiddenFiles ? 0 : allItemsList.Count(i => i.IsHidden);
             var filteredItems = ShowHiddenFiles
-                ? resultItems.ToList()
-                : resultItems.Where(i => !i.IsHidden).ToList();
+                ? allItemsList.ToList()
+                : allItemsList.Where(i => !i.IsHidden).ToList();
 
             // Stamp the custom folder color onto directory items so the UI can show a color
             // swatch and sort/group by color without querying the service per item.
@@ -3391,6 +3393,55 @@ public partial class MainWindowViewModel : ObservableObject
             }
         }, token);
     }
+
+    [ObservableProperty]
+    private int _hiddenItemsCount;
+
+    partial void OnHiddenItemsCountChanged(int value) => NotifyEmptyStateProperties();
+
+    partial void OnIsEmptyChanged(bool value) => NotifyEmptyStateProperties();
+
+    public void NotifyEmptyStateProperties()
+    {
+        OnPropertyChanged(nameof(ShowEmptyOverlay));
+        OnPropertyChanged(nameof(EmptyStateSymbol));
+        OnPropertyChanged(nameof(EmptyStateMessage));
+        OnPropertyChanged(nameof(ShowEmptyCreateButtons));
+        OnPropertyChanged(nameof(ShowEmptyHiddenButton));
+    }
+
+    public bool ShowEmptyOverlay => IsEmpty && !HasError && !IsLoading && !IsHomeView;
+
+    public FluentIcons.Common.Symbol EmptyStateSymbol => IsRecycleBinView
+        ? FluentIcons.Common.Symbol.Delete
+        : IsSearchActive
+            ? FluentIcons.Common.Symbol.Search
+            : HiddenItemsCount > 0
+                ? FluentIcons.Common.Symbol.EyeOff
+                : FluentIcons.Common.Symbol.FolderOpen;
+
+    public string EmptyStateMessage
+    {
+        get
+        {
+            if (IsRecycleBinView) return Resources.Strings.EmptyRecycleBinMessage;
+            if (IsSearchActive) return Resources.Strings.NoItemsFound;
+            if (HiddenItemsCount > 0)
+            {
+                return HiddenItemsCount == 1
+                    ? Resources.Strings.EmptyHiddenSingle
+                    : Resources.Strings.Format(nameof(Resources.Strings.EmptyHiddenPluralFormat), HiddenItemsCount);
+            }
+            return Resources.Strings.FolderIsEmpty;
+        }
+    }
+
+    public bool ShowEmptyCreateButtons =>
+        ShowEmptyOverlay && !IsRecycleBinView && !IsSearchActive && HiddenItemsCount == 0
+        && CanModifyCurrentDirectory && !VirtualPaths.IsVirtual(CurrentPath);
+
+    public bool ShowEmptyHiddenButton =>
+        ShowEmptyOverlay && !IsRecycleBinView && !IsSearchActive && HiddenItemsCount > 0;
 
     public ToastViewModel Toast { get; }
 

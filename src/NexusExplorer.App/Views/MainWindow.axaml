@@ -1322,9 +1322,38 @@
                                                 <TextBlock Classes="nexusLoading" Text="{x:Static res:Strings.Loading}" IsVisible="{Binding IsLoading}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
-                                                <TextBlock Text="{x:Static res:Strings.FolderIsEmpty}" IsVisible="{Binding IsEmpty}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           FontSize="14" Foreground="{DynamicResource NexusTextTertiary}" />
+                                                <StackPanel IsVisible="{Binding ShowEmptyOverlay}"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            Spacing="10">
+                                                    <fluent:SymbolIcon Symbol="{Binding EmptyStateSymbol}"
+                                                                       FontSize="32"
+                                                                       HorizontalAlignment="Center"
+                                                                       IsHitTestVisible="False"
+                                                                       Foreground="{DynamicResource NexusTextTertiary}" />
+                                                    <TextBlock Text="{Binding EmptyStateMessage}"
+                                                               HorizontalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               FontSize="14"
+                                                               Foreground="{DynamicResource NexusTextTertiary}" />
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="8"
+                                                                HorizontalAlignment="Center"
+                                                                IsVisible="{Binding ShowEmptyCreateButtons}">
+                                                        <Button Classes="secondaryBtn"
+                                                                Content="{x:Static res:Strings.NewFolder}"
+                                                                Command="{Binding CreateFolderCommand}" />
+                                                        <Button Classes="secondaryBtn"
+                                                                Content="{x:Static res:Strings.Paste}"
+                                                                IsVisible="{Binding CanPaste}"
+                                                                Command="{Binding PasteCommand}" />
+                                                    </StackPanel>
+                                                    <Button Classes="secondaryBtn"
+                                                            HorizontalAlignment="Center"
+                                                            IsVisible="{Binding ShowEmptyHiddenButton}"
+                                                            Content="{x:Static res:Strings.ShowHiddenFilesButton}"
+                                                            Command="{Binding ToggleShowHiddenFilesCommand}" />
+                                                </StackPanel>
                                                 <StackPanel IsVisible="{Binding HasError}"
                                                             HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
                                                     <TextBlock Text="&#x26A0;" FontSize="32" HorizontalAlignment="Center"

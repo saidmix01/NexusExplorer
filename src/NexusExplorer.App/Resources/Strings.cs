@@ -465,4 +465,10 @@ public static class Strings
     public static string CategoryFolders => Get(nameof(CategoryFolders));
     public static string GoToHome => Get(nameof(GoToHome));
     public static string CommandOpenPathFormat => Get(nameof(CommandOpenPathFormat));
+
+    // === Empty States ===
+    public static string EmptyRecycleBinMessage => Get(nameof(EmptyRecycleBinMessage));
+    public static string EmptyHiddenSingle => Get(nameof(EmptyHiddenSingle));
+    public static string EmptyHiddenPluralFormat => Get(nameof(EmptyHiddenPluralFormat));
+    public static string ShowHiddenFilesButton => Get(nameof(ShowHiddenFilesButton));
 }
