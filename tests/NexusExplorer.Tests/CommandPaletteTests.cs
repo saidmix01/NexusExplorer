@@ -157,4 +157,55 @@ public class CommandPaletteTests
         Assert.True(CommandPaletteSearch.LooksLikeFilePath(@"\\server\share"));
         Assert.False(CommandPaletteSearch.LooksLikeFilePath("oscuro"));
     }
+
+    [Fact]
+    public void Palette_SetsHasOpenDialog_AndDoesNotOpenDuringRenameOrDialog()
+    {
+        var vm = CreateVm();
+        Assert.False(vm.HasOpenDialog);
+
+        vm.OpenCommandPalette();
+        Assert.True(vm.CommandPalette.IsOpen);
+        Assert.True(vm.HasOpenDialog);
+
+        vm.CommandPalette.Close();
+        Assert.False(vm.CommandPalette.IsOpen);
+        Assert.False(vm.HasOpenDialog);
+
+        vm.IsRenaming = true;
+        vm.OpenCommandPalette();
+        Assert.False(vm.CommandPalette.IsOpen);
+    }
+
+    [Fact]
+    public void Palette_CtrlEnterOnFolder_OpensInNewTab()
+    {
+        string? openedPath = null;
+        bool? openedNewTab = null;
+        var folderItem = new CommandPaletteItem
+        {
+            Id = "folder.pinned:C:\\Docs",
+            Title = "Docs",
+            Subtitle = @"C:\Docs",
+            Category = "Folders",
+            IsFolder = true,
+            Execute = newTab =>
+            {
+                openedPath = @"C:\Docs";
+                openedNewTab = newTab;
+            }
+        };
+
+        var palette = new CommandPaletteViewModel(
+            () => [folderItem],
+            () => [],
+            (_, _) => { });
+
+        palette.Open();
+        palette.ExecuteSelected(openInNewTab: true);
+
+        Assert.Equal(@"C:\Docs", openedPath);
+        Assert.True(openedNewTab);
+        Assert.False(palette.IsOpen);
+    }
 }

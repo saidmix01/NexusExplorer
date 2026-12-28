@@ -1991,6 +1991,13 @@
         </Panel>
 
         <!-- ============================================================ -->
+        <!-- COMMAND PALETTE (Ctrl+Shift+P, top-centered)                 -->
+        <!-- ============================================================ -->
+        <viewControls:CommandPaletteView x:Name="CommandPaletteOverlay"
+                                         DataContext="{Binding CommandPalette}"
+                                         ZIndex="60" />
+
+        <!-- ============================================================ -->
         <!-- FILE OPERATION CENTER (expanded, non-blocking)               -->
         <!-- ============================================================ -->
         <Border Classes="nexusToast" IsVisible="{Binding IsFileOperationCenterVisible}"

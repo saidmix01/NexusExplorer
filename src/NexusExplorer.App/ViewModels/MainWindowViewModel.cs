@@ -361,7 +361,8 @@ public partial class MainWindowViewModel : ObservableObject
         IsGroupDialogVisible ||
         IsMoveToDialogVisible ||
         IsConflictResolutionVisible ||
-        IsQuickLookVisible;
+        IsQuickLookVisible ||
+        CommandPalette.IsOpen;
 
     partial void OnCurrentPathChanged(string value)
     {
@@ -826,6 +827,23 @@ public partial class MainWindowViewModel : ObservableObject
                 // scripts/commands instead of only describing them.
                 runCommandAsync: command => RunProjectCommandInTerminalAsync(command));
         Toast = new ToastViewModel(UndoByIdFromToastAsync);
+        CommandPalette = new CommandPaletteViewModel(
+            buildBaseItems: () => Helpers.CommandPaletteRegistry.BuildCommands(this),
+            getPinnedFolderPaths: () =>
+            {
+                var favs = FindGroup(SidebarGroupIds.Favorites)?.Items
+                    .Where(i => !VirtualPaths.IsVirtual(i.Path))
+                    .Select(i => i.Path)
+                    .ToList();
+                return favs ?? [];
+            },
+            openFolder: OpenLocationFromPalette,
+            recentFoldersService: _recentFoldersService);
+        CommandPalette.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(CommandPaletteViewModel.IsOpen))
+                OnPropertyChanged(nameof(HasOpenDialog));
+        };
         Home = new HomeViewModel(
             getPinnedItems: () => FindGroup(SidebarGroupIds.Favorites)?.Items ?? [],
             getDriveItems: () =>
@@ -949,6 +967,7 @@ public partial class MainWindowViewModel : ObservableObject
         SecondaryPane = new FilePaneViewModel("Secondary", null!, null!) { IsActive = false };
         ActivePane = PrimaryPane;
         Toast = new ToastViewModel(_ => Task.FromResult(UndoResult.NoOperation()));
+        CommandPalette = new CommandPaletteViewModel(() => [], () => [], (_, _) => { });
         Home = new HomeViewModel();
         _fileSystemService = null!;
         _tabService = null!;
@@ -3374,6 +3393,14 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     public ToastViewModel Toast { get; }
+
+    public CommandPaletteViewModel CommandPalette { get; }
+
+    public void OpenCommandPalette()
+    {
+        if (HasOpenDialog || IsRenaming) return;
+        CommandPalette.Open();
+    }
 
     public HomeViewModel Home { get; }
 

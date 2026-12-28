@@ -96,6 +96,16 @@ public partial class MainWindow : Window
                     await clipboard.SetTextAsync(text);
             };
 
+            vm.CommandPalette.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(CommandPaletteViewModel.IsOpen) && !vm.CommandPalette.IsOpen)
+                {
+                    var prev = _palettePreviousFocus as Control;
+                    _palettePreviousFocus = null;
+                    if (prev is not null)
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => prev.Focus());
+                }
+            };
             vm.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName is nameof(MainWindowViewModel.LayoutMode)
@@ -1116,6 +1126,7 @@ public partial class MainWindow : Window
 
     private DateTime _lastTypeAheadUtc;
     private DateTime _lastQuickLookToggleUtc;
+    private IInputElement? _palettePreviousFocus;
 
     private nint WndProcHook(nint hWnd, uint msg, nint wParam, nint lParam, ref bool handled)
     {
@@ -1137,6 +1148,27 @@ public partial class MainWindow : Window
     private void OnWindowPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;
+
+        // Ctrl+Shift+P opens/closes the Command Palette even when Terminal has focus (never reaches PowerShell).
+        if (e.Key == Key.P && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            if (vm.CommandPalette.IsOpen)
+            {
+                vm.CommandPalette.Close();
+                e.Handled = true;
+                return;
+            }
+
+            if (!vm.HasOpenDialog && !vm.IsRenaming)
+            {
+                _palettePreviousFocus = FocusManager?.GetFocusedElement();
+                vm.OpenCommandPalette();
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    CommandPaletteOverlay.FocusSearchBox());
+                e.Handled = true;
+                return;
+            }
+        }
 
         // Quick Look overlay handles Space / Escape / Arrow navigation first.
         if (vm.IsQuickLookVisible)
