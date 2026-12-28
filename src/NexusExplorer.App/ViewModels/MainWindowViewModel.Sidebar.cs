@@ -34,6 +34,14 @@ public partial class MainWindowViewModel
 
             // FAVORITES group
             var favorites = CreateSystemGroup(SidebarGroupIds.Favorites, Strings.SidebarFavorites, persistedGroups);
+            favorites.Items.Add(new NavigationItem
+            {
+                Name = Strings.LocHome,
+                Path = VirtualPaths.Home,
+                IconKey = "home",
+                Kind = NavigationItemKind.SpecialLocation,
+                Section = NavigationSection.Favorites
+            });
             var quickAccess = _platformService.GetQuickAccessFolders();
             foreach (var item in quickAccess)
                 favorites.Items.Add(LocalizeQuickAccessItem(item));
@@ -170,7 +178,9 @@ public partial class MainWindowViewModel
     {
         var localizedName = item.IconKey?.ToLowerInvariant() switch
         {
-            "home" => Strings.LocHome,
+            "home" => Path.GetFileName(item.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) is { Length: > 0 } userFolderName
+                ? userFolderName
+                : Environment.UserName,
             "desktop" => Strings.LocDesktop,
             "documents" => Strings.LocDocuments,
             "downloads" => Strings.LocDownloads,

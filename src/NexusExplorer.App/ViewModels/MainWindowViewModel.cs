@@ -365,6 +365,12 @@ public partial class MainWindowViewModel : ObservableObject
     {
         PrimaryPane.CurrentPath = value;
         OnPropertyChanged(nameof(IsRecycleBinView));
+        OnPropertyChanged(nameof(IsHomeView));
+        OnPropertyChanged(nameof(IsFilesViewVisible));
+        OnPropertyChanged(nameof(IsProjectViewVisible));
+        OnPropertyChanged(nameof(IsActionBarVisible));
+        OnPropertyChanged(nameof(IsPreviewPanelVisible));
+        OnPropertyChanged(nameof(IsStatusBarVisible));
         OnPropertyChanged(nameof(CanModifyCurrentDirectory));
         UpdateActiveSidebarItem(value);
         CutSelectedCommand.NotifyCanExecuteChanged();
@@ -626,6 +632,9 @@ public partial class MainWindowViewModel : ObservableObject
     partial void OnContentModeChanged(ExplorerContentMode value)
     {
         OnPropertyChanged(nameof(IsProjectToggleVisible));
+        OnPropertyChanged(nameof(IsFilesViewVisible));
+        OnPropertyChanged(nameof(IsProjectViewVisible));
+        OnPropertyChanged(nameof(IsActionBarVisible));
 
         // Persist on the active tab like the other per-tab view state.
         if (_tabService?.ActiveTab is { } tab)
@@ -813,6 +822,7 @@ public partial class MainWindowViewModel : ObservableObject
                 // scripts/commands instead of only describing them.
                 runCommandAsync: command => RunProjectCommandInTerminalAsync(command));
         Toast = new ToastViewModel(UndoByIdFromToastAsync);
+        Home = new HomeViewModel();
         _historyService.HistoryChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(CanUndo));
@@ -908,6 +918,7 @@ public partial class MainWindowViewModel : ObservableObject
         SecondaryPane = new FilePaneViewModel("Secondary", null!, null!) { IsActive = false };
         ActivePane = PrimaryPane;
         Toast = new ToastViewModel(_ => Task.FromResult(UndoResult.NoOperation()));
+        Home = new HomeViewModel();
         _fileSystemService = null!;
         _tabService = null!;
         _platformService = null!;
@@ -998,6 +1009,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     partial void OnIsPreviewVisibleChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsPreviewPanelVisible));
         if (value && SelectedItem is not null)
             LoadPreviewAsync(SelectedItem);
         else if (!value)
@@ -2367,7 +2379,23 @@ public partial class MainWindowViewModel : ObservableObject
         {
             IEnumerable<FileSystemItem> resultItems;
 
-            if (path == VirtualPaths.ThisPC)
+            if (path == VirtualPaths.Home)
+            {
+                _fileWatcherService.StopWatching();
+                IsLoading = false;
+                IsEmpty = false;
+                HasError = false;
+                if (ReferenceEquals(ActivePane, PrimaryPane))
+                {
+                    PrimaryPane.ItemCount = 0;
+                    PrimaryPane.IsEmpty = false;
+                    ItemCount = 0;
+                    StatusText = string.Empty;
+                }
+                await Home.RefreshAsync(ct);
+                return;
+            }
+            else if (path == VirtualPaths.ThisPC)
             {
                 // Load drives as FileSystemItems for This PC view
                 resultItems = await LoadThisPCItemsAsync(ct);
@@ -3235,6 +3263,15 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     public ToastViewModel Toast { get; }
+
+    public HomeViewModel Home { get; }
+
+    public bool IsHomeView => CurrentPath == VirtualPaths.Home;
+    public bool IsFilesViewVisible => !IsHomeView && ContentMode == ExplorerContentMode.Files;
+    public bool IsProjectViewVisible => !IsHomeView && ContentMode == ExplorerContentMode.Project;
+    public bool IsActionBarVisible => !IsHomeView && ContentMode == ExplorerContentMode.Files;
+    public bool IsPreviewPanelVisible => !IsHomeView && IsPreviewVisible;
+    public bool IsStatusBarVisible => !IsHomeView;
 
     private async Task<UndoResult> UndoByIdFromToastAsync(Guid operationId)
     {

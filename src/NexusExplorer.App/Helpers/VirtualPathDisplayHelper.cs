@@ -21,6 +21,7 @@ public static class VirtualPathDisplayHelper
 
         return path switch
         {
+            VirtualPaths.Home => Strings.Get(nameof(Strings.LocHome), culture),
             VirtualPaths.ThisPC => Strings.Get(nameof(Strings.LocThisPC), culture),
             VirtualPaths.Network => Strings.Get(nameof(Strings.LocNetwork), culture),
             VirtualPaths.RecycleBin => Strings.Get(nameof(Strings.LocRecycleBin), culture),

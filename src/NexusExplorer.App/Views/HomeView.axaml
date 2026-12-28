@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:NexusExplorer.App.ViewModels"
+             mc:Ignorable="d"
+             x:Class="NexusExplorer.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto"
+                  Padding="24,20">
+        <StackPanel Spacing="24" />
+    </ScrollViewer>
+</UserControl>

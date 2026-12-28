@@ -1074,7 +1074,7 @@
                                     <!-- Contextual file action bar (~40px) inside the file list card -->
                                     <Border Grid.Row="0" Height="40" Padding="10,4"
                                             BorderBrush="{DynamicResource NexusBorder}" BorderThickness="0,0,0,1"
-                                            IsVisible="{Binding ContentMode, Converter={x:Static vm:IsFilesContentModeConverter.Instance}}">
+                                            IsVisible="{Binding IsActionBarVisible}">
                                         <Border.Styles>
                                             <Style Selector="Button.actionBarBtn">
                                                 <Setter Property="Height" Value="28" />
@@ -1337,11 +1337,15 @@
                                                 <!-- FileView (handles all view modes internally) -->
                                                 <views:FileView DataContext="{Binding}"
                                                                 Classes.loading="{Binding IsLoading}"
-                                                                IsVisible="{Binding ContentMode, Converter={x:Static vm:IsFilesContentModeConverter.Instance}}" />
+                                                                IsVisible="{Binding IsFilesViewVisible}" />
+
+                                                <!-- Home View (shell:Home) -->
+                                                <views:HomeView DataContext="{Binding $parent[Window].DataContext.Home}"
+                                                                IsVisible="{Binding $parent[Window].DataContext.IsHomeView, FallbackValue=False}" />
 
                                                 <!-- Project Explorer: logical view, alternative to the file listing. -->
                                                 <views:ProjectExplorerView DataContext="{Binding ProjectExplorer}"
-                                                                           IsVisible="{Binding $parent[Window].DataContext.ContentMode, Converter={x:Static vm:IsProjectContentModeConverter.Instance}, FallbackValue=False}" />
+                                                                           IsVisible="{Binding $parent[Window].DataContext.IsProjectViewVisible, FallbackValue=False}" />
 
                                                 <!-- Rubber-band selection rectangle -->
                                                 <Border Name="RubberBand" IsVisible="False"
@@ -1428,7 +1432,7 @@
                             <Border Grid.Column="2" Background="{DynamicResource NexusGlassSurface}"
                                     BorderBrush="{DynamicResource NexusGlassBorder}" BorderThickness="1"
                                     CornerRadius="16" ClipToBounds="True"
-                                    Name="PreviewPanel" IsVisible="{Binding IsPreviewVisible}">
+                                    Name="PreviewPanel" IsVisible="{Binding IsPreviewPanelVisible}">
                                 <Grid RowDefinitions="Auto,*">
                                     <!-- Preview header (always pinned top) -->
                                     <Border Grid.Row="0" Padding="16,14,16,10"
@@ -1594,7 +1598,8 @@
                 <!-- ROW 3: STATUS BAR (simplified, no duplicates)            -->
                 <!-- ====================================================== -->
                 <Border Grid.Row="3" Padding="18,5,18,8"
-                        Background="Transparent">
+                        Background="Transparent"
+                        IsVisible="{Binding IsStatusBarVisible}">
                     <Grid ColumnDefinitions="*,Auto,Auto">
                         <!-- Left: Status text (single source of truth) -->
                         <TextBlock Grid.Column="0"
