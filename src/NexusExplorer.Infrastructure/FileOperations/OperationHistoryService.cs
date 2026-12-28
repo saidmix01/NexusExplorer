@@ -67,6 +67,17 @@ public sealed class OperationHistoryService : IOperationHistoryService
         HistoryChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public Task<UndoResult> UndoAsync(Guid operationId, CancellationToken cancellationToken = default)
+    {
+        if (_history.Count == 0)
+            return Task.FromResult(UndoResult.NoOperation());
+
+        if (_history.Peek().Id != operationId)
+            return Task.FromResult(UndoResult.Failed("This operation is no longer the most recent action and cannot be undone."));
+
+        return UndoAsync(cancellationToken);
+    }
+
     public async Task<UndoResult> UndoAsync(CancellationToken cancellationToken = default)
     {
         if (_history.Count == 0)

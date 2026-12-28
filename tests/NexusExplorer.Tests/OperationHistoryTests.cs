@@ -360,4 +360,92 @@ public class OperationHistoryTests : IDisposable
 
         Assert.False(_sut.CanUndo);
     }
+
+    // --- Undo by operation Id (1.1) ---
+
+    [Fact]
+    public async Task UndoAsync_ById_SucceedsWhenTopOperationMatches()
+    {
+        var file = Path.Combine(_testDir, "byid.txt");
+        File.WriteAllText(file, "");
+
+        var op = new UndoableOperation
+        {
+            Type = UndoOperationType.CreateFile,
+            Description = "Create byid.txt",
+            Entries = [new UndoEntry { SourcePath = file, DestinationPath = file }]
+        };
+        _sut.AddOperation(op);
+
+        var result = await _sut.UndoAsync(op.Id);
+
+        Assert.True(result.Success);
+        Assert.False(File.Exists(file));
+        Assert.False(_sut.CanUndo);
+    }
+
+    [Fact]
+    public async Task UndoAsync_ById_ReturnsErrorAndLeavesHistoryUntouched_WhenNotLatest()
+    {
+        var file1 = Path.Combine(_testDir, "first.txt");
+        var file2 = Path.Combine(_testDir, "second.txt");
+        File.WriteAllText(file1, "");
+        File.WriteAllText(file2, "");
+
+        var op1 = new UndoableOperation
+        {
+            Type = UndoOperationType.CreateFile,
+            Description = "Create first.txt",
+            Entries = [new UndoEntry { SourcePath = file1, DestinationPath = file1 }]
+        };
+        var op2 = new UndoableOperation
+        {
+            Type = UndoOperationType.CreateFile,
+            Description = "Create second.txt",
+            Entries = [new UndoEntry { SourcePath = file2, DestinationPath = file2 }]
+        };
+        _sut.AddOperation(op1);
+        _sut.AddOperation(op2);
+
+        var result = await _sut.UndoAsync(op1.Id);
+
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+        Assert.True(File.Exists(file1));
+        Assert.True(File.Exists(file2));
+        Assert.True(_sut.CanUndo);
+        Assert.Equal("Undo Create second.txt", _sut.UndoDescription);
+    }
+
+    [Fact]
+    public async Task UndoAsync_ById_CalledTwice_UndoesOnlyOnce()
+    {
+        var file1 = Path.Combine(_testDir, "older.txt");
+        var file2 = Path.Combine(_testDir, "newer.txt");
+        File.WriteAllText(file1, "");
+        File.WriteAllText(file2, "");
+
+        var op1 = new UndoableOperation
+        {
+            Type = UndoOperationType.CreateFile,
+            Description = "Create older.txt",
+            Entries = [new UndoEntry { SourcePath = file1, DestinationPath = file1 }]
+        };
+        var op2 = new UndoableOperation
+        {
+            Type = UndoOperationType.CreateFile,
+            Description = "Create newer.txt",
+            Entries = [new UndoEntry { SourcePath = file2, DestinationPath = file2 }]
+        };
+        _sut.AddOperation(op1);
+        _sut.AddOperation(op2);
+
+        var firstCall = await _sut.UndoAsync(op2.Id);
+        var secondCall = await _sut.UndoAsync(op2.Id);
+
+        Assert.True(firstCall.Success);
+        Assert.False(File.Exists(file2));
+        Assert.False(secondCall.Success);
+        Assert.True(File.Exists(file1));
+    }
 }

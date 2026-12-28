@@ -38,6 +38,13 @@ public interface IOperationHistoryService
     Task<UndoResult> UndoAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Undoes the specified operation only if it is still the most recent operation in history.
+    /// Returns a failure result without modifying history if another operation occurred after it
+    /// or if it was already undone.
+    /// </summary>
+    Task<UndoResult> UndoAsync(Guid operationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Redoes the last undone operation.
     /// Returns a result describing what happened.
     /// </summary>
@@ -72,6 +79,11 @@ public enum UndoOperationType
 /// </summary>
 public sealed class UndoableOperation
 {
+    /// <summary>
+    /// Unique identifier for this operation instance.
+    /// </summary>
+    public Guid Id { get; init; } = Guid.NewGuid();
+
     public required UndoOperationType Type { get; init; }
 
     /// <summary>
