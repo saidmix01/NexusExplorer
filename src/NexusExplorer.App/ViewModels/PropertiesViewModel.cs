@@ -204,6 +204,10 @@ public partial class PropertiesViewModel : ObservableObject
         OwnerText = props.Owner ?? "";
         OpensWithText = props.OpensWith ?? "";
 
+        // Launch Details and Security immediately so large folders don't block those tabs.
+        _ = LoadDetailsAsync(item.Path, ct);
+        _ = LoadSecurityAsync(item.Path, ct);
+
         if (props.IsDirectory)
         {
             SizeText = "Calculating...";
@@ -235,10 +239,6 @@ public partial class PropertiesViewModel : ObservableObject
             SizeOnDiskText = props.SizeOnDisk.HasValue ? FormatSize(props.SizeOnDisk.Value) : "";
             ContainsText = "";
         }
-
-        // Load the Details and Security tabs in the background (non-blocking for General).
-        _ = LoadDetailsAsync(item.Path, ct);
-        _ = LoadSecurityAsync(item.Path, ct);
     }
 
     private async Task LoadDetailsAsync(string path, CancellationToken ct)
