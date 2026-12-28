@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
             new FilePropertiesService(sp.GetService<IShellMetadataProvider>()));
         services.AddSingleton<IOperationHistoryService, OperationHistoryService>();
         services.AddSingleton<IStatePersistenceService, StatePersistenceService>();
+        services.AddSingleton<IRecentFoldersService, RecentFoldersService>();
         services.AddSingleton<IFolderColorService, NexusExplorer.Infrastructure.Services.FolderColorService>();
 
         // Project detection (Developer Mode: shared by Project Explorer, Nexus Actions, …).

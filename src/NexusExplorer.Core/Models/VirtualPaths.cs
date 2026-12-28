@@ -5,6 +5,7 @@ namespace NexusExplorer.Core.Models;
 /// </summary>
 public static class VirtualPaths
 {
+    public const string Home = "shell:Home";
     public const string ThisPC = "shell:ThisPC";
     public const string Network = "shell:Network";
     public const string RecycleBin = "shell:RecycleBin";
@@ -48,6 +49,7 @@ public static class VirtualPaths
 
         return path switch
         {
+            Home => "Home",
             ThisPC => "This PC",
             Network => "Network",
             RecycleBin => "Recycle Bin",

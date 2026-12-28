@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -50,8 +51,12 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
         StartupTiming.Mark("App XAML loaded");
 
-        // Apply the default theme immediately so DynamicResource bindings resolve
-        ThemeService.Instance.ApplyTheme(ThemeMode.RefinedMinimalism);
+        // Follows "Animation effects" in the Windows accessibility settings.
+        if (NexusExplorer.App.Services.MotionPreference.AnimationsEnabled())
+            Styles.Add(new NexusExplorer.App.Themes.MotionStyles());
+
+        // Apply the system theme immediately so DynamicResource bindings resolve
+        ThemeService.Instance.ApplyTheme(ThemeMode.System);
         StartupTiming.Mark("Theme applied");
 
         // Wire up global unhandled exception handlers
@@ -74,6 +79,25 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Apply persisted language & theme before constructing ViewModel/MainWindow
+            // so all localized strings and theme colors resolve cleanly on first render.
+            try
+            {
+                var persistence = Services.GetRequiredService<IStatePersistenceService>();
+                var savedState = Task.Run(() => persistence.LoadAsync()).GetAwaiter().GetResult();
+
+                ApplyStartupLanguage(savedState?.Preferences.Language ?? AppLanguage.System);
+
+                var rawTheme = savedState?.Preferences.Theme ?? ThemeMode.System;
+                var rawAccent = savedState?.Preferences.Accent ?? AccentColor.Blue;
+                var (startupTheme, startupAccent) = UserPreferences.NormalizeThemeAndAccent(rawTheme, rawAccent);
+                ThemeService.Instance.ApplyTheme(startupTheme, startupAccent);
+            }
+            catch
+            {
+                ThemeService.Instance.ApplyTheme(ThemeMode.System, AccentColor.Blue);
+            }
+
             _viewModel = Services.GetRequiredService<MainWindowViewModel>();
             StartupTiming.Mark("MainWindowViewModel resolved");
             _viewModel.ApplicationExitRequested += ExitApplication;
@@ -118,6 +142,22 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    private static void ApplyStartupLanguage(AppLanguage language)
+    {
+        var culture = language switch
+        {
+            AppLanguage.English => CultureInfo.GetCultureInfo("en-US"),
+            AppLanguage.Spanish => CultureInfo.GetCultureInfo("es-ES"),
+            _ => CultureInfo.CurrentUICulture
+        };
+
+        // Only the language changes. CurrentCulture (dates, decimals) stays as configured in
+        // Windows: an English interface in Colombia still uses Colombian formats.
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        NexusExplorer.App.Resources.Strings.Culture = culture;
+    }
+
     private void SetupTrayIcon()
     {
         // Get the TrayIcon defined in XAML
@@ -131,22 +171,15 @@ public partial class App : Application
 
             // Left-click on the tray opens our themed menu (same UI as the rest of the app).
             _trayIcon.Clicked += (_, _) => ShowTrayMenu();
-
-            // Right-click uses the OS NativeMenu (Avalonia can't theme or intercept it).
-            if (_trayIcon.Menu is NativeMenu menu)
-            {
-                foreach (var item in menu.Items.OfType<NativeMenuItem>())
-                {
-                    if (item.Header == "Show Nexus Explorer")
-                        item.Click += (_, _) => ShowMainWindow();
-                    else if (item.Header == "Settings")
-                        item.Click += (_, _) => Dispatcher.UIThread.Post(OpenSettingsWindow);
-                    else if (item.Header == "Exit")
-                        item.Click += (_, _) => RequestExit();
-                }
-            }
         }
     }
+
+    private void TrayShow_Click(object? sender, EventArgs e) => ShowMainWindow();
+
+    private void TraySettings_Click(object? sender, EventArgs e)
+        => Dispatcher.UIThread.Post(OpenSettingsWindow);
+
+    private void TrayExit_Click(object? sender, EventArgs e) => RequestExit();
 
     /// <summary>Shows the themed tray menu near the mouse cursor.</summary>
     private void ShowTrayMenu()
@@ -192,6 +225,13 @@ public partial class App : Application
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        // Allow Windows shutdown / restart or explicit application shutdown to proceed.
+        if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
+        {
+            _mainWindow?.SaveWindowStateSync();
+            return;
+        }
+
         // If a file operation is running, don't close or hide silently — ask the user.
         if (_viewModel?.HasActiveOperations == true)
         {
@@ -247,10 +287,17 @@ public partial class App : Application
     {
         if (_mainWindow is null) return;
         _trayMenu?.Hide();
+        bool wasMinimized = _mainWindow.WindowState == WindowState.Minimized;
         _mainWindow.Show();
         // Only un-minimize; preserve a maximized window instead of forcing it back to Normal.
-        if (_mainWindow.WindowState == WindowState.Minimized)
+        if (wasMinimized)
             _mainWindow.WindowState = WindowState.Normal;
+
+        if (OperatingSystem.IsWindows() && _mainWindow.TryGetPlatformHandle()?.Handle is { } hwnd && hwnd != IntPtr.Zero)
+        {
+            NexusExplorer.Platform.Windows.WindowsWindowActivator.BringToForeground(hwnd, wasMinimized);
+        }
+
         _mainWindow.Activate();
         // Tray icon stays visible at all times.
     }
@@ -291,16 +338,17 @@ public partial class App : Application
         _ = vm.LoadAsync();
     }
 
-    private void ExitApplication()
+    private async void ExitApplication()
     {
         // Hide tray icon
         if (_trayIcon is not null)
             _trayIcon.IsVisible = false;
 
-        // Let the window close normally (triggers session save)
+        // Persist final state before closing and shutting down.
         if (_mainWindow is not null)
         {
             _mainWindow.Closing -= OnMainWindowClosing;
+            await _mainWindow.SaveWindowStateAsync();
             _mainWindow.Close();
         }
 

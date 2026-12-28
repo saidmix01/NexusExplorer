@@ -1,0 +1,290 @@
+<ContextMenu xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NexusExplorer.App.ViewModels"
+             xmlns:res="using:NexusExplorer.App.Resources"
+             xmlns:controls="using:NexusExplorer.App.Controls"
+             xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
+             x:Class="NexusExplorer.App.Views.FileContextMenu"
+             x:CompileBindings="False">
+
+    <!-- ===== RECYCLE BIN ===== -->
+    <MenuItem Header="{x:Static res:Strings.ActionRestore}"
+              Command="{Binding RestoreSelectedCommand}"
+              IsVisible="{Binding IsRecycleBinView}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="ArrowUndo" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.PermanentlyDelete}"
+              Command="{Binding PermanentDeleteSelectedCommand}"
+              IsVisible="{Binding IsRecycleBinView}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="DeleteDismiss" /></MenuItem.Icon>
+    </MenuItem>
+    <Separator IsVisible="{Binding IsRecycleBinView}" />
+
+    <!-- ===== 1. PRIMARY ACTIONS (NORMAL FOLDER) ===== -->
+    <MenuItem Header="{x:Static res:Strings.Open}"
+              Command="{Binding OpenItemCommand}"
+              CommandParameter="{Binding SelectedItem}"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Open" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.OpenWith}"
+              Command="{Binding OpenWithCommand}"
+              CommandParameter="{Binding SelectedItem}">
+        <MenuItem.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="SelectedItem.Type" Converter="{x:Static vm:IsFileConverter.Instance}" FallbackValue="False" />
+                <Binding Path="CanModifyCurrentDirectory" />
+            </MultiBinding>
+        </MenuItem.IsVisible>
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Apps" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.ExtractHere}"
+              Command="{Binding ExtractSelectedCommand}">
+        <MenuItem.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="SelectedItem.Path" Converter="{x:Static vm:IsZipFileConverter.Instance}" FallbackValue="False" />
+                <Binding Path="CanModifyCurrentDirectory" />
+            </MultiBinding>
+        </MenuItem.IsVisible>
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="ArchiveArrowBack" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.OpenInNewTab}"
+              Command="{Binding OpenInNewTabCommand}"
+              CommandParameter="{Binding SelectedItem}">
+        <MenuItem.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="SelectedItem.Type" Converter="{x:Static vm:IsNavigableConverter.Instance}" FallbackValue="False" />
+                <Binding Path="CanModifyCurrentDirectory" />
+            </MultiBinding>
+        </MenuItem.IsVisible>
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="TabAdd" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.OpenInTerminal}"
+              Command="{Binding OpenInTerminalCommand}"
+              CommandParameter="{Binding SelectedItem}">
+        <MenuItem.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="SelectedItem.Type" Converter="{x:Static vm:IsNavigableConverter.Instance}" FallbackValue="False" />
+                <Binding Path="CanModifyCurrentDirectory" />
+            </MultiBinding>
+        </MenuItem.IsVisible>
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="WindowConsole" /></MenuItem.Icon>
+    </MenuItem>
+    <Separator IsVisible="{Binding CanModifyCurrentDirectory}" />
+
+    <!-- ===== 2. CLIPBOARD ===== -->
+    <MenuItem Header="{x:Static res:Strings.Cut}"
+              Command="{Binding CutSelectedCommand}"
+              InputGesture="Ctrl+X"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Cut" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.Copy}"
+              Command="{Binding CopySelectedCommand}"
+              InputGesture="Ctrl+C"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Copy" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.CopyPath}"
+              Command="{Binding CopyPathCommand}"
+              InputGesture="Ctrl+Shift+C"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Link" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.Paste}"
+              Command="{Binding PasteCommand}"
+              InputGesture="Ctrl+V"
+              IsEnabled="{Binding HasClipboardContent}"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="ClipboardPaste" /></MenuItem.Icon>
+    </MenuItem>
+    <Separator IsVisible="{Binding CanModifyCurrentDirectory}" />
+
+    <!-- ===== 3. MANAGE ===== -->
+    <MenuItem Header="{x:Static res:Strings.Rename}"
+              Command="{Binding StartRenameCommand}"
+              InputGesture="F2"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Rename" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.Delete}"
+              Command="{Binding DeleteSelectedCommand}"
+              InputGesture="Delete"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Delete" /></MenuItem.Icon>
+    </MenuItem>
+    <Separator IsVisible="{Binding CanModifyCurrentDirectory}" />
+
+    <!-- ===== 4. MORE OPTIONS & PROPERTIES ===== -->
+    <MenuItem Header="{x:Static res:Strings.MoreOptions}"
+              IsVisible="{Binding CanModifyCurrentDirectory}">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="MoreHorizontal" /></MenuItem.Icon>
+
+        <MenuItem Header="{x:Static res:Strings.OpenWithEditor}"
+                  IsVisible="{Binding SelectedItem.Type, Converter={x:Static vm:IsDirectoryConverter.Instance}, FallbackValue=False}"
+                  ItemsSource="{Binding InstalledEditors}"
+                  Tag="{Binding}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="Edit" /></MenuItem.Icon>
+            <MenuItem.Styles>
+                <Style Selector="MenuItem > MenuItem">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.OpenWithEditorCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding}" />
+                    <Setter Property="Icon">
+                        <Template>
+                            <controls:EditorIconControl ExecutablePath="{Binding ExecutablePath}" Width="16" Height="16" />
+                        </Template>
+                    </Setter>
+                </Style>
+            </MenuItem.Styles>
+        </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.OpenInOtherTerminal}"
+                  Classes="otherTerminal"
+                  IsVisible="{Binding SelectedItem.Type, Converter={x:Static vm:IsNavigableConverter.Instance}, FallbackValue=False}"
+                  ItemsSource="{Binding AvailableTerminalProfiles}"
+                  Tag="{Binding}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="Code" /></MenuItem.Icon>
+            <MenuItem.Styles>
+                <Style Selector="MenuItem.otherTerminal > MenuItem">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.OpenInOtherTerminalCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding}" />
+                    <Setter Property="Icon">
+                        <Template>
+                            <fluent:SymbolIcon Symbol="{Binding IconKey, Converter={x:Static vm:TerminalIconConverter.Instance}}" FontSize="14" />
+                        </Template>
+                    </Setter>
+                </Style>
+            </MenuItem.Styles>
+        </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.Project}"
+                  ItemsSource="{Binding ContextMenuProjectCommands}"
+                  Tag="{Binding}"
+                  IsVisible="{Binding HasContextMenuProjectCommands}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="Box" /></MenuItem.Icon>
+            <MenuItem.Styles>
+                <Style Selector="MenuItem > MenuItem">
+                    <Setter Property="Header" Value="{Binding DisplayCommand}" />
+                    <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.RunProjectCommandInTerminalCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding}" />
+                    <Setter Property="Icon">
+                        <Template>
+                            <fluent:SymbolIcon Symbol="{Binding Converter={x:Static vm:ProjectCommandIconConverter.Instance}}" FontSize="14" />
+                        </Template>
+                    </Setter>
+                </Style>
+            </MenuItem.Styles>
+        </MenuItem>
+
+        <Separator />
+
+        <MenuItem Header="{x:Static res:Strings.Duplicate}"
+                  Command="{Binding DuplicateSelectedCommand}"
+                  InputGesture="Ctrl+D">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="DocumentCopy" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.CompressArchive}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderZip" /></MenuItem.Icon>
+            <MenuItem Header="{x:Static res:Strings.Compress}" Command="{Binding CompressSelectedCommand}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderZip" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator IsVisible="{Binding IsWinRarAvailable}" />
+            <MenuItem Header="{x:Static res:Strings.OpenWithWinRar}"
+                      Command="{Binding OpenWithWinRarCommand}"
+                      IsVisible="{Binding IsWinRarAvailable}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="Archive" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.ExtractHereWinRar}"
+                      Command="{Binding ExtractHereWithWinRarCommand}">
+                <MenuItem.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="SelectedItem.Path" Converter="{x:Static vm:IsZipFileConverter.Instance}" FallbackValue="False" />
+                        <Binding Path="IsWinRarAvailable" />
+                    </MultiBinding>
+                </MenuItem.IsVisible>
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="ArchiveArrowBack" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.ExtractToFolderWinRar}"
+                      Command="{Binding ExtractToFolderWithWinRarCommand}">
+                <MenuItem.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="SelectedItem.Path" Converter="{x:Static vm:IsZipFileConverter.Instance}" FallbackValue="False" />
+                        <Binding Path="IsWinRarAvailable" />
+                    </MultiBinding>
+                </MenuItem.IsVisible>
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderOpen" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.AddToArchiveWinRar}"
+                      Command="{Binding AddToArchiveWithWinRarCommand}"
+                      IsVisible="{Binding IsWinRarAvailable}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="BoxMultiple" /></MenuItem.Icon>
+            </MenuItem>
+        </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.MoveCopy}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderArrowRight" /></MenuItem.Icon>
+            <MenuItem Header="{x:Static res:Strings.MoveTo}" Command="{Binding ShowMoveToCommand}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderArrowRight" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.CopyTo}" Command="{Binding ShowCopyToCommand}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="CopyArrowRight" /></MenuItem.Icon>
+            </MenuItem>
+        </MenuItem>
+
+        <Separator />
+
+        <MenuItem Header="{x:Static res:Strings.FolderColor}"
+                  IsVisible="{Binding SelectedItem.Type, Converter={x:Static vm:IsDirectoryConverter.Instance}, FallbackValue=False}"
+                  ItemsSource="{Binding FolderColorMenuOptions}"
+                  Tag="{Binding}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="ColorFill" /></MenuItem.Icon>
+            <MenuItem.Styles>
+                <Style Selector="MenuItem > MenuItem">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.SetFolderColorCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding ColorHex}" />
+                    <Setter Property="Icon">
+                        <Template>
+                            <Ellipse Width="12" Height="12"
+                                     Stroke="{DynamicResource NexusBorder}" StrokeThickness="1"
+                                     Fill="{Binding ColorHex, Converter={x:Static vm:ColorHexToBrushConverter.Instance}}" />
+                        </Template>
+                    </Setter>
+                </Style>
+            </MenuItem.Styles>
+        </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.AddPin}"
+                  IsVisible="{Binding SelectedItem.Type, Converter={x:Static vm:IsDirectoryConverter.Instance}, FallbackValue=False}"
+                  Tag="{Binding}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="Pin" /></MenuItem.Icon>
+            <MenuItem Header="{x:Static res:Strings.PinToQuickAccess}"
+                      Command="{Binding PinToFavoritesCommand}"
+                      CommandParameter="{Binding SelectedItem.Path}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="Pin" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.AddToSidebarGroup}"
+                      ItemsSource="{Binding CustomGroups}"
+                      Tag="{Binding}">
+                <MenuItem.Icon><fluent:SymbolIcon Symbol="GroupList" /></MenuItem.Icon>
+                <MenuItem.Styles>
+                    <Style Selector="MenuItem > MenuItem">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="Command" Value="{Binding $parent[MenuItem].Tag.AddToGroupCommand}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                    </Style>
+                </MenuItem.Styles>
+            </MenuItem>
+        </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.ShowInExplorer}"
+                  Command="{Binding ShowInExplorerCommand}"
+                  CommandParameter="{Binding SelectedItem}">
+            <MenuItem.Icon><fluent:SymbolIcon Symbol="FolderLink" /></MenuItem.Icon>
+        </MenuItem>
+    </MenuItem>
+
+    <MenuItem Header="{x:Static res:Strings.Properties}"
+              Command="{Binding ShowPropertiesCommand}"
+              CommandParameter="{Binding SelectedItem}"
+              InputGesture="Alt+Enter">
+        <MenuItem.Icon><fluent:SymbolIcon Symbol="Info" /></MenuItem.Icon>
+    </MenuItem>
+</ContextMenu>

@@ -14,11 +14,18 @@ public sealed class WindowsRecycleBinService : IRecycleBinService
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHFileOperation(ref SHFILEOPSTRUCT lpFileOp);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     private const int FO_DELETE = 0x0003;
     private const int FOF_ALLOWUNDO = 0x0040;
     private const int FOF_NOCONFIRMATION = 0x0010;
     private const int FOF_SILENT = 0x0004;
     private const int FOF_NOERRORUI = 0x0400;
+    private const int FOF_WANTNUKEWARNING = 0x4000;
+
+    internal const int RecycleFlags =
+        FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct SHFILEOPSTRUCT
@@ -46,9 +53,10 @@ public sealed class WindowsRecycleBinService : IRecycleBinService
                 // SHFileOperation requires double-null terminated string
                 var fileOp = new SHFILEOPSTRUCT
                 {
+                    hwnd = GetForegroundWindow(),
                     wFunc = FO_DELETE,
                     pFrom = path + '\0',
-                    fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
+                    fFlags = RecycleFlags
                 };
 
                 var result = SHFileOperation(ref fileOp);

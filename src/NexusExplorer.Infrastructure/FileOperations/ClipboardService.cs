@@ -24,17 +24,13 @@ public sealed class ClipboardService : IClipboardService
     public event EventHandler? ClipboardChanged;
 
     /// <summary>
-    /// Adds paths to the clipboard (accumulative). Duplicates are ignored.
-    /// If the clipboard was in Cut mode, it resets to Copy mode.
+    /// Sets the clipboard to Copy mode (replaces all existing content).
     /// </summary>
     public void SetCopy(IReadOnlyList<string> paths)
     {
         _isCut = false;
-        foreach (var path in paths)
-        {
-            if (!_paths.Contains(path, StringComparer.OrdinalIgnoreCase))
-                _paths.Add(path);
-        }
+        _paths.Clear();
+        _paths.AddRange(paths.Distinct(StringComparer.OrdinalIgnoreCase));
         ClipboardChanged?.Invoke(this, EventArgs.Empty);
     }
 

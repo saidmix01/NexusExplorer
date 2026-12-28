@@ -9,10 +9,10 @@ namespace NexusExplorer.Tests;
 public class ThemeTests
 {
     [Fact]
-    public void ThemeMode_Default_IsRefinedMinimalism()
+    public void ThemeMode_Default_IsSystem()
     {
         var prefs = new UserPreferences();
-        Assert.Equal(ThemeMode.RefinedMinimalism, prefs.Theme);
+        Assert.Equal(ThemeMode.System, prefs.Theme);
     }
 
     [Fact]
@@ -40,10 +40,10 @@ public class ThemeTests
     }
 
     [Fact]
-    public void AppState_DefaultTheme_IsRefinedMinimalism()
+    public void AppState_DefaultTheme_IsSystem()
     {
         var state = new AppState();
-        Assert.Equal(ThemeMode.RefinedMinimalism, state.Preferences.Theme);
+        Assert.Equal(ThemeMode.System, state.Preferences.Theme);
     }
 
     [Fact]
@@ -102,5 +102,21 @@ public class ThemeTests
         Assert.Equal("C:\\Users\\Test", state.Tabs[0].CurrentPath);
         Assert.Equal("Test Tab", state.Tabs[0].Title);
         Assert.Equal(ExplorerViewMode.Details, state.Tabs[0].ViewMode);
+    }
+
+    [Fact]
+    public void LegacyTheme_ModernPastel_MigratesToLightWithAmberAccent()
+    {
+        var (theme, accent) = UserPreferences.NormalizeThemeAndAccent(ThemeMode.ModernPastel, AccentColor.Blue);
+        Assert.Equal(ThemeMode.RefinedMinimalism, theme);
+        Assert.Equal(AccentColor.Amber, accent);
+    }
+
+    [Fact]
+    public void LegacyTheme_AdvancedHierarchy_MigratesToLightWithTealAccent()
+    {
+        var (theme, accent) = UserPreferences.NormalizeThemeAndAccent(ThemeMode.AdvancedHierarchy, AccentColor.Blue);
+        Assert.Equal(ThemeMode.RefinedMinimalism, theme);
+        Assert.Equal(AccentColor.Teal, accent);
     }
 }

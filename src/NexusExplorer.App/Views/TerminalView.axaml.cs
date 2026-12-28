@@ -90,11 +90,40 @@ public partial class TerminalView : UserControl
         _renderControl?.ShowCursor(false);
     }
 
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        if (_renderControl is null) return;
+        _renderControl.ScrollBy(e.Delta.Y > 0 ? 3 : -3);
+        e.Handled = true;
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (_vm is null || !_vm.IsSessionActive)
         {
             base.OnKeyDown(e);
+            return;
+        }
+
+        // Shift+PageUp / Shift+PageDown scrollback navigation (M-22)
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key is Key.PageUp or Key.PageDown)
+        {
+            var page = _renderControl?.VisibleRowCount ?? 24;
+            _renderControl?.ScrollBy(e.Key == Key.PageUp ? page : -page);
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl+Shift+C always copies selection (M-22)
+        if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Key == Key.C)
+        {
+            if (_renderControl is { HasSelection: true })
+            {
+                _ = CopyTextAsync(_renderControl.GetSelectedText());
+                _renderControl.ClearSelection();
+            }
+            e.Handled = true;
             return;
         }
 
@@ -105,7 +134,16 @@ public partial class TerminalView : UserControl
         {
             switch (e.Key)
             {
-                case Key.C: data = "\x03"u8.ToArray(); break;
+                case Key.C:
+                    if (_renderControl is { HasSelection: true })
+                    {
+                        _ = CopyTextAsync(_renderControl.GetSelectedText());
+                        _renderControl.ClearSelection();
+                        e.Handled = true;
+                        return;
+                    }
+                    data = "\x03"u8.ToArray();
+                    break;
                 case Key.D: data = "\x04"u8.ToArray(); break;
                 case Key.Z: data = "\x1a"u8.ToArray(); break;
                 case Key.A: data = "\x01"u8.ToArray(); break;
@@ -114,7 +152,14 @@ public partial class TerminalView : UserControl
                 case Key.OemTilde: base.OnKeyDown(e); return; // bubble to window
             }
 
-            if (data is not null) { _ = _vm.SendKeyAsync(data); e.Handled = true; return; }
+            if (data is not null)
+            {
+                _renderControl?.ScrollToBottom();
+                _renderControl?.ClearSelection();
+                _ = _vm.SendKeyAsync(data);
+                e.Handled = true;
+                return;
+            }
             base.OnKeyDown(e);
             return;
         }
@@ -135,7 +180,14 @@ public partial class TerminalView : UserControl
             case Key.Delete: data = "\x1b[3~"u8.ToArray(); break;
         }
 
-        if (data is not null) { _ = _vm.SendKeyAsync(data); e.Handled = true; return; }
+        if (data is not null)
+        {
+            _renderControl?.ScrollToBottom();
+            _renderControl?.ClearSelection();
+            _ = _vm.SendKeyAsync(data);
+            e.Handled = true;
+            return;
+        }
 
         // Regular character — use KeySymbol
         var text = e.KeySymbol;
@@ -143,6 +195,8 @@ public partial class TerminalView : UserControl
         {
             if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && text.Length == 1 && char.IsLetter(text[0]))
                 text = text.ToUpperInvariant();
+            _renderControl?.ScrollToBottom();
+            _renderControl?.ClearSelection();
             _ = _vm.SendInputAsync(text);
             e.Handled = true;
             return;
@@ -155,11 +209,21 @@ public partial class TerminalView : UserControl
     {
         if (_vm is not null && _vm.IsSessionActive && !string.IsNullOrEmpty(e.Text))
         {
+            _renderControl?.ScrollToBottom();
+            _renderControl?.ClearSelection();
             _ = _vm.SendInputAsync(e.Text);
             e.Handled = true;
             return;
         }
         base.OnTextInput(e);
+    }
+
+    private async Task CopyTextAsync(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+            await clipboard.SetTextAsync(text);
     }
 
     private async Task PasteAsync()

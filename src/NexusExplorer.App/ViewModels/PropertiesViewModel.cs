@@ -50,10 +50,27 @@ public partial class PropertiesViewModel : ObservableObject
     private string _accessedText = "";
 
     [ObservableProperty]
+    private string _createdTooltip = "";
+
+    [ObservableProperty]
+    private string _modifiedTooltip = "";
+
+    [ObservableProperty]
+    private string _accessedTooltip = "";
+
+    [ObservableProperty]
     private bool _isReadOnly;
 
     [ObservableProperty]
     private bool _isHidden;
+
+    [ObservableProperty]
+    private bool? _readOnlyCheckState = false;
+
+    [ObservableProperty]
+    private bool? _hiddenCheckState = false;
+
+    public bool ShowReadOnlyAttribute => _items.Any(i => i.Type != FileSystemItemType.Directory);
 
     [ObservableProperty]
     private bool _isSingleItem;
@@ -81,6 +98,9 @@ public partial class PropertiesViewModel : ObservableObject
     private string _sizeOnDiskText = "";
 
     [ObservableProperty]
+    private string _sizeWarningText = "";
+
+    [ObservableProperty]
     private string _ownerText = "";
 
     [ObservableProperty]
@@ -95,7 +115,38 @@ public partial class PropertiesViewModel : ObservableObject
     [ObservableProperty]
     private bool _isLoadingDetails;
 
-    // --- Security tab ---
+    [ObservableProperty]
+    private bool _isPathCopied;
+
+    private CancellationTokenSource? _copyFeedbackCts;
+
+    public FileSystemItem? PrimaryItem => _items.Count == 1 ? _items[0] : null;
+
+    public string HeaderSubtitle
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(TypeDescription)) return SizeText;
+            if (string.IsNullOrWhiteSpace(SizeText)) return TypeDescription;
+            return $"{TypeDescription} \u00B7 {SizeText}";
+        }
+    }
+
+    public string OwnerShortText
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(OwnerText)) return "";
+            var idx = OwnerText.LastIndexOf('\\');
+            return idx >= 0 && idx + 1 < OwnerText.Length ? OwnerText[(idx + 1)..] : OwnerText;
+        }
+    }
+
+    partial void OnTypeDescriptionChanged(string value) => OnPropertyChanged(nameof(HeaderSubtitle));
+    partial void OnSizeTextChanged(string value) => OnPropertyChanged(nameof(HeaderSubtitle));
+    partial void OnOwnerTextChanged(string value) => OnPropertyChanged(nameof(OwnerShortText));
+
+    public ObservableCollection<SecurityDisplayEntry> SecurityDisplayEntries { get; } = [];
     public ObservableCollection<SecurityEntry> SecurityEntries { get; } = [];
 
     [ObservableProperty]
@@ -116,6 +167,25 @@ public partial class PropertiesViewModel : ObservableObject
     /// Fired to request closing the dialog.
     /// </summary>
     public event Action? CloseRequested;
+
+    public bool CanOpenLocation => IsSingleItem && GetParentLocation(_items[0].Path) is not null;
+
+    public static string? GetParentLocation(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+
+        var root = Path.GetPathRoot(path);
+        var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (!string.IsNullOrEmpty(root) &&
+            string.Equals(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var parent = Path.GetDirectoryName(trimmed);
+        return string.IsNullOrEmpty(parent) ? null : parent;
+    }
 
     public PropertiesViewModel(IFilePropertiesService propertiesService, IReadOnlyList<FileSystemItem> items)
     {
@@ -159,17 +229,17 @@ public partial class PropertiesViewModel : ObservableObject
         catch (FileNotFoundException ex)
         {
             HasError = true;
-            ErrorMessage = $"Not found: {ex.FileName}";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.NotFoundFormat), ex.FileName);
         }
         catch (UnauthorizedAccessException)
         {
             HasError = true;
-            ErrorMessage = "Access denied.";
+            ErrorMessage = Resources.Strings.AccessDeniedMessage;
         }
         catch (Exception ex)
         {
             HasError = true;
-            ErrorMessage = $"Error: {ex.Message}";
+            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.ErrorMessageFormat), ex.Message);
         }
     }
 
@@ -178,37 +248,60 @@ public partial class PropertiesViewModel : ObservableObject
         var props = await _propertiesService.GetPropertiesAsync(item.Path, ct);
 
         ItemName = props.Name;
-        Title = $"Properties - {props.Name}";
-        TypeDescription = props.TypeDescription;
+        Title = Resources.Strings.Format(nameof(Resources.Strings.PropertiesTitleFormat), props.Name);
+        TypeDescription = Helpers.PropertiesLocalizationHelper.TranslateTypeDescription(props.TypeDescription);
         Location = props.DirectoryPath;
         IsDirectory = props.IsDirectory;
-        IsReadOnly = props.IsReadOnly;
-        IsHidden = props.IsHidden;
+        _isLoadingAttributes = true;
+        try
+        {
+            _initialReadOnlyState = props.IsReadOnly;
+            _initialHiddenState = props.IsHidden;
+            IsReadOnly = props.IsReadOnly;
+            IsHidden = props.IsHidden;
+            ReadOnlyCheckState = props.IsReadOnly;
+            HiddenCheckState = props.IsHidden;
+            _readOnlyChanged = false;
+            _hiddenChanged = false;
+            AttributesChanged = false;
+        }
+        finally
+        {
+            _isLoadingAttributes = false;
+        }
         IsSystem = props.IsSystem;
         CreatedText = FormatDate(props.Created);
         ModifiedText = FormatDate(props.Modified);
         AccessedText = FormatDate(props.LastAccessed);
+        CreatedTooltip = Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(props.Created);
+        ModifiedTooltip = Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(props.Modified);
+        AccessedTooltip = Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(props.LastAccessed);
         OwnerText = props.Owner ?? "";
         OpensWithText = props.OpensWith ?? "";
 
+        // Launch Details and Security immediately so large folders don't block those tabs.
+        _ = LoadDetailsAsync(item.Path, ct);
+        _ = LoadSecurityAsync(item.Path, ct);
+
         if (props.IsDirectory)
         {
-            SizeText = "Calculating...";
-            ContainsText = "Calculating...";
+            SizeText = Resources.Strings.Calculating;
+            ContainsText = Resources.Strings.Calculating;
             IsCalculatingSize = true;
 
             var progress = new Progress<DirectorySizeProgress>(p =>
             {
                 SizeText = FormatSize(p.CurrentSize);
-                ContainsText = $"{p.FileCount:N0} files, {p.FolderCount:N0} folders";
+                ContainsText = FormatItemCounts(p.FileCount, p.FolderCount);
             });
 
             try
             {
                 var result = await _propertiesService.CalculateDirectorySizeAsync(item.Path, progress, ct);
                 SizeText = FormatSize(result.TotalSize);
-                SizeOnDiskText = FormatSize(result.TotalSize);
-                ContainsText = $"{result.FileCount:N0} files, {result.FolderCount:N0} folders";
+                SizeOnDiskText = result.TotalSizeOnDisk.HasValue ? FormatSize(result.TotalSizeOnDisk.Value) : "";
+                SizeWarningText = FormatSkippedWarning(result.SkippedFolders, result.SkippedFiles);
+                ContainsText = FormatItemCounts(result.FileCount, result.FolderCount);
             }
             catch (OperationCanceledException) { }
             finally
@@ -219,13 +312,9 @@ public partial class PropertiesViewModel : ObservableObject
         else
         {
             SizeText = FormatSize(props.Size);
-            SizeOnDiskText = FormatSize(props.SizeOnDisk);
+            SizeOnDiskText = props.SizeOnDisk.HasValue ? FormatSize(props.SizeOnDisk.Value) : "";
             ContainsText = "";
         }
-
-        // Load the Details and Security tabs in the background (non-blocking for General).
-        _ = LoadDetailsAsync(item.Path, ct);
-        _ = LoadSecurityAsync(item.Path, ct);
     }
 
     private async Task LoadDetailsAsync(string path, CancellationToken ct)
@@ -238,7 +327,18 @@ public partial class PropertiesViewModel : ObservableObject
 
             DetailGroups.Clear();
             foreach (var g in groups)
-                DetailGroups.Add(new DetailGroupViewModel(g.Name, g.Properties));
+            {
+                var translatedProps = g.Properties
+                    .Select(p => new DetailProperty
+                    {
+                        Name = Helpers.PropertiesLocalizationHelper.TranslateDetailPropertyName(p.Name),
+                        Value = Helpers.PropertiesLocalizationHelper.TranslateDetailPropertyValue(p.Name, p.Value)
+                    })
+                    .ToList();
+                DetailGroups.Add(new DetailGroupViewModel(
+                    Helpers.PropertiesLocalizationHelper.TranslateDetailGroupName(g.Name),
+                    translatedProps));
+            }
         }
         catch (OperationCanceledException) { }
         catch { /* details are best-effort */ }
@@ -257,10 +357,34 @@ public partial class PropertiesViewModel : ObservableObject
             ct.ThrowIfCancellationRequested();
 
             SecurityOwnerText = info.Owner ?? "";
-            SecurityNote = info.Note;
+            SecurityNote = Helpers.PropertiesLocalizationHelper.TranslateSecurityNote(info.Note);
             SecurityEntries.Clear();
+            SecurityDisplayEntries.Clear();
+            var seen = new HashSet<(string Principal, string AccessType, string Permissions)>();
             foreach (var e in info.Entries)
-                SecurityEntries.Add(e);
+            {
+                var translatedAccess = Helpers.PropertiesLocalizationHelper.TranslateAccessType(e.AccessType);
+                var translatedPerms = Helpers.PropertiesLocalizationHelper.TranslatePermissions(e.Permissions);
+                var localized = new SecurityEntry
+                {
+                    Principal = e.Principal,
+                    Permissions = translatedPerms,
+                    AccessType = translatedAccess
+                };
+                SecurityEntries.Add(localized);
+
+                var key = (e.Principal.ToUpperInvariant(), (e.AccessType ?? "").ToUpperInvariant(), translatedPerms.ToUpperInvariant());
+                if (seen.Add(key))
+                {
+                    SecurityDisplayEntries.Add(new SecurityDisplayEntry
+                    {
+                        Principal = e.Principal,
+                        Permissions = translatedPerms,
+                        AccessType = translatedAccess ?? "",
+                        IsDeny = string.Equals(e.AccessType, "Deny", StringComparison.OrdinalIgnoreCase)
+                    });
+                }
+            }
         }
         catch (OperationCanceledException) { }
         catch { /* security is best-effort */ }
@@ -275,9 +399,11 @@ public partial class PropertiesViewModel : ObservableObject
         var fileCount = _items.Count(i => i.Type == FileSystemItemType.File);
         var folderCount = _items.Count(i => i.Type == FileSystemItemType.Directory);
 
-        ItemName = $"{_items.Count} items selected";
-        Title = $"Properties - {_items.Count} items";
-        TypeDescription = "Multiple items";
+        ItemName = Resources.Strings.Format(nameof(Resources.Strings.ItemsSelectedFormat), _items.Count);
+        Title = Resources.Strings.Format(
+            nameof(Resources.Strings.PropertiesTitleFormat),
+            Resources.Strings.Format(nameof(Resources.Strings.PropertiesItemsCountFormat), _items.Count));
+        TypeDescription = Resources.Strings.MultipleItems;
         Location = Path.GetDirectoryName(_items[0].Path) ?? "";
         IsDirectory = false;
         CreatedText = "";
@@ -287,7 +413,7 @@ public partial class PropertiesViewModel : ObservableObject
         ContainsText = FormatItemCounts(fileCount, folderCount);
 
         // Calculate total size
-        SizeText = "Calculating...";
+        SizeText = Resources.Strings.Calculating;
         IsCalculatingSize = true;
 
         long totalSize = 0;
@@ -320,7 +446,10 @@ public partial class PropertiesViewModel : ObservableObject
             }
 
             SizeText = FormatSize(totalSize);
-            ContainsText = FormatItemCounts(fileCount, folderCount) + $" ({totalFiles:N0} files, {totalFolders:N0} folders total)";
+            ContainsText = FormatItemCounts(fileCount, folderCount)
+                + Resources.Strings.Format(
+                    nameof(Resources.Strings.TotalCountsSuffixFormat),
+                    FormatItemCounts(totalFiles, totalFolders));
         }
         catch (OperationCanceledException) { }
         finally
@@ -328,32 +457,93 @@ public partial class PropertiesViewModel : ObservableObject
             IsCalculatingSize = false;
         }
 
-        // For multiple items, show combined attributes
-        IsReadOnly = _items.All(i => i.IsReadOnly);
-        IsHidden = _items.All(i => i.IsHidden);
+        // For multiple items, show combined attributes (indeterminate when mixed) without marking dirty
+        _isLoadingAttributes = true;
+        try
+        {
+            bool? combinedReadOnly = _items.All(i => i.IsReadOnly) ? true
+                : _items.All(i => !i.IsReadOnly) ? false : null;
+            bool? combinedHidden = _items.All(i => i.IsHidden) ? true
+                : _items.All(i => !i.IsHidden) ? false : null;
+
+            _initialReadOnlyState = combinedReadOnly;
+            _initialHiddenState = combinedHidden;
+            ReadOnlyCheckState = combinedReadOnly;
+            HiddenCheckState = combinedHidden;
+            IsReadOnly = combinedReadOnly == true;
+            IsHidden = combinedHidden == true;
+            _readOnlyChanged = false;
+            _hiddenChanged = false;
+            AttributesChanged = false;
+        }
+        finally
+        {
+            _isLoadingAttributes = false;
+        }
     }
+
+    private bool _isLoadingAttributes;
+    private bool? _initialReadOnlyState;
+    private bool? _initialHiddenState;
+    private bool _readOnlyChanged;
+    private bool _hiddenChanged;
 
     [RelayCommand]
     private async Task ApplyAttributesAsync()
     {
-        try
+        bool? targetReadOnly = _readOnlyChanged && ReadOnlyCheckState.HasValue ? ReadOnlyCheckState.Value : null;
+        bool? targetHidden = _hiddenChanged && HiddenCheckState.HasValue ? HiddenCheckState.Value : null;
+        if (targetReadOnly is null && targetHidden is null)
+            return;
+
+        HasError = false;
+        ErrorMessage = "";
+
+        int succeeded = 0;
+        int failed = 0;
+        string? firstError = null;
+
+        foreach (var item in _items)
         {
-            foreach (var item in _items)
+            // Windows folder ReadOnly is a customization flag, not protection: never modify it on folders.
+            var itemReadOnly = item.Type == FileSystemItemType.Directory ? null : targetReadOnly;
+            if (itemReadOnly is null && targetHidden is null)
+                continue;
+
+            try
             {
-                await _propertiesService.SetAttributesAsync(item.Path, IsReadOnly, IsHidden);
+                await _propertiesService.SetAttributeChangesAsync(item.Path, itemReadOnly, targetHidden);
+                succeeded++;
             }
+            catch (UnauthorizedAccessException)
+            {
+                failed++;
+                firstError ??= Resources.Strings.AccessDeniedAttributes;
+            }
+            catch (Exception ex) when (ex is IOException or FileNotFoundException)
+            {
+                failed++;
+                firstError ??= ex.Message;
+            }
+        }
+
+        if (failed == 0)
+        {
+            _initialReadOnlyState = ReadOnlyCheckState;
+            _initialHiddenState = HiddenCheckState;
+            _readOnlyChanged = false;
+            _hiddenChanged = false;
             AttributesChanged = false;
             AttributesApplied?.Invoke();
         }
-        catch (UnauthorizedAccessException)
+        else
         {
             HasError = true;
-            ErrorMessage = "Access denied. Cannot change attributes.";
-        }
-        catch (IOException ex)
-        {
-            HasError = true;
-            ErrorMessage = $"Error: {ex.Message}";
+            ErrorMessage = failed == 1
+                ? Resources.Strings.Format(nameof(Resources.Strings.AttributeApplyFailedSingleFormat), firstError ?? "")
+                : Resources.Strings.Format(nameof(Resources.Strings.AttributeApplyFailedPluralFormat), failed, firstError ?? "");
+            if (succeeded > 0)
+                AttributesApplied?.Invoke();
         }
     }
 
@@ -371,15 +561,45 @@ public partial class PropertiesViewModel : ObservableObject
         {
             var path = _items[0].Path;
             CopyPathRequested?.Invoke(path);
+            TriggerCopyFeedback();
         }
+    }
+
+    private void TriggerCopyFeedback()
+    {
+        _copyFeedbackCts?.Cancel();
+        _copyFeedbackCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _copyFeedbackCts = cts;
+        IsPathCopied = true;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(2000, cts.Token);
+                if (!cts.Token.IsCancellationRequested)
+                    IsPathCopied = false;
+            }
+            catch (OperationCanceledException) { }
+        }, cts.Token);
+    }
+
+    public void MoveTab(int delta)
+    {
+        if (!IsSingleItem)
+        {
+            SelectedTabIndex = 0;
+            return;
+        }
+        SelectedTabIndex = (SelectedTabIndex + delta + 3) % 3;
     }
 
     [RelayCommand]
     private void OpenLocation()
     {
-        if (_items.Count == 1)
+        if (_items.Count == 1 && GetParentLocation(_items[0].Path) is { } parent)
         {
-            OpenLocationRequested?.Invoke(_items[0].Path);
+            OpenLocationRequested?.Invoke(parent);
         }
     }
 
@@ -404,8 +624,35 @@ public partial class PropertiesViewModel : ObservableObject
         NavigationRequested?.Invoke(path);
     }
 
-    partial void OnIsReadOnlyChanged(bool value) => AttributesChanged = true;
-    partial void OnIsHiddenChanged(bool value) => AttributesChanged = true;
+    partial void OnIsReadOnlyChanged(bool value)
+    {
+        if (_isLoadingAttributes) return;
+        ReadOnlyCheckState = value;
+    }
+
+    partial void OnIsHiddenChanged(bool value)
+    {
+        if (_isLoadingAttributes) return;
+        HiddenCheckState = value;
+    }
+
+    partial void OnReadOnlyCheckStateChanged(bool? value)
+    {
+        if (_isLoadingAttributes) return;
+        if (value.HasValue && IsReadOnly != value.Value)
+            IsReadOnly = value.Value;
+        _readOnlyChanged = value.HasValue && _initialReadOnlyState != value;
+        AttributesChanged = _readOnlyChanged || _hiddenChanged;
+    }
+
+    partial void OnHiddenCheckStateChanged(bool? value)
+    {
+        if (_isLoadingAttributes) return;
+        if (value.HasValue && IsHidden != value.Value)
+            IsHidden = value.Value;
+        _hiddenChanged = value.HasValue && _initialHiddenState != value;
+        AttributesChanged = _readOnlyChanged || _hiddenChanged;
+    }
 
     public void CancelCalculation()
     {
@@ -415,9 +662,23 @@ public partial class PropertiesViewModel : ObservableObject
     }
 
     private static string FormatDate(DateTime? date)
+        => Helpers.PropertiesLocalizationHelper.FormatFriendlyDate(date);
+
+    public static string FormatSkippedWarning(int skippedFolders, int skippedFiles)
     {
-        if (date is null) return "";
-        return date.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        if (skippedFolders <= 0 && skippedFiles <= 0) return "";
+        var folderPart = skippedFolders <= 0 ? null
+            : skippedFolders == 1
+                ? Resources.Strings.SizeSkippedFoldersSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.SizeSkippedFoldersPluralFormat), skippedFolders);
+        var filePart = skippedFiles <= 0 ? null
+            : skippedFiles == 1
+                ? Resources.Strings.SizeSkippedFilesSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.SizeSkippedFilesPluralFormat), skippedFiles);
+
+        if (folderPart is not null && filePart is not null)
+            return Resources.Strings.Format(nameof(Resources.Strings.SizeSkippedFoldersAndFilesFormat), folderPart, filePart);
+        return folderPart ?? filePart ?? "";
     }
 
     private static string FormatSize(long bytes)
@@ -443,10 +704,18 @@ public partial class PropertiesViewModel : ObservableObject
 
     private static string FormatItemCounts(int files, int folders)
     {
-        var parts = new List<string>();
-        if (files > 0) parts.Add($"{files} file{(files != 1 ? "s" : "")}");
-        if (folders > 0) parts.Add($"{folders} folder{(folders != 1 ? "s" : "")}");
-        return string.Join(", ", parts);
+        var filePart = files <= 0 ? null
+            : files == 1
+                ? Resources.Strings.FileSingleCount
+                : Resources.Strings.Format(nameof(Resources.Strings.FilePluralCountFormat), files);
+        var folderPart = folders <= 0 ? null
+            : folders == 1
+                ? Resources.Strings.FolderSingleCount
+                : Resources.Strings.Format(nameof(Resources.Strings.FolderPluralCountFormat), folders);
+
+        if (filePart is not null && folderPart is not null)
+            return Resources.Strings.Format(nameof(Resources.Strings.FileAndFolderCountsFormat), filePart, folderPart);
+        return filePart ?? folderPart ?? "";
     }
 }
 
@@ -455,4 +724,13 @@ public sealed class DetailGroupViewModel(string name, IReadOnlyList<DetailProper
 {
     public string Name { get; } = name;
     public IReadOnlyList<DetailProperty> Properties { get; } = properties;
+}
+
+/// <summary>Deduplicated display model for a single row in the Security tab.</summary>
+public sealed class SecurityDisplayEntry
+{
+    public required string Principal { get; init; }
+    public required string Permissions { get; init; }
+    public required string AccessType { get; init; }
+    public bool IsDeny { get; init; }
 }

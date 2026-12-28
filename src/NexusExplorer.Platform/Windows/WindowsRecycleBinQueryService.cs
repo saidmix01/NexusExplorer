@@ -67,15 +67,18 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
                     if (item is null) continue;
                     var itemType = item.GetType();
 
-                    string name = GetString(itemType, item, "Name");
+                    string name = GetDetail(folderType, folder, item, "System.FileName");
+                    if (string.IsNullOrEmpty(name))
+                        name = GetString(itemType, item, "Name");
                     bool isFolder = GetBool(itemType, item, "IsFolder");
                     long? size = GetLong(itemType, item, "Size");
+                    var binPath = GetString(itemType, item, "Path");
 
                     // Original location (folder) + name → original full path.
                     var originalDir = GetDetail(folderType, folder, item, PropOriginalLocation);
                     var originalPath = !string.IsNullOrEmpty(originalDir)
                         ? System.IO.Path.Combine(originalDir, name)
-                        : GetString(itemType, item, "Path");
+                        : binPath;
 
                     DateTime? deletedAt = null;
                     var deletedRaw = GetDetail(folderType, folder, item, PropDateDeleted);
@@ -86,6 +89,7 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
                     {
                         Name = name,
                         OriginalPath = originalPath,
+                        BinPath = binPath,
                         IsDirectory = isFolder,
                         Size = size,
                         DeletedAt = deletedAt
@@ -142,14 +146,19 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
                     if (item is null) continue;
                     var itemType = item.GetType();
 
-                    var name = GetString(itemType, item, "Name");
-                    var originalDir = GetDetail(folderType, folder, item, PropOriginalLocation);
-                    var fullPath = !string.IsNullOrEmpty(originalDir)
-                        ? System.IO.Path.Combine(originalDir, name)
-                        : GetString(itemType, item, "Path");
+                    var binPath = GetString(itemType, item, "Path");
+                    if (!string.Equals(binPath, originalPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var name = GetDetail(folderType, folder, item, "System.FileName");
+                        if (string.IsNullOrEmpty(name)) name = GetString(itemType, item, "Name");
+                        var originalDir = GetDetail(folderType, folder, item, PropOriginalLocation);
+                        var fullPath = !string.IsNullOrEmpty(originalDir)
+                            ? System.IO.Path.Combine(originalDir, name)
+                            : binPath;
 
-                    if (!string.Equals(fullPath, originalPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
+                        if (!string.Equals(fullPath, originalPath, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                    }
 
                     if (InvokeRestoreVerb(itemType, item))
                         return true;
@@ -203,18 +212,22 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
                     if (item is null) continue;
                     var itemType = item.GetType();
 
-                    var name = GetString(itemType, item, "Name");
-                    var originalDir = GetDetail(folderType, folder, item, PropOriginalLocation);
-                    var fullPath = !string.IsNullOrEmpty(originalDir)
-                        ? System.IO.Path.Combine(originalDir, name)
-                        : GetString(itemType, item, "Path");
+                    var binPath = GetString(itemType, item, "Path");
+                    if (!string.Equals(binPath, originalPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var name = GetDetail(folderType, folder, item, "System.FileName");
+                        if (string.IsNullOrEmpty(name)) name = GetString(itemType, item, "Name");
+                        var originalDir = GetDetail(folderType, folder, item, PropOriginalLocation);
+                        var fullPath = !string.IsNullOrEmpty(originalDir)
+                            ? System.IO.Path.Combine(originalDir, name)
+                            : binPath;
 
-                    if (!string.Equals(fullPath, originalPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
+                        if (!string.Equals(fullPath, originalPath, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                    }
 
                     // The recycled item's "Path" is its location inside the bin ($Recycle.Bin\...);
                     // deleting that file+its metadata removes it permanently from the bin.
-                    var binPath = GetString(itemType, item, "Path");
                     if (DeleteBinEntryFiles(binPath))
                         return true;
 
@@ -321,11 +334,13 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
             if (System.IO.Directory.Exists(binPath))
             {
                 System.IO.Directory.Delete(binPath, recursive: true);
+                TryDeleteCompanionMetaFile(binPath);
                 return true;
             }
             if (System.IO.File.Exists(binPath))
             {
                 System.IO.File.Delete(binPath);
+                TryDeleteCompanionMetaFile(binPath);
                 return true;
             }
         }
@@ -336,8 +351,34 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
         return false;
     }
 
+    private static void TryDeleteCompanionMetaFile(string binPath)
+    {
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(binPath);
+            var name = System.IO.Path.GetFileName(binPath);
+            if (!string.IsNullOrEmpty(dir) && name.StartsWith("$R", StringComparison.OrdinalIgnoreCase))
+            {
+                var infoFile = System.IO.Path.Combine(dir, "$I" + name[2..]);
+                if (System.IO.File.Exists(infoFile))
+                    System.IO.File.Delete(infoFile);
+            }
+        }
+        catch { /* best effort */ }
+    }
+
     private static bool InvokeDeleteVerb(Type itemType, object item)
     {
+        try
+        {
+            itemType.InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, item, ["delete"]);
+            return true;
+        }
+        catch
+        {
+            // Fall back to verb enumeration if canonical "delete" verb fails
+        }
+
         var verbs = itemType.InvokeMember("Verbs", BindingFlags.InvokeMethod, null, item, null);
         if (verbs is null) return false;
         var verbsType = verbs.GetType();
@@ -365,6 +406,16 @@ public sealed class WindowsRecycleBinQueryService : IRecycleBinQueryService
 
     private static bool InvokeRestoreVerb(Type itemType, object item)
     {
+        try
+        {
+            itemType.InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, item, ["undelete"]);
+            return true;
+        }
+        catch
+        {
+            // Fall back to verb enumeration if canonical "undelete" verb fails
+        }
+
         var verbs = itemType.InvokeMember("Verbs", BindingFlags.InvokeMethod, null, item, null);
         if (verbs is null) return false;
         var verbsType = verbs.GetType();

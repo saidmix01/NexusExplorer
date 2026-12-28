@@ -12,7 +12,7 @@ public partial class FileDetailsView : UserControl
 {
     // Column width properties that item rows bind to
     public static readonly StyledProperty<double> IconColumnWidthProperty =
-        AvaloniaProperty.Register<FileDetailsView, double>(nameof(IconColumnWidth), 32);
+        AvaloniaProperty.Register<FileDetailsView, double>(nameof(IconColumnWidth), 36);
 
     public static readonly StyledProperty<double> NameColumnWidthProperty =
         AvaloniaProperty.Register<FileDetailsView, double>(nameof(NameColumnWidth), 400);
@@ -63,18 +63,13 @@ public partial class FileDetailsView : UserControl
 
     private Grid? _headerGrid;
     private FileSystemItem? _potentialDragItem;
+    private MainWindowViewModel? _subscribedVm;
 
     public FileDetailsView()
     {
         InitializeComponent();
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
-    }
-
-    private void AddToGroupItem_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is MenuItem { DataContext: SidebarGroup group } && DataContext is MainWindowViewModel vm)
-            vm.AddToGroupCommand.Execute(group);
     }
 
     private void Header_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -100,13 +95,43 @@ public partial class FileDetailsView : UserControl
 
             // Listen for layout changes to sync column widths to item rows
             _headerGrid.LayoutUpdated += HeaderGrid_LayoutUpdated;
+            ApplyColorColumnVisibility();
             UpdateColumnWidths();
         }
+
+        if (DataContext is MainWindowViewModel vm && !ReferenceEquals(_subscribedVm, vm))
+        {
+            if (_subscribedVm is not null)
+                _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+            _subscribedVm = vm;
+            _subscribedVm.PropertyChanged += ViewModel_PropertyChanged;
+            ApplyColorColumnVisibility();
+        }
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.ShowColorColumn))
+            ApplyColorColumnVisibility();
+    }
+
+    private void ApplyColorColumnVisibility()
+    {
+        if (_headerGrid is null || _headerGrid.ColumnDefinitions.Count <= 6)
+            return;
+
+        var showColor = (DataContext as MainWindowViewModel)?.ShowColorColumn ?? false;
+        _headerGrid.ColumnDefinitions[6].Width = showColor ? new GridLength(70) : new GridLength(0);
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
+        if (_subscribedVm is not null)
+        {
+            _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+            _subscribedVm = null;
+        }
         if (_headerGrid != null)
         {
             _headerGrid.LayoutUpdated -= HeaderGrid_LayoutUpdated;
@@ -211,7 +236,7 @@ public partial class FileDetailsView : UserControl
 
     private void FileList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox listBox && DataContext is MainWindowViewModel vm)
+        if (sender is ListBox listBox && listBox.IsEffectivelyVisible && DataContext is MainWindowViewModel vm)
         {
             vm.SelectedItems.Clear();
             if (listBox.SelectedItems is not null)
@@ -264,10 +289,15 @@ public partial class FileDetailsView : UserControl
                 if (DataContext is MainWindowViewModel vm)
                 {
                     _potentialDragItem = dragItem;
+                    _pressedSelectedItem = null;
                     DragDropBehavior.BeginDragTracking(e, this);
 
-                    if (vm.SelectedItems.Count > 1 && vm.SelectedItems.Contains(dragItem))
+                    // Keep the whole selection in case this press starts a drag; the click itself is
+                    // applied on release. Shift+click (range) is left to the ListBox.
+                    if (!e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+                        && vm.SelectedItems.Count > 1 && vm.SelectedItems.Contains(dragItem))
                     {
+                        _pressedSelectedItem = dragItem;
                         e.Handled = true;
                     }
                 }
@@ -289,8 +319,29 @@ public partial class FileDetailsView : UserControl
         }
     }
 
+    // Item pressed inside a multi-selection. If the press ends without a drag, a plain click leaves
+    // only this item selected and Ctrl+click removes it from the selection.
+    private FileSystemItem? _pressedSelectedItem;
+
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        // _potentialDragItem is cleared when a drag starts, so a drag keeps the whole selection.
+        if (_pressedSelectedItem is { } item && ReferenceEquals(item, _potentialDragItem)
+            && DataContext is MainWindowViewModel vm
+            && this.FindControl<ListBox>("FileListBox") is { } listBox)
+        {
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                listBox.SelectedItems?.Remove(item);
+            }
+            else
+            {
+                listBox.SelectedItems?.Clear();
+                listBox.SelectedItems?.Add(item);
+                vm.SelectedItem = item;
+            }
+        }
+        _pressedSelectedItem = null;
         _potentialDragItem = null;
         DragDropBehavior.EndDragTracking();
     }

@@ -38,6 +38,13 @@ public interface IOperationHistoryService
     Task<UndoResult> UndoAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Undoes the specified operation only if it is still the most recent operation in history.
+    /// Returns a failure result without modifying history if another operation occurred after it
+    /// or if it was already undone.
+    /// </summary>
+    Task<UndoResult> UndoAsync(Guid operationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Redoes the last undone operation.
     /// Returns a result describing what happened.
     /// </summary>
@@ -72,6 +79,11 @@ public enum UndoOperationType
 /// </summary>
 public sealed class UndoableOperation
 {
+    /// <summary>
+    /// Unique identifier for this operation instance.
+    /// </summary>
+    public Guid Id { get; init; } = Guid.NewGuid();
+
     public required UndoOperationType Type { get; init; }
 
     /// <summary>
@@ -120,6 +132,21 @@ public sealed class UndoEntry
     /// Whether this entry is a directory.
     /// </summary>
     public bool IsDirectory { get; init; }
+
+    /// <summary>
+    /// Whether the destination was newly created by the operation (false for skipped or merged/overwritten targets).
+    /// </summary>
+    public bool CreatedNew { get; init; } = true;
+
+    /// <summary>
+    /// Expected file size at creation time (used to prevent undoing creation of modified files).
+    /// </summary>
+    public long ExpectedSize { get; init; }
+
+    /// <summary>
+    /// Expected last write timestamp in UTC at creation time.
+    /// </summary>
+    public DateTime? ExpectedLastWriteUtc { get; init; }
 }
 
 /// <summary>

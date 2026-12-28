@@ -24,6 +24,16 @@ public interface IFilePropertiesService
     Task SetAttributesAsync(string path, bool isReadOnly, bool isHidden, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Updates only the specified attributes (<see langword="null"/> leaves the current on-disk value untouched).
+    /// </summary>
+    async Task SetAttributeChangesAsync(string path, bool? isReadOnly, bool? isHidden, CancellationToken cancellationToken = default)
+    {
+        if (isReadOnly is null && isHidden is null) return;
+        var current = await GetPropertiesAsync(path, cancellationToken);
+        await SetAttributesAsync(path, isReadOnly ?? current.IsReadOnly, isHidden ?? current.IsHidden, cancellationToken);
+    }
+
+    /// <summary>
     /// Gets the "Details" tab metadata (grouped key/value properties) for a file or folder.
     /// Includes generic info everywhere, plus rich media/document/exe metadata where available.
     /// </summary>
@@ -49,8 +59,8 @@ public sealed class FileProperties
     public required string TypeDescription { get; init; }
     public long Size { get; init; }
 
-    /// <summary>Size on disk (allocation size). Equals <see cref="Size"/> when unavailable.</summary>
-    public long SizeOnDisk { get; init; }
+    /// <summary>Size on disk (allocation size), or <see langword="null"/> when unavailable.</summary>
+    public long? SizeOnDisk { get; init; }
 
     public DateTime? Created { get; init; }
     public DateTime? Modified { get; init; }
@@ -120,8 +130,11 @@ public sealed class SecurityEntry
 public sealed class DirectorySizeResult
 {
     public long TotalSize { get; init; }
+    public long? TotalSizeOnDisk { get; init; }
     public int FileCount { get; init; }
     public int FolderCount { get; init; }
+    public int SkippedFolders { get; init; }
+    public int SkippedFiles { get; init; }
     public bool WasCompleted { get; init; }
     public string? Error { get; init; }
 }

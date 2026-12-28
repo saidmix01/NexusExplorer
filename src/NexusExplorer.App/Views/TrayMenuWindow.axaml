@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:NexusExplorer.App.Resources"
         xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
         x:Class="NexusExplorer.App.Views.TrayMenuWindow"
         Width="220" SizeToContent="Height"
@@ -50,20 +51,20 @@
                 <Button Classes="trayItem" Name="ShowItem">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <fluent:SymbolIcon Symbol="WindowApps" />
-                        <TextBlock Text="Show Nexus Explorer" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static res:Strings.ShowNexusExplorer}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Button Classes="trayItem" Name="SettingsItem">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <fluent:SymbolIcon Symbol="Settings" />
-                        <TextBlock Text="Settings" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static res:Strings.Settings}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Border Height="1" Margin="8,4" Background="{DynamicResource NexusBorderLight}" />
                 <Button Classes="trayItem trayDanger" Name="ExitItem">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <fluent:SymbolIcon Symbol="SignOut" />
-                        <TextBlock Text="Exit" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static res:Strings.Exit}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>

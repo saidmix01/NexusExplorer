@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:NexusExplorer.App.ViewModels"
+             xmlns:res="using:NexusExplorer.App.Resources"
+             xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
+             mc:Ignorable="d"
+             x:Class="NexusExplorer.App.Views.Controls.ToastHost"
+             x:DataType="vm:ToastViewModel"
+             Focusable="False"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Bottom"
+             IsVisible="{Binding IsVisible}"
+             AutomationProperties.LiveSetting="Polite">
+
+    <Border x:Name="ToastCard"
+            Classes="nexusToast"
+            IsVisible="{Binding IsVisible}"
+            Focusable="False"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Background="{DynamicResource NexusDialogBackground}"
+            BorderBrush="{DynamicResource NexusBorder}"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="14,10"
+            MinWidth="280"
+            MaxWidth="480"
+            PointerEntered="Toast_PointerEntered"
+            PointerExited="Toast_PointerExited"
+            GotFocus="Toast_GotFocus"
+            LostFocus="Toast_LostFocus"
+            KeyDown="Toast_KeyDown">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto" VerticalAlignment="Center">
+            <fluent:SymbolIcon Grid.Column="0"
+                               Symbol="ErrorCircle"
+                               FontSize="16"
+                               Margin="0,0,10,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource NexusDanger}"
+                               IsVisible="{Binding IsError}" />
+            <fluent:SymbolIcon Grid.Column="0"
+                               Symbol="CheckmarkCircle"
+                               FontSize="16"
+                               Margin="0,0,10,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource NexusAccent}"
+                               IsVisible="{Binding !IsError}" />
+
+            <TextBlock Grid.Column="1"
+                       Text="{Binding Message}"
+                       FontSize="12.5"
+                       Foreground="{DynamicResource NexusTextPrimary}"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       MaxLines="3"
+                       Margin="0,0,12,0" />
+
+            <Button Grid.Column="2"
+                    Content="{x:Static res:Strings.Undo}"
+                    Command="{Binding UndoCommand}"
+                    IsVisible="{Binding CanUndo}"
+                    Focusable="True"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="8,4"
+                    Margin="0,0,4,0"
+                    CornerRadius="6"
+                    FontSize="12.5"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource NexusAccent}"
+                    Cursor="Hand"
+                    VerticalAlignment="Center" />
+
+            <Button Grid.Column="3"
+                    Command="{Binding DismissCommand}"
+                    Focusable="True"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="6,4"
+                    CornerRadius="6"
+                    Foreground="{DynamicResource NexusTextSecondary}"
+                    Cursor="Hand"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="{x:Static res:Strings.Close}"
+                    AutomationProperties.Name="{x:Static res:Strings.Close}">
+                <fluent:SymbolIcon Symbol="Dismiss" FontSize="12" />
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

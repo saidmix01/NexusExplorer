@@ -54,6 +54,19 @@ public sealed class TabState
     public List<string> ForwardStack { get; set; } = [];
 }
 
+public enum NewTabDestination
+{
+    Home,
+    PersonalFolder
+}
+
+public enum RowDensity
+{
+    Compact,
+    Normal,
+    Spacious
+}
+
 /// <summary>
 /// Global user preferences not tied to any specific tab.
 /// </summary>
@@ -62,16 +75,51 @@ public sealed class UserPreferences
     public bool ShowPreviewPanel { get; set; }
     public double IconZoomLevel { get; set; } = 50;
     public List<string> PinnedFavorites { get; set; } = [];
-    public ThemeMode Theme { get; set; } = ThemeMode.RefinedMinimalism;
+    public ThemeMode Theme { get; set; } = ThemeMode.System;
+
+    /// <summary>User-selected accent color.</summary>
+    public AccentColor Accent { get; set; } = AccentColor.Blue;
+
+    /// <summary>User-selected UI language (System follows Windows).</summary>
+    public AppLanguage Language { get; set; } = AppLanguage.System;
 
     /// <summary>Whether the "Open Nexus" global hotkey is enabled.</summary>
     public bool GlobalHotkeyEnabled { get; set; } = true;
 
-    /// <summary>The "Open Nexus" global shortcut, e.g. "Ctrl+Alt+E".</summary>
-    public string GlobalHotkeyShortcut { get; set; } = "Ctrl+Alt+E";
+    /// <summary>The "Open Nexus" global shortcut, e.g. "Ctrl+Shift+Space".</summary>
+    public string GlobalHotkeyShortcut { get; set; } = "Ctrl+Shift+Space";
 
     /// <summary>Whether Nexus Explorer launches automatically when the user signs in to Windows.</summary>
     public bool StartWithWindows { get; set; }
+
+    /// <summary>Whether the Color column is shown in Details view (hidden by default).</summary>
+    public bool ShowColorColumn { get; set; }
+
+    /// <summary>Whether recently visited folders are recorded for the Home page.</summary>
+    public bool TrackRecentFolders { get; set; } = true;
+
+    /// <summary>Where new tabs (and fresh startup) open: Home page or Personal folder.</summary>
+    public NewTabDestination NewTabTarget { get; set; } = NewTabDestination.Home;
+
+    /// <summary>Vertical row density for Details, List, and Sidebar.</summary>
+    public RowDensity RowDensity { get; set; } = RowDensity.Normal;
+
+    /// <summary>
+    /// Migrates retired/legacy <see cref="ThemeMode"/> values once on load while preserving
+    /// <see cref="ThemeMode.System"/>, <see cref="ThemeMode.RefinedMinimalism"/>, and
+    /// <see cref="ThemeMode.ContextualDark"/>.
+    /// </summary>
+    public static (ThemeMode Theme, AccentColor Accent) NormalizeThemeAndAccent(ThemeMode theme, AccentColor accent) => theme switch
+    {
+        ThemeMode.ModernPastel => (ThemeMode.RefinedMinimalism, AccentColor.Amber),
+        ThemeMode.AdvancedHierarchy => (ThemeMode.RefinedMinimalism, AccentColor.Teal),
+        ThemeMode.Light => (ThemeMode.RefinedMinimalism, accent),
+        ThemeMode.Dark => (ThemeMode.ContextualDark, accent),
+        ThemeMode.System or
+        ThemeMode.RefinedMinimalism or
+        ThemeMode.ContextualDark => (theme, accent),
+        _ => (ThemeMode.System, accent)
+    };
 }
 
 /// <summary>

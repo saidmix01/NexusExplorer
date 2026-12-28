@@ -324,7 +324,7 @@ public sealed class DriveSpaceInfoConverter : IValueConverter
         {
             var free = FormatSize(item.FreeSpace.Value);
             var total = FormatSize(item.TotalSpace.Value);
-            return $"{free} free of {total}";
+            return Resources.Strings.Format(nameof(Resources.Strings.DriveSpaceAvailableFormat), free, total);
         }
         return string.Empty;
     }

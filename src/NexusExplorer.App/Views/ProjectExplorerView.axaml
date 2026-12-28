@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NexusExplorer.App.ViewModels"
+             xmlns:res="using:NexusExplorer.App.Resources"
              xmlns:projects="using:NexusExplorer.Core.Models.Projects"
              xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
              x:Class="NexusExplorer.App.Views.ProjectExplorerView"
@@ -58,11 +59,11 @@
             <fluent:SymbolIcon Symbol="Folder" FontSize="40"
                                HorizontalAlignment="Center"
                                Foreground="{DynamicResource NexusTextTertiary}" />
-            <TextBlock Text="No project detected"
+            <TextBlock Text="{x:Static res:Strings.NoProjectDetected}"
                        FontSize="15" FontWeight="SemiBold"
                        HorizontalAlignment="Center"
                        Foreground="{DynamicResource NexusText}" />
-            <TextBlock Text="This folder doesn't look like a Node.js, .NET, Rust, or Python project."
+            <TextBlock Text="{x:Static res:Strings.NoProjectDetectedDesc}"
                        FontSize="12" TextWrapping="Wrap" MaxWidth="320"
                        TextAlignment="Center"
                        HorizontalAlignment="Center"
@@ -139,10 +140,10 @@
                                                             Command="{Binding DataContext.RunCommandCommand, ElementName=ProjectRoot}"
                                                             CommandParameter="{Binding Command}"
                                                             IsVisible="{Binding Kind, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter=Command}"
-                                                            ToolTip.Tip="Run in terminal">
+                                                            ToolTip.Tip="{x:Static res:Strings.RunInTerminal}">
                                                         <StackPanel Orientation="Horizontal" Spacing="5">
                                                             <fluent:SymbolIcon Symbol="Play" FontSize="12" VerticalAlignment="Center" />
-                                                            <TextBlock Text="Run" FontSize="12" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{x:Static res:Strings.Run}" FontSize="12" VerticalAlignment="Center" />
                                                         </StackPanel>
                                                     </Button>
                                                 </Grid>

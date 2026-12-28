@@ -53,6 +53,23 @@ public static class DefaultExplorerService
     /// </summary>
     /// <param name="exePath">Full path to NexusExplorer.App.exe (auto-detected if null).</param>
     /// <returns>True if registration succeeded.</returns>
+    public static void EnsureValidRegistration()
+    {
+        try
+        {
+            if (!IsDefault()) return;
+            var currentExe = GetCurrentExePath();
+            if (!string.IsNullOrEmpty(currentExe) && File.Exists(currentExe))
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(DirectoryOpenCommand);
+                var cmd = key?.GetValue(null) as string;
+                if (!string.IsNullOrEmpty(cmd) && !cmd.Contains(currentExe, StringComparison.OrdinalIgnoreCase))
+                    Register(currentExe);
+            }
+        }
+        catch { /* non-fatal */ }
+    }
+
     public static bool Register(string? exePath = null)
     {
         exePath ??= GetCurrentExePath();

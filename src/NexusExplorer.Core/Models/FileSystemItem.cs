@@ -12,6 +12,7 @@ public sealed class FileSystemItem
     public DateTime? LastModified { get; init; }
     public DateTime? Created { get; init; }
     public string? Extension { get; init; }
+    public bool IsLink { get; init; }
     public bool IsHidden { get; init; }
     public bool IsReadOnly { get; init; }
     
@@ -23,6 +24,11 @@ public sealed class FileSystemItem
     // --- Grouping ---
     public bool IsGroupHeader { get; init; }
     public string? GroupName { get; init; }
+
+    /// <summary>
+    /// Identifier for items inside the Recycle Bin view so operations never target live files by original Path.
+    /// </summary>
+    public string? RecycleBinId { get; init; }
 
     /// <summary>
     /// Custom folder color hex (e.g. "#4A9FDE") assigned to this folder, or null if none.

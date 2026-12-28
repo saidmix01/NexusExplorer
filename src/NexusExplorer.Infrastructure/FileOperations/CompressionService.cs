@@ -40,8 +40,8 @@ public sealed class CompressionService : ICompressionService
             var zipName = GenerateZipName(sourcePaths);
             zipPath = GetUniqueZipPath(outputDirectory, zipName);
 
-            // Calculate total size for progress reporting
-            var entries = CollectEntries(sourcePaths, cancellationToken);
+            // Calculate total size for progress reporting off the UI thread (M-07)
+            var entries = await Task.Run(() => CollectEntries(sourcePaths, cancellationToken), cancellationToken);
             var totalBytes = entries.Sum(e => e.Size);
             var totalItems = entries.Count;
 
@@ -61,6 +61,8 @@ public sealed class CompressionService : ICompressionService
                     cancellationToken.ThrowIfCancellationRequested();
 
                     var zipEntry = archive.CreateEntry(entry.RelativePath, CompressionLevel.Optimal);
+                    if (entry.LastModified.HasValue)
+                        zipEntry.LastWriteTime = ClampToZipRange(entry.LastModified.Value);
 
                     if (entry.IsDirectory)
                     {
@@ -166,10 +168,13 @@ public sealed class CompressionService : ICompressionService
     {
         if (sourcePaths.Count == 1)
         {
-            // Single item: use its name without extension
-            var name = Path.GetFileNameWithoutExtension(sourcePaths[0]);
+            var single = Path.TrimEndingDirectorySeparator(sourcePaths[0]);
+            // Directories like "mi.proyecto" must keep their full name (M-05).
+            var name = Directory.Exists(single)
+                ? Path.GetFileName(single)
+                : Path.GetFileNameWithoutExtension(single);
             if (string.IsNullOrWhiteSpace(name))
-                name = Path.GetFileName(sourcePaths[0]);
+                name = Path.GetFileName(single);
             return name;
         }
 
@@ -209,12 +214,15 @@ public sealed class CompressionService : ICompressionService
                     FullPath = sourcePath,
                     RelativePath = fileInfo.Name,
                     Size = fileInfo.Length,
-                    IsDirectory = false
+                    IsDirectory = false,
+                    LastModified = fileInfo.LastWriteTime
                 });
             }
             else if (Directory.Exists(sourcePath))
             {
                 var dirInfo = new DirectoryInfo(sourcePath);
+                if (dirInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    continue;
                 var baseName = dirInfo.Name;
 
                 // Add directory entry
@@ -223,7 +231,8 @@ public sealed class CompressionService : ICompressionService
                     FullPath = sourcePath,
                     RelativePath = baseName + "/",
                     Size = 0,
-                    IsDirectory = true
+                    IsDirectory = true,
+                    LastModified = dirInfo.LastWriteTime
                 });
 
                 // Recursively add all contents
@@ -238,11 +247,15 @@ public sealed class CompressionService : ICompressionService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Add subdirectories
+        // Add subdirectories (skip junctions/symlinks to avoid loops — M-06)
         foreach (var subDir in Directory.EnumerateDirectories(directoryPath))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var subDirName = Path.GetFileName(subDir);
+            var subInfo = new DirectoryInfo(subDir);
+            if (subInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                continue;
+
+            var subDirName = subInfo.Name;
             var subRelative = relativePath + "/" + subDirName;
 
             entries.Add(new ZipEntryInfo
@@ -250,7 +263,8 @@ public sealed class CompressionService : ICompressionService
                 FullPath = subDir,
                 RelativePath = subRelative + "/",
                 Size = 0,
-                IsDirectory = true
+                IsDirectory = true,
+                LastModified = subInfo.LastWriteTime
             });
 
             CollectDirectoryEntries(subDir, subRelative, entries, cancellationToken);
@@ -266,7 +280,8 @@ public sealed class CompressionService : ICompressionService
                 FullPath = file,
                 RelativePath = relativePath + "/" + fileInfo.Name,
                 Size = fileInfo.Length,
-                IsDirectory = false
+                IsDirectory = false,
+                LastModified = fileInfo.LastWriteTime
             });
         }
     }
@@ -363,6 +378,7 @@ public sealed class CompressionService : ICompressionService
             var itemsProcessed = 0;
             long lastReportMs = -1;
 
+            var extractedFiles = new List<string>();
             await Task.Run(async () =>
             {
                 using var zipStream = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
@@ -370,64 +386,83 @@ public sealed class CompressionService : ICompressionService
 
                 var totalItems = archive.Entries.Count;
                 var totalBytes = archive.Entries.Sum(e => e.Length);
+                var archiveZone = OperatingSystem.IsWindows() && File.Exists(archivePath + ":Zone.Identifier")
+                    ? archivePath + ":Zone.Identifier"
+                    : null;
 
                 // Emit an initial 0% report so the UI shows the operation immediately.
                 ReportExtractProgress(progress, Path.GetFileName(archivePath), 0, totalItems, 0, totalBytes, stopwatch);
 
-                foreach (var entry in archive.Entries)
+                try
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    var entryPath = Path.Combine(destinationDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
-
-                    // Security: prevent path traversal (Zip Slip). Compare against the destination
-                    // root WITH a trailing separator so a sibling like "out\data-evil" cannot pass
-                    // a prefix check against "out\data".
-                    var fullPath = Path.GetFullPath(entryPath);
-                    var destRoot = Path.GetFullPath(destinationDirectory);
-                    var destRootWithSep = destRoot.EndsWith(Path.DirectorySeparatorChar)
-                        ? destRoot
-                        : destRoot + Path.DirectorySeparatorChar;
-                    if (!string.Equals(fullPath, destRoot, StringComparison.OrdinalIgnoreCase)
-                        && !fullPath.StartsWith(destRootWithSep, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _logger.LogWarning("Skipping entry with path traversal: {Entry}", entry.FullName);
-                        itemsProcessed++;
-                        continue;
-                    }
-
-                    // Directory entry (ends with /)
-                    if (string.IsNullOrEmpty(entry.Name))
-                    {
-                        Directory.CreateDirectory(fullPath);
-                        itemsProcessed++;
-                        ReportExtractProgress(progress, entry.FullName, itemsProcessed, totalItems, bytesProcessed, totalBytes, stopwatch);
-                        continue;
-                    }
-
-                    // Ensure parent directory exists
-                    var entryDir = Path.GetDirectoryName(fullPath);
-                    if (!string.IsNullOrEmpty(entryDir))
-                        Directory.CreateDirectory(entryDir);
-
-                    // Extract file with streaming
-                    using var entryStream = entry.Open();
-                    using var fileStream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, useAsync: true);
-
-                    var buffer = new byte[BufferSize];
-                    int bytesRead;
-                    while ((bytesRead = await entryStream.ReadAsync(buffer, cancellationToken)) > 0)
+                    foreach (var entry in archive.Entries)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                        bytesProcessed += bytesRead;
-                        // Throttle UI updates to keep the window responsive during large extractions.
-                        if (ShouldReport(stopwatch, ref lastReportMs))
-                            ReportExtractProgress(progress, entry.FullName, itemsProcessed, totalItems, bytesProcessed, totalBytes, stopwatch);
-                    }
 
-                    itemsProcessed++;
-                    ReportExtractProgress(progress, entry.FullName, itemsProcessed, totalItems, bytesProcessed, totalBytes, stopwatch);
+                        var entryPath = Path.Combine(destinationDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
+
+                        // Security: prevent path traversal (Zip Slip). Compare against the destination
+                        // root WITH a trailing separator so a sibling like "out\data-evil" cannot pass
+                        // a prefix check against "out\data".
+                        var fullPath = Path.GetFullPath(entryPath);
+                        var destRoot = Path.GetFullPath(destinationDirectory);
+                        var destRootWithSep = destRoot.EndsWith(Path.DirectorySeparatorChar)
+                            ? destRoot
+                            : destRoot + Path.DirectorySeparatorChar;
+                        if (!string.Equals(fullPath, destRoot, StringComparison.OrdinalIgnoreCase)
+                            && !fullPath.StartsWith(destRootWithSep, StringComparison.OrdinalIgnoreCase))
+                        {
+                            _logger.LogWarning("Skipping entry with path traversal: {Entry}", entry.FullName);
+                            itemsProcessed++;
+                            continue;
+                        }
+
+                        // Directory entry (ends with /)
+                        if (string.IsNullOrEmpty(entry.Name))
+                        {
+                            Directory.CreateDirectory(fullPath);
+                            itemsProcessed++;
+                            ReportExtractProgress(progress, entry.FullName, itemsProcessed, totalItems, bytesProcessed, totalBytes, stopwatch);
+                            continue;
+                        }
+
+                        // Ensure parent directory exists
+                        var entryDir = Path.GetDirectoryName(fullPath);
+                        if (!string.IsNullOrEmpty(entryDir))
+                            Directory.CreateDirectory(entryDir);
+
+                        // Extract file with streaming
+                        extractedFiles.Add(fullPath);
+                        using (var entryStream = entry.Open())
+                        using (var fileStream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, useAsync: true))
+                        {
+                            var buffer = new byte[BufferSize];
+                            int bytesRead;
+                            while ((bytesRead = await entryStream.ReadAsync(buffer, cancellationToken)) > 0)
+                            {
+                                cancellationToken.ThrowIfCancellationRequested();
+                                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                                bytesProcessed += bytesRead;
+                                // Throttle UI updates to keep the window responsive during large extractions.
+                                if (ShouldReport(stopwatch, ref lastReportMs))
+                                    ReportExtractProgress(progress, entry.FullName, itemsProcessed, totalItems, bytesProcessed, totalBytes, stopwatch);
+                            }
+                        }
+
+                        if (archiveZone is not null)
+                        {
+                            try { File.Copy(archiveZone, fullPath + ":Zone.Identifier", overwrite: true); } catch { }
+                        }
+
+                        itemsProcessed++;
+                        ReportExtractProgress(progress, entry.FullName, itemsProcessed, totalItems, bytesProcessed, totalBytes, stopwatch);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    foreach (var f in extractedFiles)
+                        CleanupIncompleteZip(f);
+                    throw;
                 }
             }, cancellationToken);
 
@@ -504,11 +539,18 @@ public sealed class CompressionService : ICompressionService
         });
     }
 
+    // ZIP timestamps only support 1980-2107; anything else throws (R-05).
+    private static DateTimeOffset ClampToZipRange(DateTime value) =>
+        value.Year < 1980 ? new DateTimeOffset(new DateTime(1980, 1, 1))
+        : value.Year > 2107 ? new DateTimeOffset(new DateTime(2107, 12, 31))
+        : new DateTimeOffset(value);
+
     private sealed class ZipEntryInfo
     {
         public required string FullPath { get; init; }
         public required string RelativePath { get; init; }
         public long Size { get; init; }
         public bool IsDirectory { get; init; }
+        public DateTime? LastModified { get; init; }
     }
 }

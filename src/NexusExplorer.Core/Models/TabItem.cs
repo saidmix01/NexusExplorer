@@ -14,6 +14,7 @@ public sealed class TabItem : INotifyPropertyChanged
     private readonly Stack<string> _forwardStack = new();
 
     private string _title;
+    private string _currentPath;
     private bool _isActive;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -33,7 +34,18 @@ public sealed class TabItem : INotifyPropertyChanged
         }
     }
 
-    public string CurrentPath { get; private set; }
+    public string CurrentPath
+    {
+        get => _currentPath;
+        private set
+        {
+            if (_currentPath != value)
+            {
+                _currentPath = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public bool IsActive
     {
@@ -53,6 +65,7 @@ public sealed class TabItem : INotifyPropertyChanged
     // --- Terminal state ---
     public ITerminalSession? TerminalSession { get; set; }
     public bool IsTerminalOpen { get; set; }
+    public string? SelectedItemPath { get; set; }
     public string? TerminalWorkingDirectory { get; set; }
     public string? TerminalError { get; set; }
 
@@ -109,7 +122,7 @@ public sealed class TabItem : INotifyPropertyChanged
 
     public TabItem(string path, string? title = null)
     {
-        CurrentPath = path;
+        _currentPath = path;
         _title = title ?? ResolveTitle(path);
     }
 
@@ -130,12 +143,12 @@ public sealed class TabItem : INotifyPropertyChanged
     {
         if (backStack is not null)
         {
-            foreach (var p in backStack)
+            foreach (var p in backStack.Reverse())
                 _backStack.Push(p);
         }
         if (forwardStack is not null)
         {
-            foreach (var p in forwardStack)
+            foreach (var p in forwardStack.Reverse())
                 _forwardStack.Push(p);
         }
     }

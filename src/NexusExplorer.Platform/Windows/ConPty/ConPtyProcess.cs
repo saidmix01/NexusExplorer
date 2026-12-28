@@ -18,8 +18,15 @@ internal sealed class ConPtyProcess : IDisposable
     private int _processId;
 
     public int ProcessId => _processId;
+    public IntPtr ProcessHandle => _processHandle;
     public FileStream InputStream => _inputStream ?? throw new ObjectDisposedException(nameof(ConPtyProcess));
     public FileStream OutputStream => _outputStream ?? throw new ObjectDisposedException(nameof(ConPtyProcess));
+
+    public void ClosePseudoConsole()
+    {
+        var pc = Interlocked.Exchange(ref _pseudoConsole, null);
+        pc?.Dispose();
+    }
 
     public bool IsRunning
     {
@@ -112,7 +119,17 @@ internal sealed class ConPtyProcess : IDisposable
         // Create process
         var startupInfo = new NativeMethods.StartupInfoEx
         {
-            StartupInfo = new NativeMethods.StartupInfo { cb = Marshal.SizeOf<NativeMethods.StartupInfoEx>() },
+            // If Nexus itself was started with redirected output (from an IDE, a script or an AI
+            // agent), the shell would inherit those handles and never talk to the pseudo console:
+            // blank terminal, no input. Explicit invalid handles force it onto the ConPTY.
+            StartupInfo = new NativeMethods.StartupInfo
+            {
+                cb = Marshal.SizeOf<NativeMethods.StartupInfoEx>(),
+                dwFlags = NativeMethods.STARTF_USESTDHANDLES,
+                hStdInput = NativeMethods.INVALID_HANDLE_VALUE,
+                hStdOutput = NativeMethods.INVALID_HANDLE_VALUE,
+                hStdError = NativeMethods.INVALID_HANDLE_VALUE
+            },
             lpAttributeList = _attributeList
         };
 

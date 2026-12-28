@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -140,49 +141,198 @@ public static class WindowsShellIconExtractor
     /// a real file, using SHGetFileInfo + USEFILEATTRIBUTES. Used by the dynamic "New" menu to show
     /// each type's native icon. Returns null on any failure so callers fall back to a generic glyph.
     /// </summary>
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, SetLastError = false)]
+    private static extern int AssocQueryStringW(
+        uint flags,
+        int str,
+        string pszAssoc,
+        string? pszExtra,
+        [Out] System.Text.StringBuilder? pszOut,
+        ref uint pcchOut);
+
+    private const int ASSOCSTR_EXECUTABLE = 2;
+
+    // Cache one in-flight/completed lookup per (extension, pixelSize), including null ("no associated app") (1.3).
+    private static readonly ConcurrentDictionary<(string Ext, int Size), Task<Bitmap?>> ExtensionIconCache = new();
+
+    private static readonly Lazy<int?> GenericFileIconIndex = new(() => TryGetSystemIconIndex(".nexusxyz"));
+
+    public static bool HasAssociatedProgram(string extension)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || string.IsNullOrWhiteSpace(extension))
+            return false;
+
+        try
+        {
+            uint len = 0;
+            // S_FALSE (1) with null buffer returns required length when an association exists.
+            var hr = AssocQueryStringW(0, ASSOCSTR_EXECUTABLE, extension, null, null, ref len);
+            if ((hr != 0 && hr != 1) || len <= 1)
+                return false;
+
+            var sb = new System.Text.StringBuilder((int)len);
+            hr = AssocQueryStringW(0, ASSOCSTR_EXECUTABLE, extension, null, sb, ref len);
+            if (hr != 0)
+                return false;
+
+            var exePath = sb.ToString().Trim();
+            if (string.IsNullOrWhiteSpace(exePath))
+                return false;
+
+            // OpenWith.exe is Windows's "choose an app" prompt, not a real file-type icon association.
+            if (exePath.EndsWith("OpenWith.exe", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static int? TryGetSystemIconIndex(string extension)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || string.IsNullOrWhiteSpace(extension))
+            return null;
+
+        try
+        {
+            var shfi = new SHFILEINFO();
+            const uint SHGFI_USEFILEATTRIBUTES = 0x000000010;
+            const uint SHGFI_SYSICONINDEX = 0x000004000;
+            const uint FILE_ATTRIBUTE_NORMAL = 0x80;
+
+            var hList = SHGetFileInfo(
+                "placeholder" + extension,
+                FILE_ATTRIBUTE_NORMAL,
+                ref shfi,
+                (uint)Marshal.SizeOf<SHFILEINFO>(),
+                SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES);
+
+            return hList != IntPtr.Zero ? shfi.iIcon : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Returns a cached native icon for <paramref name="extension"/> at <paramref name="targetSize"/>
+    /// (coalescing concurrent requests and caching "no associated program" as null) (1.3).
+    /// </summary>
+    public static Task<Bitmap?> GetOrExtractAssociatedIconAsync(string extension, int targetSize)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || string.IsNullOrWhiteSpace(extension))
+            return Task.FromResult<Bitmap?>(null);
+
+        var normExt = extension.StartsWith('.') ? extension.ToLowerInvariant() : "." + extension.ToLowerInvariant();
+        var bucketSize = targetSize <= 20 ? 20 : targetSize <= 32 ? 32 : targetSize <= 48 ? 48 : 64;
+
+        return ExtensionIconCache.GetOrAdd((normExt, bucketSize), key =>
+            Task.Run(() =>
+            {
+                if (!HasAssociatedProgram(key.Ext))
+                    return (Bitmap?)null;
+
+                // If Windows resolves the same generic blank-sheet icon as an unknown extension,
+                // keep Nexus's built-in vector icon instead of showing a blank sheet (U-06).
+                var extIconIndex = TryGetSystemIconIndex(key.Ext);
+                var genericIndex = GenericFileIconIndex.Value;
+                if (extIconIndex.HasValue && genericIndex.HasValue && extIconIndex.Value == genericIndex.Value)
+                    return null;
+
+                return ExtractIconForExtensionCore(key.Ext, key.Size);
+            }));
+    }
+
     public static Task<Bitmap?> ExtractIconForExtensionAsync(string extension, int targetSize, CancellationToken cancellationToken = default)
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || string.IsNullOrWhiteSpace(extension))
             return Task.FromResult<Bitmap?>(null);
 
-        return Task.Run(() =>
+        return Task.Run(() => ExtractIconForExtensionCore(extension, targetSize, cancellationToken), cancellationToken);
+    }
+
+    private static Bitmap? ExtractIconForExtensionCore(string extension, int targetSize, CancellationToken cancellationToken = default)
+    {
+        try
         {
-            try
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var shfi = new SHFILEINFO();
+            const uint SHGFI_USEFILEATTRIBUTES = 0x000000010;
+            const uint SHGFI_SYSICONINDEX = 0x000004000;
+            const uint FILE_ATTRIBUTE_NORMAL = 0x80;
+
+            if (targetSize > 32)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                var shfi = new SHFILEINFO();
-                const uint SHGFI_USEFILEATTRIBUTES = 0x000000010;
-                const uint FILE_ATTRIBUTE_NORMAL = 0x80;
-
-                var result = SHGetFileInfo(
+                var sysList = SHGetFileInfo(
                     "placeholder" + extension,
                     FILE_ATTRIBUTE_NORMAL,
                     ref shfi,
                     (uint)Marshal.SizeOf<SHFILEINFO>(),
-                    SHGFI_ICON | SHGFI_LARGEICON | SHGFI_USEFILEATTRIBUTES);
+                    SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES);
 
-                if (result == IntPtr.Zero || shfi.hIcon == IntPtr.Zero)
-                    return null;
+                if (sysList != IntPtr.Zero && TryGetImageListIcon(shfi.iIcon, targetSize > 48 ? (int)SHIL_JUMBO : (int)SHIL_EXTRALARGE) is { } hiRes)
+                    return hiRes;
+            }
 
-                try
-                {
-                    return HIconToAvaloniaBitmap(shfi.hIcon);
-                }
-                finally
-                {
-                    DestroyIcon(shfi.hIcon);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
+            var result = SHGetFileInfo(
+                "placeholder" + extension,
+                FILE_ATTRIBUTE_NORMAL,
+                ref shfi,
+                (uint)Marshal.SizeOf<SHFILEINFO>(),
+                SHGFI_ICON | SHGFI_LARGEICON | SHGFI_USEFILEATTRIBUTES);
+
+            if (result == IntPtr.Zero || shfi.hIcon == IntPtr.Zero)
                 return null;
+
+            try
+            {
+                return HIconToAvaloniaBitmap(shfi.hIcon);
             }
-        }, cancellationToken);
+            finally
+            {
+                DestroyIcon(shfi.hIcon);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static Bitmap? TryGetImageListIcon(int iconIndex, int imageListId)
+    {
+        try
+        {
+            var iid = new Guid("46EB5926-582E-4017-9FDF-E8998DAA0950");
+            if (SHGetImageList(imageListId, iid, out var imgList) != 0 || imgList is null)
+                return null;
+
+            const int ILD_TRANSPARENT = 0x00000001;
+            if (imgList.GetIcon(iconIndex, ILD_TRANSPARENT, out var hIcon) != 0 || hIcon == IntPtr.Zero)
+                return null;
+
+            try
+            {
+                return HIconToAvaloniaBitmap(hIcon);
+            }
+            finally
+            {
+                DestroyIcon(hIcon);
+            }
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>

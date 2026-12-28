@@ -180,8 +180,33 @@ public sealed class PreviewService : IPreviewService
         var content = await Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            using var reader = new StreamReader(item.Path, detectEncodingFromByteOrderMarks: true);
-            return reader.ReadToEnd();
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            using var fs = new FileStream(item.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var bytes = new byte[Math.Min(fs.Length, MaxTextPreviewBytes)];
+            var totalRead = 0;
+            while (totalRead < bytes.Length)
+            {
+                var n = fs.Read(bytes, totalRead, bytes.Length - totalRead);
+                if (n == 0) break;
+                totalRead += n;
+            }
+            var span = bytes.AsSpan(0, totalRead);
+            if (span is [0xFF, 0xFE, ..])
+                return System.Text.Encoding.Unicode.GetString(span[2..]);
+            if (span is [0xFE, 0xFF, ..])
+                return System.Text.Encoding.BigEndianUnicode.GetString(span[2..]);
+            // Try UTF-8 (with BOM or strict), then fall back to Windows-1252 (M-08).
+            if (span.Length >= 3 && span[0] == 0xEF && span[1] == 0xBB && span[2] == 0xBF)
+                return System.Text.Encoding.UTF8.GetString(span[3..]);
+            try
+            {
+                var strictUtf8 = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true);
+                return strictUtf8.GetString(span);
+            }
+            catch (System.Text.DecoderFallbackException)
+            {
+                return System.Text.Encoding.GetEncoding(1252).GetString(span);
+            }
         }, cancellationToken);
 
         var lineCount = CountLines(content);

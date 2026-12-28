@@ -10,6 +10,8 @@ public partial class PropertiesWindow : Window
     public PropertiesWindow()
     {
         InitializeComponent();
+        NexusExplorer.App.Helpers.NativeWindowAnimations.Enable(this);
+        KeyDown += OnWindowKeyDown;
 
         // Custom title bar drag (SystemDecorations=None uses our own chrome).
         var titleBar = this.FindControl<Border>("TitleBarArea");
@@ -40,17 +42,26 @@ public partial class PropertiesWindow : Window
                 await clipboard.SetTextAsync(path);
         };
 
-        viewModel.OpenLocationRequested += path =>
+        viewModel.OpenLocationRequested += parentDir =>
         {
             // Navigate in the main window by closing properties and triggering navigation
             Close();
-            var dir = System.IO.File.Exists(path) ? System.IO.Path.GetDirectoryName(path) : path;
-            if (!string.IsNullOrEmpty(dir))
+            if (!string.IsNullOrEmpty(parentDir))
             {
                 // The main window will pick up the navigation via the ViewModel
-                viewModel.RequestNavigation(dir);
+                viewModel.RequestNavigation(parentDir);
             }
         };
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        // Lock the measured General-tab height (clamped 420..640) so switching tabs or calculating
+        // folder sizes never causes the window to jump.
+        var locked = Math.Clamp(Bounds.Height, 420, 640);
+        SizeToContent = SizeToContent.Manual;
+        Height = locked;
     }
 
     protected override void OnClosed(EventArgs e)
@@ -60,5 +71,30 @@ public partial class PropertiesWindow : Window
             vm.CancelCalculation();
         }
         base.OnClosed(e);
+    }
+
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            e.Handled = true;
+        }
+    }
+
+    private void TabsPanel_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not PropertiesViewModel vm) return;
+
+        if (e.Key == Key.Right)
+        {
+            vm.MoveTab(1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Left)
+        {
+            vm.MoveTab(-1);
+            e.Handled = true;
+        }
     }
 }

@@ -39,7 +39,7 @@ public static class LaunchArgsHelper
             value = comma >= 0 ? value[(comma + 1)..] : string.Empty;
         }
 
-        value = value.Trim().Trim('"').Trim();
+        value = NormalizeDrivePath(value.Trim().Trim('"').Trim());
         if (string.IsNullOrEmpty(value)) return null;
 
         try
@@ -61,5 +61,20 @@ public static class LaunchArgsHelper
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Normalizes bare drive letters like "C:" to "C:\" so .NET doesn't treat them as the
+    /// drive's current directory (F-04).
+    /// </summary>
+    public static string NormalizeDrivePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return path;
+
+        if (path.Length == 2 && char.IsAsciiLetter(path[0]) && path[1] == ':')
+            return path + Path.DirectorySeparatorChar;
+
+        return path;
     }
 }

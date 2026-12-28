@@ -57,8 +57,12 @@ public static class DragDropValidator
         if (allAlreadyHere || (sameSourceDir && allAlreadyHere))
             return DropValidationResult.Invalid("Items are already in this location.");
 
-        // Determine effect
-        var effect = isInternal ? DropEffect.Move : DropEffect.Copy;
+        // Determine effect: same volume moves, cross-volume copies (matches Windows Explorer) (U-05)
+        var sameVolume = string.Equals(
+            Path.GetPathRoot(sourcePaths[0]),
+            Path.GetPathRoot(destinationPath),
+            StringComparison.OrdinalIgnoreCase);
+        var effect = isInternal && sameVolume ? DropEffect.Move : DropEffect.Copy;
         return DropValidationResult.Valid(effect);
     }
 

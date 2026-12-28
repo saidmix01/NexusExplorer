@@ -6,15 +6,15 @@ namespace NexusExplorer.App.Terminal;
 public struct TerminalCell
 {
     public char Character;
-    public byte ForegroundIndex; // 0-15 ANSI index, 255 = default
-    public byte BackgroundIndex; // 0-15 ANSI index, 255 = default
+    public int ForegroundIndex; // -1 = default, 0-255 = palette, 0x1000000 | RGB = truecolor
+    public int BackgroundIndex; // -1 = default, 0-255 = palette, 0x1000000 | RGB = truecolor
     public CellAttributes Attributes;
 
     public static TerminalCell Empty => new()
     {
         Character = ' ',
-        ForegroundIndex = 255,
-        BackgroundIndex = 255,
+        ForegroundIndex = -1,
+        BackgroundIndex = -1,
         Attributes = CellAttributes.None
     };
 }

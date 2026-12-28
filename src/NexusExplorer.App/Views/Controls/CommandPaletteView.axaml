@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:NexusExplorer.App.ViewModels"
+             xmlns:res="using:NexusExplorer.App.Resources"
+             xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
+             mc:Ignorable="d"
+             x:Class="NexusExplorer.App.Views.Controls.CommandPaletteView"
+             x:DataType="vm:CommandPaletteViewModel"
+             IsVisible="{Binding IsOpen}">
+
+    <Grid>
+        <!-- Backdrop: clicking outside closes the palette -->
+        <Border Background="{DynamicResource NexusDialogScrim}"
+                PointerPressed="Backdrop_PointerPressed" />
+
+        <!-- Top-centered palette card (~560px wide, ~10 results visible) -->
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,56,0,0"
+                Width="560"
+                Background="{DynamicResource NexusDialogBackground}"
+                BorderBrush="{DynamicResource NexusBorder}"
+                BorderThickness="1"
+                CornerRadius="12"
+                BoxShadow="0 12 36 0 #60000000"
+                ClipToBounds="True">
+            <Grid RowDefinitions="Auto,Auto,Auto">
+                <!-- Search input -->
+                <Border Grid.Row="0"
+                        Padding="12,10"
+                        BorderBrush="{DynamicResource NexusBorder}"
+                        BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                        <fluent:SymbolIcon Grid.Column="0"
+                                           Symbol="Search"
+                                           FontSize="16"
+                                           Foreground="{DynamicResource NexusTextSecondary}"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1"
+                                 x:Name="PaletteSearchBox"
+                                 Text="{Binding SearchText, Mode=TwoWay}"
+                                 Watermark="{x:Static res:Strings.CommandPalettePlaceholder}"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 FontSize="14"
+                                 VerticalContentAlignment="Center"
+                                 Padding="0" />
+                    </Grid>
+                </Border>
+
+                <!-- Results list (~10 visible items) -->
+                <ListBox Grid.Row="1"
+                         x:Name="ResultsList"
+                         ItemsSource="{Binding Results}"
+                         SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                         MaxHeight="400"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="6"
+                         IsVisible="{Binding !HasNoResults}"
+                         PointerReleased="ResultsList_PointerReleased">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="10,7" />
+                            <Setter Property="CornerRadius" Value="6" />
+                            <Setter Property="Margin" Value="0,1" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CommandPaletteItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+                                <fluent:SymbolIcon Grid.Column="0"
+                                                   Symbol="{Binding IconSymbol}"
+                                                   FontSize="16"
+                                                   Foreground="{DynamicResource NexusTextSecondary}"
+                                                   Margin="0,0,10,0"
+                                                   VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontSize="13"
+                                               Foreground="{DynamicResource NexusTextPrimary}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource NexusTextTertiary}"
+                                               TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding HasSubtitle}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Category}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource NexusTextTertiary}"
+                                           Margin="10,0"
+                                           VerticalAlignment="Center" />
+                                <Border Grid.Column="3"
+                                        IsVisible="{Binding HasShortcut}"
+                                        Background="{DynamicResource NexusSurface}"
+                                        BorderBrush="{DynamicResource NexusBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="6,2"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Shortcut}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource NexusTextSecondary}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Empty state -->
+                <TextBlock Grid.Row="2"
+                           Text="{x:Static res:Strings.CommandPaletteNoResults}"
+                           IsVisible="{Binding HasNoResults}"
+                           HorizontalAlignment="Center"
+                           Margin="0,16"
+                           FontSize="12.5"
+                           Foreground="{DynamicResource NexusTextTertiary}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -21,6 +21,7 @@ public sealed class WindowsPlatformService : IPlatformService
         Process.Start(new ProcessStartInfo
         {
             FileName = path,
+            WorkingDirectory = Path.GetDirectoryName(path) ?? string.Empty,
             UseShellExecute = true
         });
         return Task.CompletedTask;
@@ -139,6 +140,7 @@ public sealed class WindowsPlatformService : IPlatformService
             {
                 Name = name,
                 Path = path,
+                IconKey = name.ToLowerInvariant(),
                 Kind = NavigationItemKind.QuickAccess,
                 Section = NavigationSection.Favorites
             });

@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="AppName"><value>Nexus Explorer</value></data>
+  <data name="Close"><value>Close</value></data>
+  <data name="Minimize"><value>Minimize</value></data>
+  <data name="Maximize"><value>Maximize</value></data>
+  <data name="NewTab"><value>New Tab</value></data>
+  <data name="Back"><value>Back</value></data>
+  <data name="Forward"><value>Forward</value></data>
+  <data name="GoUp"><value>Up</value></data>
+  <data name="Refresh"><value>Refresh</value></data>
+  <data name="Search"><value>Search</value></data>
+  <data name="SearchPlaceholder"><value>Search files...</value></data>
+  <data name="Settings"><value>Settings</value></data>
+  <data name="ShowNexusExplorer"><value>Show Nexus Explorer</value></data>
+  <data name="Exit"><value>Exit</value></data>
+  <data name="RunningInBackground"><value>Nexus Explorer — Running in background</value></data>
+
+  <data name="ActionNew"><value>New</value></data>
+  <data name="ActionSort"><value>Sort</value></data>
+  <data name="ActionView"><value>View</value></data>
+  <data name="ActionRestore"><value>Restore</value></data>
+  <data name="ActionEmptyRecycleBin"><value>Empty Recycle Bin</value></data>
+  <data name="ActionMore"><value>More...</value></data>
+
+  <data name="FilesView"><value>Files</value></data>
+  <data name="ProjectView"><value>Project</value></data>
+  <data name="Icons"><value>Icons</value></data>
+  <data name="Details"><value>Details</value></data>
+  <data name="List"><value>List</value></data>
+  <data name="SmallIcons"><value>Small Icons</value></data>
+  <data name="MediumIcons"><value>Medium Icons</value></data>
+  <data name="LargeIcons"><value>Large Icons</value></data>
+  <data name="ExtraLargeIcons"><value>Extra Large Icons</value></data>
+  <data name="SplitTerminal"><value>Split terminal</value></data>
+  <data name="Terminal"><value>Terminal</value></data>
+  <data name="ShowHiddenFiles"><value>Show Hidden Files</value></data>
+  <data name="ShowItemInfo"><value>Show Item Information</value></data>
+  <data name="ShowHidePreview"><value>Show/Hide Preview</value></data>
+  <data name="Preview"><value>Preview</value></data>
+  <data name="SelectFileToPreview"><value>Select a file to preview</value></data>
+
+  <data name="Open"><value>Open</value></data>
+  <data name="OpenWith"><value>Open With...</value></data>
+  <data name="OpenWithEditor"><value>Open with editor</value></data>
+  <data name="OpenInNewTab"><value>Open in New Tab</value></data>
+  <data name="OpenInTerminal"><value>Open in Terminal</value></data>
+  <data name="OpenInOtherTerminal"><value>Open in Other Terminal</value></data>
+  <data name="Project"><value>Project</value></data>
+  <data name="Cut"><value>Cut</value></data>
+  <data name="Copy"><value>Copy</value></data>
+  <data name="CopyPath"><value>Copy Path</value></data>
+  <data name="CopyAddress"><value>Copy address</value></data>
+  <data name="Paste"><value>Paste</value></data>
+  <data name="Rename"><value>Rename</value></data>
+  <data name="Duplicate"><value>Duplicate</value></data>
+  <data name="Delete"><value>Delete</value></data>
+  <data name="PermanentlyDelete"><value>Permanently Delete</value></data>
+  <data name="MoreOptions"><value>More options</value></data>
+  <data name="CompressArchive"><value>Compress / Archive</value></data>
+  <data name="Compress"><value>Compress</value></data>
+  <data name="ExtractHere"><value>Extract Here</value></data>
+  <data name="OpenWithWinRar"><value>Open with WinRAR</value></data>
+  <data name="ExtractHereWinRar"><value>Extract here (WinRAR)</value></data>
+  <data name="ExtractToFolderWinRar"><value>Extract to folder (WinRAR)</value></data>
+  <data name="AddToArchiveWinRar"><value>Add to archive (WinRAR)</value></data>
+  <data name="MoveCopy"><value>Move / Copy</value></data>
+  <data name="MoveTo"><value>Move To...</value></data>
+  <data name="CopyTo"><value>Copy To...</value></data>
+  <data name="FolderColor"><value>Folder Color</value></data>
+  <data name="AddPin"><value>Add / Pin</value></data>
+  <data name="PinToQuickAccess"><value>Pin to Quick Access</value></data>
+  <data name="AddToSidebarGroup"><value>Add to Sidebar Group</value></data>
+  <data name="ShowInExplorer"><value>Show in Explorer</value></data>
+  <data name="Properties"><value>Properties</value></data>
+  <data name="Undo"><value>Undo</value></data>
+
+  <data name="ColName"><value>Name</value></data>
+  <data name="ColModified"><value>Modified</value></data>
+  <data name="ColSize"><value>Size</value></data>
+  <data name="ColColor"><value>Color</value></data>
+  <data name="ShowColorColumn"><value>Show Color column</value></data>
+
+  <data name="SortBy"><value>Sort by</value></data>
+  <data name="SortName"><value>Name</value></data>
+  <data name="SortDateModified"><value>Date modified</value></data>
+  <data name="SortSize"><value>Size</value></data>
+  <data name="SortType"><value>Type</value></data>
+  <data name="SortColor"><value>Color</value></data>
+  <data name="Ascending"><value>Ascending</value></data>
+  <data name="Descending"><value>Descending</value></data>
+  <data name="GroupBy"><value>Group by</value></data>
+  <data name="GroupNone"><value>None</value></data>
+
+  <data name="NewFolder"><value>New Folder</value></data>
+  <data name="NewFile"><value>New File</value></data>
+  <data name="NewGroup"><value>New Group</value></data>
+  <data name="Cancel"><value>Cancel</value></data>
+  <data name="Create"><value>Create</value></data>
+  <data name="ConfirmDelete"><value>Confirm Delete</value></data>
+
+  <data name="SidebarFavorites"><value>FAVORITES</value></data>
+  <data name="SidebarLocations"><value>LOCATIONS</value></data>
+  <data name="SidebarNetwork"><value>NETWORK</value></data>
+  <data name="SidebarColors"><value>COLORS</value></data>
+  <data name="LocHome"><value>Home</value></data>
+  <data name="LocDesktop"><value>Desktop</value></data>
+  <data name="LocDocuments"><value>Documents</value></data>
+  <data name="LocDownloads"><value>Downloads</value></data>
+  <data name="LocPictures"><value>Pictures</value></data>
+  <data name="LocVideos"><value>Videos</value></data>
+  <data name="LocMusic"><value>Music</value></data>
+  <data name="LocThisPC"><value>This PC</value></data>
+  <data name="LocRecycleBin"><value>Recycle Bin</value></data>
+  <data name="LocNetwork"><value>Network</value></data>
+
+  <data name="GroupToday"><value>Today</value></data>
+  <data name="GroupYesterday"><value>Yesterday</value></data>
+  <data name="GroupEarlierThisWeek"><value>Earlier this week</value></data>
+  <data name="GroupLastWeek"><value>Last week</value></data>
+  <data name="GroupEarlierThisMonth"><value>Earlier this month</value></data>
+  <data name="GroupOlder"><value>Older</value></data>
+  <data name="GroupUnknown"><value>Unknown</value></data>
+  <data name="GroupFolders"><value>Folders</value></data>
+  <data name="GroupEmpty"><value>Empty</value></data>
+  <data name="GroupSmall"><value>Small</value></data>
+  <data name="GroupMedium"><value>Medium</value></data>
+  <data name="GroupLarge"><value>Large</value></data>
+  <data name="GroupHuge"><value>Huge</value></data>
+  <data name="GroupImages"><value>Images</value></data>
+  <data name="GroupDocuments"><value>Documents</value></data>
+  <data name="GroupCode"><value>Code</value></data>
+  <data name="GroupArchives"><value>Archives</value></data>
+  <data name="GroupOther"><value>Other</value></data>
+  <data name="GroupNoColor"><value>No color</value></data>
+
+  <data name="Ready"><value>Ready</value></data>
+  <data name="Loading"><value>Loading...</value></data>
+  <data name="FolderIsEmpty"><value>This folder is empty</value></data>
+  <data name="ItemSingular"><value>1 item</value></data>
+  <data name="ItemsPluralFormat"><value>{0} items</value></data>
+  <data name="SelectedFormat"><value>{0} selected</value></data>
+  <data name="SelectedWithSizeFormat"><value>{0} selected · {1}</value></data>
+  <data name="SearchingStatus"><value>Searching...</value></data>
+  <data name="NoItemsFound"><value>No items found</value></data>
+  <data name="PathCopied"><value>Path copied</value></data>
+  <data name="ClipboardCleared"><value>Clipboard cleared</value></data>
+  <data name="ClipboardItemsFormat"><value>{0} item(s) in clipboard</value></data>
+  <data name="AccessDenied"><value>Access denied</value></data>
+  <data name="FolderNotFound"><value>Folder not found</value></data>
+  <data name="ErrorGeneric"><value>Error</value></data>
+  <data name="PathNotFoundFormat"><value>Path not found: {0}</value></data>
+
+  <data name="SettingsAppearance"><value>Appearance</value></data>
+  <data name="SettingsDefaultManager"><value>Default Manager</value></data>
+  <data name="SettingsShortcuts"><value>Shortcuts</value></data>
+  <data name="SettingsTheme"><value>Theme</value></data>
+  <data name="SettingsThemeSubtitle"><value>Choose how Nexus Explorer looks. Each theme restyles the whole app.</value></data>
+  <data name="ThemeSystem"><value>Use Windows setting</value></data>
+  <data name="ThemeSystemDesc"><value>Automatically switch between Light and Dark to match Windows.</value></data>
+  <data name="ThemeLight"><value>Light</value></data>
+  <data name="ThemeLightDesc"><value>Clean monochrome light palette with low visual noise.</value></data>
+  <data name="ThemeDark"><value>Dark</value></data>
+  <data name="ThemeDarkDesc"><value>Deep slate dark surfaces for comfortable low-light viewing.</value></data>
+  <data name="SettingsAccentColor"><value>Accent color</value></data>
+  <data name="SettingsAccentColorSubtitle"><value>Pick an accent color for selections, focus rings, and primary buttons.</value></data>
+  <data name="AccentBlue"><value>Blue</value></data>
+  <data name="AccentIndigo"><value>Indigo</value></data>
+  <data name="AccentTeal"><value>Teal</value></data>
+  <data name="AccentGreen"><value>Green</value></data>
+  <data name="AccentAmber"><value>Amber</value></data>
+  <data name="AccentRose"><value>Rose</value></data>
+  <data name="SettingsLanguage"><value>Language</value></data>
+  <data name="SettingsLanguageSubtitle"><value>Choose the display language for Nexus Explorer.</value></data>
+  <data name="LanguageSystem"><value>Use Windows setting</value></data>
+  <data name="LanguageEnglish"><value>English</value></data>
+  <data name="LanguageSpanish"><value>Español</value></data>
+  <data name="LanguageRestartHint"><value>Restart Nexus Explorer to apply language changes.</value></data>
+  <data name="HotkeyMinModifierError"><value>Use at least one modifier (Ctrl, Alt, Shift or Win).</value></data>
+  <data name="QuickLookPrevious"><value>Previous</value></data>
+  <data name="QuickLookNext"><value>Next</value></data>
+  <data name="QuickLookNoPreview"><value>No quick preview available for this file type.</value></data>
+  <data name="DriveSpaceAvailableFormat"><value>{0} free of {1}</value></data>
+  <data name="UnpinFromQuickAccess"><value>Unpin from Quick Access</value></data>
+  <data name="RemoveFromGroup"><value>Remove from Group</value></data>
+
+  <data name="DuplicateTab"><value>Duplicate Tab</value></data>
+  <data name="CloseTab"><value>Close Tab</value></data>
+  <data name="CloseOtherTabs"><value>Close Other Tabs</value></data>
+  <data name="CloseAllTabs"><value>Close All Tabs</value></data>
+  <data name="NewTabTooltip"><value>New Tab (Ctrl+T)</value></data>
+  <data name="MinimizeWindow"><value>Minimize Window</value></data>
+  <data name="MaximizeWindow"><value>Maximize Window</value></data>
+  <data name="CloseWindow"><value>Close Window</value></data>
+  <data name="FileOperations"><value>File Operations</value></data>
+  <data name="SearchTooltip"><value>Search (Ctrl+F)</value></data>
+  <data name="SearchA11y"><value>Search files and folders</value></data>
+  <data name="ViewAndLayout"><value>View and layout</value></data>
+  <data name="ViewLayoutTooltip"><value>View / Layout</value></data>
+  <data name="EditAddress"><value>Edit address</value></data>
+  <data name="BackTooltip"><value>Back (Alt+Left)</value></data>
+  <data name="ForwardTooltip"><value>Forward (Alt+Right)</value></data>
+  <data name="AddressBarA11y"><value>Address bar - enter path</value></data>
+  <data name="NavigationSidebarA11y"><value>Navigation sidebar</value></data>
+  <data name="RenameGroup"><value>Rename Group</value></data>
+  <data name="DeleteGroup"><value>Delete Group</value></data>
+  <data name="MoveUp"><value>Move Up</value></data>
+  <data name="MoveDown"><value>Move Down</value></data>
+  <data name="DualPane"><value>Dual Pane</value></data>
+  <data name="DualPaneTooltip"><value>Dual Pane (F6)</value></data>
+  <data name="CutTooltip"><value>Cut (Ctrl+X)</value></data>
+  <data name="CopyTooltip"><value>Copy (Ctrl+C)</value></data>
+  <data name="PasteTooltip"><value>Paste (Ctrl+V)</value></data>
+  <data name="RenameTooltip"><value>Rename (F2)</value></data>
+  <data name="DeleteTooltip"><value>Delete (Del)</value></data>
+  <data name="FileListDetailsA11y"><value>File list - details view</value></data>
+  <data name="FileListIconA11y"><value>File list - icon view</value></data>
+  <data name="FileListCompactA11y"><value>File list - compact view</value></data>
+
+  <data name="Created"><value>Created</value></data>
+  <data name="Contents"><value>Contents</value></data>
+  <data name="NoInlinePreview"><value>No inline preview available for this file type.</value></data>
+  <data name="EmptyRecycleBinTooltip"><value>Permanently empty the Recycle Bin</value></data>
+
+  <data name="TerminalProcessRunning"><value>Terminal Process Running</value></data>
+  <data name="TerminalProcessRunningMsg"><value>A process is still running in this tab's terminal. Closing the tab will terminate it. Are you sure?</value></data>
+  <data name="NameLabel"><value>Name:</value></data>
+  <data name="GroupNameLabel"><value>Group name:</value></data>
+  <data name="FileConflict"><value>File Conflict</value></data>
+  <data name="SourceLabel"><value>Source:</value></data>
+  <data name="DestinationLabel"><value>Destination:</value></data>
+  <data name="ApplyToAllConflicts"><value>Apply to all remaining conflicts</value></data>
+  <data name="Skip"><value>Skip</value></data>
+  <data name="Replace"><value>Replace</value></data>
+  <data name="KeepBoth"><value>Keep Both</value></data>
+  <data name="OperationInProgress"><value>Operation in progress</value></data>
+  <data name="ContinueUsingNexus"><value>Continue using Nexus</value></data>
+  <data name="WaitForOperation"><value>Wait for operation to finish</value></data>
+  <data name="CancelAndExit"><value>Cancel operation and exit</value></data>
+
+  <data name="ConfirmDeletePermanentSingleFormat"><value>Permanently delete '{0}'? This cannot be undone.</value></data>
+  <data name="ConfirmDeletePermanentPluralFormat"><value>Permanently delete {0} items? This cannot be undone.</value></data>
+  <data name="ConfirmDeleteRecycleSingleFormat"><value>Move '{0}' to the Recycle Bin?</value></data>
+  <data name="ConfirmDeleteRecyclePluralFormat"><value>Move {0} items to the Recycle Bin?</value></data>
+  <data name="RecycleBinEmptied"><value>Recycle Bin emptied.</value></data>
+  <data name="RecycleBinEmptyFailed"><value>Couldn't empty the Recycle Bin.</value></data>
+  <data name="DefaultGlobalHotkeyDescFormat"><value>Windows reserves Win + E for File Explorer. Nexus uses {0} by default.</value></data>
+
+  <data name="StartupTitle"><value>Startup</value></data>
+  <data name="StartupDesc"><value>Launch Nexus Explorer automatically when you sign in to Windows. It starts minimized to the system tray.</value></data>
+  <data name="StartWithWindows"><value>Start Nexus Explorer with Windows</value></data>
+  <data name="NotAvailableInStore"><value>Not available in the Microsoft Store version.</value></data>
+  <data name="DefaultManagerTitle"><value>Default File Manager</value></data>
+  <data name="DefaultManagerDesc"><value>Make folders and drives open in Nexus Explorer when you double-click them, and open Nexus with Win + E. You can restore the built-in Windows Explorer at any time.</value></data>
+  <data name="DefaultManagerStoreNote"><value>This option isn't available in the Microsoft Store version: Windows doesn't let Store apps replace File Explorer. You can still pin Nexus Explorer to the taskbar or launch it from Run (Win + R) with "nexusexplorer".</value></data>
+  <data name="IsDefaultExplorerMsg"><value>Nexus Explorer is your default file manager.</value></data>
+  <data name="IsNotDefaultExplorerMsg"><value>Nexus Explorer is not the default file manager.</value></data>
+  <data name="SetAsDefaultExplorer"><value>Set as Default Explorer</value></data>
+  <data name="RestoreWindowsExplorer"><value>Restore Windows Explorer</value></data>
+  <data name="DefaultManagerTaskbarNote"><value>Note: Windows does not allow fully replacing the taskbar's File Explorer button; this covers folder/drive double-click and Win + E.</value></data>
+  <data name="KeyboardShortcuts"><value>Keyboard Shortcuts</value></data>
+  <data name="GlobalSection"><value>GLOBAL</value></data>
+  <data name="OpenNexusExplorer"><value>Open Nexus Explorer</value></data>
+  <data name="OpenNexusExplorerDesc"><value>Open Nexus Explorer from anywhere in Windows.</value></data>
+  <data name="Change"><value>Change</value></data>
+  <data name="EnableGlobalShortcut"><value>Enable global shortcut</value></data>
+  <data name="ResetToDefault"><value>Reset to Default</value></data>
+
+  <data name="General"><value>General</value></data>
+  <data name="Security"><value>Security</value></data>
+  <data name="TypeLabel"><value>Type</value></data>
+  <data name="OpensWith"><value>Opens with</value></data>
+  <data name="LocationLabel"><value>Location</value></data>
+  <data name="OwnerLabel"><value>Owner</value></data>
+  <data name="SizeOnDisk"><value>Size on disk</value></data>
+  <data name="ContainsLabel"><value>Contains</value></data>
+  <data name="LastAccessed"><value>Last accessed</value></data>
+  <data name="AttributesHeader"><value>ATTRIBUTES</value></data>
+  <data name="ReadOnly"><value>Read-only</value></data>
+  <data name="Hidden"><value>Hidden</value></data>
+  <data name="PermissionsHeader"><value>PERMISSIONS</value></data>
+  <data name="AccessHeader"><value>ACCESS</value></data>
+  <data name="OpenLocation"><value>Open Location</value></data>
+  <data name="ApplyChanges"><value>Apply changes</value></data>
+  <data name="Apply"><value>Apply</value></data>
+
+  <data name="TerminalNew"><value>New</value></data>
+  <data name="TerminalNewTooltip"><value>New Terminal</value></data>
+  <data name="TerminalClear"><value>Clear</value></data>
+  <data name="TerminalCloseTooltip"><value>Close Terminal</value></data>
+
+  <data name="NoProjectDetected"><value>No project detected</value></data>
+  <data name="NoProjectDetectedDesc"><value>This folder doesn't look like a Node.js, .NET, Rust, or Python project.</value></data>
+  <data name="RunInTerminal"><value>Run in terminal</value></data>
+  <data name="Run"><value>Run</value></data>
+
+  <!-- Virtual paths & This PC -->
+  <data name="ColorFallbackFormat"><value>Color {0}</value></data>
+  <data name="DevicesAndDrives"><value>Devices and Drives</value></data>
+  <data name="NetworkLocations"><value>Network Locations</value></data>
+
+  <!-- Confirmations, Conflicts & Recycle Bin -->
+  <data name="ConfirmEmptyRecycleBin"><value>Permanently empty the Recycle Bin? This cannot be undone.</value></data>
+  <data name="NothingWasDeleted"><value>Nothing was deleted.</value></data>
+  <data name="PermanentlyDeletedSingle"><value>Permanently deleted 1 item.</value></data>
+  <data name="PermanentlyDeletedPluralFormat"><value>Permanently deleted {0} items.</value></data>
+  <data name="NothingWasRestored"><value>Nothing was restored.</value></data>
+  <data name="RestoredSingle"><value>Restored 1 item.</value></data>
+  <data name="RestoredPluralFormat"><value>Restored {0} items.</value></data>
+  <data name="DeletePartialErrorFormat"><value>{0} deleted, {1} failed: {2}</value></data>
+  <data name="DeleteCancelled"><value>Delete cancelled</value></data>
+  <data name="ConflictFolderMessageFormat"><value>The destination already has a folder named '{0}'.</value></data>
+  <data name="ConflictFileMessageFormat"><value>The destination already has a file named '{0}'.</value></data>
+  <data name="FolderLabel"><value>Folder</value></data>
+  <data name="CloseConfirmationRunningOp"><value>A file operation is currently running.
+Closing Nexus now may interrupt it.</value></data>
+
+  <!-- File Operations Status -->
+  <data name="ClipboardItemSingle"><value>1 item in clipboard</value></data>
+  <data name="ClipboardItemsPluralFormat"><value>{0} items in clipboard</value></data>
+  <data name="PathsCopiedPluralFormat"><value>{0} paths copied</value></data>
+  <data name="ArchiveCreatedFormat"><value>Created {0}</value></data>
+  <data name="NoZipSelectedForExtraction"><value>No ZIP file selected for extraction.</value></data>
+  <data name="ExtractedToFormat"><value>Extracted to {0}</value></data>
+  <data name="CopiedSingleToFormat"><value>Copied 1 item to {0}</value></data>
+  <data name="CopiedPluralToFormat"><value>Copied {0} items to {1}</value></data>
+  <data name="MovedSingleToFormat"><value>Moved 1 item to {0}</value></data>
+  <data name="MovedPluralToFormat"><value>Moved {0} items to {1}</value></data>
+  <data name="CopyCancelled"><value>Copy cancelled</value></data>
+  <data name="MoveCancelled"><value>Move cancelled</value></data>
+  <data name="CopyFailed"><value>Copy failed</value></data>
+  <data name="MoveFailed"><value>Move failed</value></data>
+  <data name="UndoneSingle"><value>Undone (1 item)</value></data>
+  <data name="UndonePluralFormat"><value>Undone ({0} items)</value></data>
+  <data name="RedoneSingle"><value>Redone (1 item)</value></data>
+  <data name="RedonePluralFormat"><value>Redone ({0} items)</value></data>
+  <data name="DuplicatedSingle"><value>Duplicated 1 item</value></data>
+  <data name="DuplicatedPluralFormat"><value>Duplicated {0} items</value></data>
+
+  <!-- MainWindowViewModel Status & Errors -->
+  <data name="CannotOpenFileFormat"><value>Cannot open file: {0}</value></data>
+  <data name="CannotOpenFormat"><value>Cannot open: {0}</value></data>
+  <data name="CannotOpenWithFormat"><value>Cannot open with {0}: {1}</value></data>
+  <data name="CannotShowInExplorerFormat"><value>Cannot show in explorer: {0}</value></data>
+  <data name="NotAvailableInVersion"><value>Not available in this version</value></data>
+  <data name="DefaultExplorerRegistered"><value>NexusExplorer is now the default file explorer</value></data>
+  <data name="DefaultExplorerRegisterFailed"><value>Failed to register as default explorer</value></data>
+  <data name="DefaultExplorerRestored"><value>Windows Explorer restored as default</value></data>
+  <data name="DefaultExplorerRestoreFailed"><value>Failed to restore default explorer</value></data>
+  <data name="StartupNotAvailable"><value>Run at startup isn't available in this version.</value></data>
+  <data name="StartupChangeFailed"><value>Couldn't change the Windows startup setting.</value></data>
+  <data name="StartupEnabledStatus"><value>Nexus Explorer will start with Windows.</value></data>
+  <data name="StartupDisabledStatus"><value>Nexus Explorer will no longer start with Windows.</value></data>
+  <data name="SentSingleToFormat"><value>Sent 1 item to {0}</value></data>
+  <data name="SentPluralToFormat"><value>Sent {0} items to {1}</value></data>
+  <data name="ProjectFolderMissing"><value>The project folder no longer exists.</value></data>
+  <data name="RunningCommandFormat"><value>Running: {0}</value></data>
+  <data name="TargetFolderMissing"><value>The target folder no longer exists.</value></data>
+  <data name="CannotOpenProfileFormat"><value>Cannot open {0}: {1}</value></data>
+  <data name="RecycleBinRestoreHint"><value>Right-click a recycled item to restore it.</value></data>
+  <data name="PinnedToQuickAccessFormat"><value>Pinned '{0}' to Quick Access</value></data>
+  <data name="UnpinnedFromQuickAccessFormat"><value>Unpinned '{0}' from Quick Access</value></data>
+  <data name="AccessDeniedFolderMessage"><value>Access denied. You don't have permission to view this folder.</value></data>
+  <data name="FolderNoLongerExistsFormat"><value>The folder "{0}" no longer exists.</value></data>
+  <data name="CannotReadFolderFormat"><value>Cannot read folder: {0}</value></data>
+  <data name="UnexpectedErrorFormat"><value>An unexpected error occurred: {0}</value></data>
+  <data name="NoNetworkDrivesMapped"><value>No network drives mapped. Use the address bar (Ctrl+L) to navigate to \\server\share</value></data>
+  <data name="RecycleBinUnavailable"><value>The Recycle Bin isn't available on this system.</value></data>
+
+  <!-- Search & Sidebar -->
+  <data name="SearchResultsSingle"><value>1 result</value></data>
+  <data name="SearchResultsPluralFormat"><value>{0} results</value></data>
+  <data name="SearchResultsPendingSingle"><value>1 result...</value></data>
+  <data name="SearchResultsPendingPluralFormat"><value>{0} results...</value></data>
+  <data name="SearchScopeSuffix"><value> (searched 5 subfolder levels, system folders skipped)</value></data>
+  <data name="SearchFailedFormat"><value>Search failed: {0}</value></data>
+  <data name="DeletedGroupFormat"><value>Deleted group '{0}'</value></data>
+  <data name="RenamedGroupFormat"><value>Renamed group to '{0}'</value></data>
+  <data name="CreatedGroupFormat"><value>Created group '{0}'</value></data>
+  <data name="RemovedFromGroupFormat"><value>Removed '{0}' from group '{1}'</value></data>
+  <data name="AddedToGroupFormat"><value>Added '{0}' to group '{1}'</value></data>
+  <data name="GroupNameEmptyError"><value>Group name cannot be empty.</value></data>
+  <data name="GroupNameDuplicateError"><value>A group with this name already exists.</value></data>
+
+  <!-- Properties & Terminal -->
+  <data name="NotFoundFormat"><value>Not found: {0}</value></data>
+  <data name="AccessDeniedMessage"><value>Access denied.</value></data>
+  <data name="ErrorMessageFormat"><value>Error: {0}</value></data>
+  <data name="AccessDeniedAttributes"><value>Access denied. Cannot change attributes.</value></data>
+  <data name="TerminalInputFailedFormat"><value>Input failed: {0}</value></data>
+  <data name="TerminalSyncFailedFormat"><value>Sync failed: {0}</value></data>
+  <data name="TerminalUnsupportedPlatform"><value>Terminal is not supported on this platform.</value></data>
+  <data name="TerminalNoSupportedShell"><value>No supported shell found (PowerShell required).</value></data>
+  <data name="PreviewFailedFormat"><value>Preview failed: {0}</value></data>
+
+  <!-- Toast Notifications -->
+  <data name="ToastMovedToRecycleBinSingle"><value>1 item moved to Recycle Bin</value></data>
+  <data name="ToastMovedToRecycleBinPluralFormat"><value>{0} items moved to Recycle Bin</value></data>
+  <data name="ToastDeletedPermanentlySingle"><value>1 item permanently deleted</value></data>
+  <data name="ToastDeletedPermanentlyPluralFormat"><value>{0} items permanently deleted</value></data>
+  <data name="ToastCopiedSingle"><value>1 item copied</value></data>
+  <data name="ToastCopiedPluralFormat"><value>{0} items copied</value></data>
+  <data name="ToastMovedSingle"><value>1 item moved</value></data>
+  <data name="ToastMovedPluralFormat"><value>{0} items moved</value></data>
+  <data name="ToastRenamedToFormat"><value>Renamed to '{0}'</value></data>
+  <data name="ToastCreatedFolderFormat"><value>Created folder '{0}'</value></data>
+  <data name="ToastCreatedFileFormat"><value>Created '{0}'</value></data>
+
+  <!-- Recent Folders & Home -->
+  <data name="SettingsRecentFoldersTitle"><value>Recent folders</value></data>
+  <data name="TrackRecentFolders"><value>Save recent folders for the Home page</value></data>
+  <data name="ClearRecentFolders"><value>Clear recent folders</value></data>
+  <data name="RecentFoldersCleared"><value>Recent folders cleared</value></data>
+  <data name="HomeSectionPinned"><value>Pinned</value></data>
+  <data name="HomeSectionRecent"><value>Recent</value></data>
+  <data name="HomeSectionDrives"><value>Drives</value></data>
+  <data name="HomeRecentEmptyHint"><value>Folders you spend a moment in will appear here.</value></data>
+  <data name="HomeRemoveFromRecent"><value>Remove from recent</value></data>
+  <data name="TimeJustNow"><value>Just now</value></data>
+  <data name="TimeMinutesAgoFormat"><value>{0}m ago</value></data>
+  <data name="TimeHoursAgoFormat"><value>{0}h ago</value></data>
+  <data name="TimeYesterday"><value>Yesterday</value></data>
+  <data name="TimeDaysAgoFormat"><value>{0}d ago</value></data>
+  <data name="SettingsNewTabTitle"><value>New tabs &amp; startup</value></data>
+  <data name="NewTabOpenHome"><value>Home page</value></data>
+  <data name="NewTabOpenPersonalFolder"><value>Personal folder</value></data>
+
+  <!-- Command Palette -->
+  <data name="CommandPalettePlaceholder"><value>Type a command or folder path...</value></data>
+  <data name="CommandPaletteNoResults"><value>No matching commands</value></data>
+  <data name="CategoryFiles"><value>Files</value></data>
+  <data name="CategoryView"><value>View</value></data>
+  <data name="CategoryNavigation"><value>Navigation</value></data>
+  <data name="CategoryAppearance"><value>Appearance</value></data>
+  <data name="CategoryFolders"><value>Folders</value></data>
+  <data name="GoToHome"><value>Go to Home</value></data>
+  <data name="CommandOpenPathFormat"><value>Open '{0}'</value></data>
+
+  <!-- Empty States -->
+  <data name="EmptyRecycleBinMessage"><value>The Recycle Bin is empty</value></data>
+  <data name="EmptyHiddenSingle"><value>There is 1 hidden item</value></data>
+  <data name="EmptyHiddenPluralFormat"><value>There are {0} hidden items</value></data>
+  <data name="ShowHiddenFilesButton"><value>Show hidden files</value></data>
+
+  <!-- Row Density -->
+  <data name="SettingsRowDensityTitle"><value>Row height</value></data>
+  <data name="RowDensityCompact"><value>Compact</value></data>
+  <data name="RowDensityNormal"><value>Normal</value></data>
+  <data name="RowDensitySpacious"><value>Spacious</value></data>
+  <data name="AttributeApplyFailedSingleFormat"><value>Could not update attributes for 1 item: {0}</value></data>
+  <data name="AttributeApplyFailedPluralFormat"><value>Could not update attributes for {0} items: {1}</value></data>
+  <data name="SizeSkippedFoldersSingle"><value>Could not read 1 folder</value></data>
+  <data name="SizeSkippedFoldersPluralFormat"><value>Could not read {0} folders</value></data>
+  <data name="SizeSkippedFilesSingle"><value>Could not read 1 file</value></data>
+  <data name="SizeSkippedFilesPluralFormat"><value>Could not read {0} files</value></data>
+  <data name="SizeSkippedFoldersAndFilesFormat"><value>{0}; {1}</value></data>
+
+  <!-- Properties Localization (B.1) -->
+  <data name="PropertiesTitleFormat"><value>Properties - {0}</value></data>
+  <data name="ItemsSelectedFormat"><value>{0} items selected</value></data>
+  <data name="PropertiesItemsCountFormat"><value>{0} items</value></data>
+  <data name="MultipleItems"><value>Multiple items</value></data>
+  <data name="Calculating"><value>Calculating...</value></data>
+  <data name="FileSingleCount"><value>1 file</value></data>
+  <data name="FilePluralCountFormat"><value>{0:N0} files</value></data>
+  <data name="FolderSingleCount"><value>1 folder</value></data>
+  <data name="FolderPluralCountFormat"><value>{0:N0} folders</value></data>
+  <data name="FileAndFolderCountsFormat"><value>{0}, {1}</value></data>
+  <data name="TotalCountsSuffixFormat"><value> ({0} total)</value></data>
+  <data name="FileLabel"><value>File</value></data>
+  <data name="FileTypeWithExtFormat"><value>{0} File</value></data>
+  <data name="AccessAllow"><value>Allow</value></data>
+  <data name="AccessDeny"><value>Deny</value></data>
+  <data name="RightFullControl"><value>Full control</value></data>
+  <data name="RightModify"><value>Modify</value></data>
+  <data name="RightReadAndExecute"><value>Read &amp; execute</value></data>
+  <data name="RightRead"><value>Read</value></data>
+  <data name="RightWrite"><value>Write</value></data>
+  <data name="RightSpecial"><value>Special</value></data>
+  <data name="SecurityWindowsOnlyNote"><value>Detailed per-user permissions are only available on Windows.</value></data>
+  <data name="SecurityReadErrorFormat"><value>Unable to read permissions: {0}</value></data>
+  <data name="AttrSystem"><value>System</value></data>
+  <data name="AttrArchive"><value>Archive</value></data>
+  <data name="AttrCompressed"><value>Compressed</value></data>
+  <data name="AttrEncrypted"><value>Encrypted</value></data>
+  <data name="AttrReparsePoint"><value>Reparse point</value></data>
+  <data name="AttrNormal"><value>Normal</value></data>
+  <data name="DetailGroupFile"><value>File</value></data>
+  <data name="DetailGroupDescription"><value>Description</value></data>
+  <data name="DetailGroupOrigin"><value>Origin</value></data>
+  <data name="DetailGroupImage"><value>Image</value></data>
+  <data name="DetailGroupCamera"><value>Camera</value></data>
+  <data name="DetailGroupMedia"><value>Media</value></data>
+  <data name="DetailGroupAudio"><value>Audio</value></data>
+  <data name="DetailName"><value>Name</value></data>
+  <data name="DetailItemType"><value>Item type</value></data>
+  <data name="DetailFolderPath"><value>Folder path</value></data>
+  <data name="DetailSize"><value>Size</value></data>
+  <data name="DetailDateCreated"><value>Date created</value></data>
+  <data name="DetailDateModified"><value>Date modified</value></data>
+  <data name="DetailDateAccessed"><value>Date accessed</value></data>
+  <data name="DetailAttributes"><value>Attributes</value></data>
+  <data name="DetailOwner"><value>Owner</value></data>
+  <data name="DetailTitle"><value>Title</value></data>
+  <data name="DetailSubject"><value>Subject</value></data>
+  <data name="DetailTags"><value>Tags</value></data>
+  <data name="DetailComments"><value>Comments</value></data>
+  <data name="DetailAuthors"><value>Authors</value></data>
+  <data name="DetailDateTaken"><value>Date taken</value></data>
+  <data name="DetailDimensions"><value>Dimensions</value></data>
+  <data name="DetailWidth"><value>Width</value></data>
+  <data name="DetailHeight"><value>Height</value></data>
+  <data name="DetailBitDepth"><value>Bit depth</value></data>
+  <data name="DetailCameraMaker"><value>Camera maker</value></data>
+  <data name="DetailCameraModel"><value>Camera model</value></data>
+  <data name="DetailLength"><value>Length</value></data>
+  <data name="DetailFrameWidth"><value>Frame width</value></data>
+  <data name="DetailFrameHeight"><value>Frame height</value></data>
+  <data name="DetailTotalBitrate"><value>Total bitrate</value></data>
+  <data name="DetailArtist"><value>Artist</value></data>
+  <data name="DetailAlbum"><value>Album</value></data>
+  <data name="DetailGenre"><value>Genre</value></data>
+  <data name="DetailFileVersion"><value>File version</value></data>
+  <data name="DetailProductName"><value>Product name</value></data>
+  <data name="DetailProductVersion"><value>Product version</value></data>
+  <data name="DetailCopyright"><value>Copyright</value></data>
+  <data name="DateTodayWithTimeFormat"><value>Today, {0}</value></data>
+  <data name="DateYesterdayWithTimeFormat"><value>Yesterday, {0}</value></data>
+  <data name="DateWithTimeFormat"><value>{0}, {1}</value></data>
+</root>

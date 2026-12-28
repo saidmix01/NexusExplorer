@@ -48,9 +48,16 @@ public sealed class FileOperationService : IFileOperationService
 
             foreach (var source in sourcePaths)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                    return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
                 var name = Path.GetFileName(source);
                 var dest = Path.Combine(destinationDirectory, name);
+
+                // Never copy an item over itself or a folder into its own subtree.
+                if (IsInsideItself(source, destinationDirectory))
+                    return FileOperationResult.Failed($"Cannot copy '{name}' into itself.", completed: state.Completed, skipped: state.Skipped);
+                if (PathsEqual(source, dest))
+                    dest = GetUniquePath(dest);
 
                 try
                 {
@@ -64,15 +71,19 @@ public sealed class FileOperationService : IFileOperationService
                         var result = await CopyFileAsync(source, dest, conflictResolver, progress, state, cancellationToken);
                         if (result is not null) return result;
                     }
+                    else
+                    {
+                        return FileOperationResult.Failed($"'{name}' no longer exists.", completed: state.Completed, skipped: state.Skipped);
+                    }
                 }
                 catch (OperationCanceledException)
                 {
-                    return FileOperationResult.CancelledResult();
+                    return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Copy failed: {Source} -> {Dest}", source, dest);
-                    return FileOperationResult.Failed($"Failed to copy '{name}': {ex.Message}");
+                    return FileOperationResult.Failed($"Failed to copy '{name}': {ex.Message}", completed: state.Completed, skipped: state.Skipped);
                 }
 
                 state.ItemsProcessed++;
@@ -80,7 +91,7 @@ public sealed class FileOperationService : IFileOperationService
             }
 
             ReportCompleted(progress, FileOperationType.Copy, state.ItemsProcessed);
-            return FileOperationResult.Ok(state.ItemsProcessed);
+            return FileOperationResult.Ok(state.ItemsProcessed, state.Completed, state.Errors, skipped: state.Skipped);
         }, cancellationToken);
     }
 
@@ -93,93 +104,148 @@ public sealed class FileOperationService : IFileOperationService
     {
         return await Task.Run(async () =>
             {
-                var itemsProcessed = 0;
+            var itemsProcessed = 0;
+            var completed = new List<CompletedItem>();
+            var skipped = 0;
 
-                foreach (var source in sourcePaths)
+            foreach (var source in sourcePaths)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    return FileOperationResult.CancelledResult(completed, skipped);
+                var name = Path.GetFileName(source);
+                var dest = Path.Combine(destinationDirectory, name);
+
+                // These guards must run BEFORE the existing destination is touched.
+                if (IsProtectedOrInvalidPath(source))
+                    return FileOperationResult.Failed($"Cannot move '{source}'.", completed: completed, skipped: skipped);
+                if (!File.Exists(source) && !Directory.Exists(source))
+                    return FileOperationResult.Failed($"'{name}' no longer exists.", completed: completed, skipped: skipped);
+                if (IsInsideItself(source, destinationDirectory))
+                    return FileOperationResult.Failed($"Cannot move '{name}' into itself.", completed: completed, skipped: skipped);
+                if (PathsEqual(source, dest))
+                    continue; // already there
+
+                // Holds the temporarily-renamed pre-existing destination so we can
+                // restore it if the move fails (avoids losing the old file/folder).
+                string? replacedBackup = null;
+                var createdNew = true;
+
+                try
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var name = Path.GetFileName(source);
-                    var dest = Path.Combine(destinationDirectory, name);
+                    // Check conflict
+                    if (File.Exists(dest) || Directory.Exists(dest))
+                    {
+                        var action = await ResolveConflictAsync(source, dest, conflictResolver);
+                        switch (action)
+                        {
+                            case ConflictAction.Skip:
+                                skipped++;
+                                continue;
+                            case ConflictAction.Cancel: return FileOperationResult.CancelledResult(completed, skipped);
+                            case ConflictAction.Replace:
+                                createdNew = false;
+                                if (Directory.Exists(source) && Directory.Exists(dest))
+                                {
+                                    // Merge directory contents instead of discarding destination-only files.
+                                    var children = Directory.EnumerateFileSystemEntries(source).ToList();
+                                    if (children.Count > 0)
+                                    {
+                                        var mergeResult = await MoveAsync(children, dest, progress, conflictResolver, cancellationToken);
+                                        completed.AddRange(mergeResult.Completed);
+                                        skipped += mergeResult.Skipped;
+                                        if (mergeResult.Cancelled)
+                                            return FileOperationResult.CancelledResult(completed, skipped);
+                                        if (!mergeResult.Success)
+                                            return FileOperationResult.Failed(
+                                                mergeResult.Error ?? "Move failed.", mergeResult.Errors, completed, skipped);
+                                    }
+                                    if (!Directory.EnumerateFileSystemEntries(source).Any())
+                                        Directory.Delete(source, false);
+                                    itemsProcessed++;
+                                    ReportProgress(progress, FileOperationType.Move, name, itemsProcessed, sourcePaths.Count, 0, 0);
+                                    continue;
+                                }
 
-                    // Holds the temporarily-renamed pre-existing destination so we can
-                    // restore it if the move fails (avoids losing the old file/folder).
-                    string? replacedBackup = null;
+                                // Rename the existing destination aside instead of deleting it
+                                // outright, so a failed move can be rolled back without data loss.
+                                replacedBackup = GetUniquePath(dest + ".nexus-replaced");
+                                if (File.Exists(dest)) File.Move(dest, replacedBackup);
+                                else if (Directory.Exists(dest)) Directory.Move(dest, replacedBackup);
+                                break;
+                            case ConflictAction.RenameAutomatically:
+                                dest = GetUniquePath(dest);
+                                createdNew = true;
+                                break;
+                        }
+                    }
 
+                    var isDir = Directory.Exists(source);
+                    if (isDir)
+                        Directory.Move(source, dest);
+                    else if (File.Exists(source))
+                        File.Move(source, dest);
+
+                    completed.Add(new CompletedItem(source, dest, isDir, createdNew));
+
+                    // Move succeeded — the old destination (if any) can be discarded.
+                    DeleteBackup(replacedBackup);
+                    replacedBackup = null;
+                }
+                catch (OperationCanceledException)
+                {
+                    RestoreBackup(replacedBackup, dest);
+                    return FileOperationResult.CancelledResult(completed, skipped);
+                }
+                catch (IOException) when (IsCrossVolume(source, dest))
+                {
+                    // Cross-volume move: copy to the already-resolved destination, then delete source only if all items succeeded.
                     try
                     {
-                        // Check conflict
-                        if (File.Exists(dest) || Directory.Exists(dest))
-                        {
-                            var action = await ResolveConflictAsync(source, dest, conflictResolver);
-                            switch (action)
-                            {
-                                case ConflictAction.Skip: continue;
-                                case ConflictAction.Cancel: return FileOperationResult.CancelledResult();
-                                case ConflictAction.Replace:
-                                    // Rename the existing destination aside instead of deleting it
-                                    // outright, so a failed move can be rolled back without data loss.
-                                    replacedBackup = GetUniquePath(dest + ".nexus-replaced");
-                                    if (File.Exists(dest)) File.Move(dest, replacedBackup);
-                                    else if (Directory.Exists(dest)) Directory.Move(dest, replacedBackup);
-                                    break;
-                                case ConflictAction.RenameAutomatically:
-                                    dest = GetUniquePath(dest);
-                                    break;
-                            }
-                        }
-
+                        var copyState = new CopyState { TotalBytes = CalculateTotalSize([source]), TotalItems = 1 };
+                        FileOperationResult? copyErr;
                         if (Directory.Exists(source))
-                            Directory.Move(source, dest);
-                        else if (File.Exists(source))
-                            File.Move(source, dest);
+                            copyErr = await CopyDirectoryAsync(source, dest, conflictResolver, progress, copyState, cancellationToken);
+                        else
+                            copyErr = await CopyFileAsync(source, dest, conflictResolver, progress, copyState, cancellationToken);
 
-                        // Move succeeded — the old destination (if any) can be discarded.
-                        DeleteBackup(replacedBackup);
-                        replacedBackup = null;
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        RestoreBackup(replacedBackup, dest);
-                        return FileOperationResult.CancelledResult();
-                    }
-                    catch (IOException) when (IsCrossVolume(source, dest))
-                    {
-                        // Cross-volume move: copy then delete, reusing the shared copy core.
-                        try
-                        {
-                            var copyResult = await CopyInternalAsync([source], destinationDirectory, progress, conflictResolver, cancellationToken);
-                            if (!copyResult.Success)
-                            {
-                                RestoreBackup(replacedBackup, dest);
-                                return copyResult;
-                            }
-
-                            if (Directory.Exists(source)) Directory.Delete(source, true);
-                            else if (File.Exists(source)) File.Delete(source);
-
-                            DeleteBackup(replacedBackup);
-                            replacedBackup = null;
-                        }
-                        catch (Exception ex)
+                        if (copyErr is not null)
                         {
                             RestoreBackup(replacedBackup, dest);
-                            _logger.LogError(ex, "Cross-volume move failed: {Source} -> {Dest}", source, dest);
-                            return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}");
+                            return copyErr;
                         }
+
+                        completed.AddRange(copyState.Completed);
+                        skipped += copyState.Skipped;
+
+                        if (copyState.Skipped == 0 && copyState.Completed.Count > 0)
+                        {
+                            if (Directory.Exists(source)) Directory.Delete(source, true);
+                            else if (File.Exists(source)) File.Delete(source);
+                        }
+
+                        DeleteBackup(replacedBackup);
+                        replacedBackup = null;
                     }
                     catch (Exception ex)
                     {
                         RestoreBackup(replacedBackup, dest);
-                        _logger.LogError(ex, "Move failed: {Source} -> {Dest}", source, dest);
-                        return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}");
+                        _logger.LogError(ex, "Cross-volume move failed: {Source} -> {Dest}", source, dest);
+                        return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}", completed: completed, skipped: skipped);
                     }
-
-                    itemsProcessed++;
-                    ReportProgress(progress, FileOperationType.Move, name, itemsProcessed, sourcePaths.Count, 0, 0);
+                }
+                catch (Exception ex)
+                {
+                    RestoreBackup(replacedBackup, dest);
+                    _logger.LogError(ex, "Move failed: {Source} -> {Dest}", source, dest);
+                    return FileOperationResult.Failed($"Failed to move '{name}': {ex.Message}", completed: completed, skipped: skipped);
                 }
 
-                ReportCompleted(progress, FileOperationType.Move, itemsProcessed);
-                return FileOperationResult.Ok(itemsProcessed);
+                itemsProcessed++;
+                ReportProgress(progress, FileOperationType.Move, name, itemsProcessed, sourcePaths.Count, 0, 0);
+            }
+
+            ReportCompleted(progress, FileOperationType.Move, itemsProcessed);
+            return FileOperationResult.Ok(itemsProcessed, completed, skipped: skipped);
             }, cancellationToken);
     }
 
@@ -218,6 +284,12 @@ public sealed class FileOperationService : IFileOperationService
     {
         return await Task.Run(async () =>
             {
+                foreach (var path in paths)
+                {
+                    if (IsProtectedOrInvalidPath(path))
+                        return FileOperationResult.Failed($"Cannot delete '{path}'.");
+                }
+
                 // Phase 1: Count total items for accurate progress
                 int totalItems;
                 if (useRecycleBin && _recycleBin.IsSupported)
@@ -289,9 +361,9 @@ public sealed class FileOperationService : IFileOperationService
                 ReportCompleted(progress, FileOperationType.Delete, itemsProcessed);
 
                 if (errors.Count > 0 && itemsProcessed == 0)
-                    return FileOperationResult.Failed(string.Join("\n", errors));
+                    return FileOperationResult.Failed(string.Join("\n", errors), errors);
 
-                return FileOperationResult.Ok(itemsProcessed);
+                return FileOperationResult.Ok(itemsProcessed, errors: errors);
             }, cancellationToken);
     }
 
@@ -304,10 +376,13 @@ public sealed class FileOperationService : IFileOperationService
         try
         {
             var dirInfo = new DirectoryInfo(path);
-            foreach (var _ in dirInfo.EnumerateFiles("*", SearchOption.AllDirectories))
+            if (dirInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                return 1;
+
+            foreach (var _ in dirInfo.EnumerateFiles())
                 count++;
-            foreach (var _ in dirInfo.EnumerateDirectories("*", SearchOption.AllDirectories))
-                count++;
+            foreach (var subDir in dirInfo.EnumerateDirectories())
+                count += CountItems(subDir.FullName);
             count++; // The directory itself
         }
         catch { count = 1; }
@@ -325,6 +400,13 @@ public sealed class FileOperationService : IFileOperationService
         try
         {
             var dirInfo = new DirectoryInfo(path);
+
+            // Junction / symlink: remove the link only, never the target's contents.
+            if (dirInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                dirInfo.Delete(false);
+                return itemsProcessed + 1;
+            }
 
             // Delete files first
             foreach (var file in dirInfo.EnumerateFiles())
@@ -382,6 +464,9 @@ public sealed class FileOperationService : IFileOperationService
             {
                 try
                 {
+                    if (IsProtectedOrInvalidPath(path))
+                        return FileOperationResult.Failed($"Cannot rename '{path}'.");
+
                     if (string.IsNullOrWhiteSpace(newName))
                         return FileOperationResult.Failed("Name cannot be empty.");
 
@@ -389,16 +474,24 @@ public sealed class FileOperationService : IFileOperationService
                     if (newName.IndexOfAny(invalidChars) >= 0)
                         return FileOperationResult.Failed("Name contains invalid characters.");
 
+                    if (newName.EndsWith('.') || newName.EndsWith(' '))
+                        return FileOperationResult.Failed("Name cannot end with a period or space.");
+
+                    var baseName = Path.GetFileNameWithoutExtension(newName).ToUpperInvariant();
+                    if (ReservedDeviceNames.Contains(baseName))
+                        return FileOperationResult.Failed($"'{newName}' is a reserved system name.");
+
                     var directory = Path.GetDirectoryName(path);
                     if (directory is null)
                         return FileOperationResult.Failed("Invalid path.");
 
                     var newPath = Path.Combine(directory, newName);
 
-                    if (string.Equals(path, newPath, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(path, newPath, StringComparison.Ordinal))
                         return FileOperationResult.Ok();
 
-                    if (File.Exists(newPath) || Directory.Exists(newPath))
+                    var caseOnly = string.Equals(path, newPath, StringComparison.OrdinalIgnoreCase);
+                    if (!caseOnly && (File.Exists(newPath) || Directory.Exists(newPath)))
                         return FileOperationResult.Failed($"'{newName}' already exists.");
 
                     if (Directory.Exists(path))
@@ -570,24 +663,38 @@ public sealed class FileOperationService : IFileOperationService
         CopyState state,
         CancellationToken ct)
     {
-        if (File.Exists(dest))
+        var createdNew = !File.Exists(dest);
+        var isReplacing = false;
+        if (!createdNew)
         {
             var action = await ResolveConflictAsync(source, dest, conflictResolver);
             switch (action)
             {
-                case ConflictAction.Skip: return null;
-                case ConflictAction.Cancel: return FileOperationResult.CancelledResult();
-                case ConflictAction.Replace: File.Delete(dest); break;
+                case ConflictAction.Skip:
+                    state.Skipped++;
+                    return null;
+                case ConflictAction.Cancel: return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
+                case ConflictAction.Replace:
+                    isReplacing = true;
+                    createdNew = false;
+                    break;
                 case ConflictAction.RenameAutomatically:
                     dest = GetUniquePath(dest);
+                    createdNew = true;
                     break;
             }
         }
 
+        // Write to a staging file in the destination directory when replacing so
+        // an IOException or cancellation never leaves a deleted or half-written target.
+        var writePath = isReplacing
+            ? Path.Combine(Path.GetDirectoryName(dest) ?? string.Empty, $".{Path.GetFileName(dest)}.nexus-tmp-{Guid.NewGuid():N}")
+            : dest;
+
         try
         {
             await using (var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, true))
-            await using (var destStream = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, true))
+            await using (var destStream = new FileStream(writePath, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, true))
             {
                 var buffer = new byte[BufferSize];
                 int read;
@@ -611,19 +718,37 @@ public sealed class FileOperationService : IFileOperationService
             try
             {
                 var fi = new FileInfo(source);
-                File.SetCreationTime(dest, fi.CreationTime);
-                File.SetLastWriteTime(dest, fi.LastWriteTime);
+                File.SetCreationTime(writePath, fi.CreationTime);
+                File.SetLastWriteTime(writePath, fi.LastWriteTime);
             }
             catch { /* timestamp preservation is best-effort */ }
+
+            if (isReplacing)
+                File.Move(writePath, dest, overwrite: true);
+
+            CopyZoneIdentifier(source, dest);
+            state.Completed.Add(new CompletedItem(source, dest, false, createdNew));
         }
-        catch (OperationCanceledException)
+        catch
         {
-            // Remove the partial destination file so a cancelled copy leaves no corrupt data.
-            TryDeleteFile(dest);
+            // Remove the staging/partial file so a failed or cancelled copy leaves the original intact.
+            TryDeleteFile(writePath);
             throw;
         }
 
         return null;
+    }
+
+    private static void CopyZoneIdentifier(string source, string dest)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            var zoneSource = source + ":Zone.Identifier";
+            if (File.Exists(zoneSource))
+                File.Copy(zoneSource, dest + ":Zone.Identifier", overwrite: true);
+        }
+        catch { /* ADS propagation is best-effort */ }
     }
 
     private static void TryDeleteFile(string path)
@@ -646,21 +771,50 @@ public sealed class FileOperationService : IFileOperationService
         CopyState state,
         CancellationToken ct)
     {
-        if (Directory.Exists(dest))
+        var sourceInfo = new DirectoryInfo(source);
+        if (sourceInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            if (sourceInfo.LinkTarget is { Length: > 0 } target && !Directory.Exists(dest))
+            {
+                try
+                {
+                    Directory.CreateSymbolicLink(dest, target);
+                    state.Completed.Add(new CompletedItem(source, dest, true, true));
+                    return null;
+                }
+                catch
+                {
+                    // Fall through to mark as skipped when symlink creation isn't permitted.
+                }
+            }
+
+            state.Skipped++;
+            state.Errors.Add($"Skipped link '{sourceInfo.Name}'.");
+            return null;
+        }
+
+        var createdNew = !Directory.Exists(dest);
+        if (!createdNew)
         {
             var action = await ResolveConflictAsync(source, dest, conflictResolver);
             switch (action)
             {
-                case ConflictAction.Skip: return null;
-                case ConflictAction.Cancel: return FileOperationResult.CancelledResult();
-                case ConflictAction.Replace: break; // merge into existing
+                case ConflictAction.Skip:
+                    state.Skipped++;
+                    return null;
+                case ConflictAction.Cancel: return FileOperationResult.CancelledResult(state.Completed, state.Skipped);
+                case ConflictAction.Replace:
+                    createdNew = false;
+                    break; // merge into existing
                 case ConflictAction.RenameAutomatically:
                     dest = GetUniquePath(dest);
+                    createdNew = true;
                     break;
             }
         }
 
         Directory.CreateDirectory(dest);
+        state.Completed.Add(new CompletedItem(source, dest, true, createdNew));
 
         foreach (var file in Directory.EnumerateFiles(source))
         {
@@ -687,6 +841,9 @@ public sealed class FileOperationService : IFileOperationService
         public long TotalBytes;
         public int ItemsProcessed;
         public int TotalItems;
+        public int Skipped;
+        public List<CompletedItem> Completed { get; } = [];
+        public List<string> Errors { get; } = [];
         public System.Diagnostics.Stopwatch Stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
         // Throttling: only surface a progress report every so often so multi-GB copies don't
@@ -727,7 +884,7 @@ public sealed class FileOperationService : IFileOperationService
     private static async Task<ConflictAction> ResolveConflictAsync(
         string source, string dest, Func<FileConflict, Task<ConflictAction>>? resolver)
     {
-        if (resolver is null) return ConflictAction.Replace;
+        if (resolver is null) return ConflictAction.RenameAutomatically;
 
         var conflict = new FileConflict
         {
@@ -774,6 +931,42 @@ public sealed class FileOperationService : IFileOperationService
         catch { }
         return size;
     }
+
+    private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+    };
+
+    private static bool IsProtectedOrInvalidPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || VirtualPaths.IsVirtual(path))
+            return true;
+        try
+        {
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            var root = Path.GetPathRoot(full);
+            if (string.IsNullOrEmpty(root))
+                return true;
+            return string.Equals(full, Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private static string Normalize(string path) =>
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
+    private static bool PathsEqual(string a, string b) =>
+        string.Equals(Normalize(a), Normalize(b), StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsInsideItself(string source, string destinationDirectory) =>
+        Directory.Exists(source)
+        && (PathsEqual(source, destinationDirectory)
+            || DragDropValidator.IsDescendant(Normalize(source), Normalize(destinationDirectory)));
 
     private static bool IsCrossVolume(string source, string dest)
     {

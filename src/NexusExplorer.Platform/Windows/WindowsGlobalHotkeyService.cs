@@ -22,6 +22,7 @@ public sealed class WindowsGlobalHotkeyService : IGlobalHotkeyService
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
     private const uint MOD_WIN = 0x0008;
+    private const uint MOD_NOREPEAT = 0x4000;
 
     private static readonly Dictionary<string, uint> NamedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -97,7 +98,7 @@ public sealed class WindowsGlobalHotkeyService : IGlobalHotkeyService
                 }
 
                 var id = _nextId++;
-                if (RegisterHotKey(IntPtr.Zero, id, modifiers, vk))
+                if (RegisterHotKey(IntPtr.Zero, id, modifiers | MOD_NOREPEAT, vk))
                 {
                     _hotkeysById[id] = hotkey;
                     _idByHotkeyId[hotkey.Id] = id;

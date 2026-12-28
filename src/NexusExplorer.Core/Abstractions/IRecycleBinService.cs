@@ -30,6 +30,9 @@ public sealed class RecycleBinEntry
     /// <summary>The original full path the item was deleted from.</summary>
     public required string OriginalPath { get; init; }
 
+    /// <summary>The physical $R... path inside $Recycle.Bin (unique identifier).</summary>
+    public string? BinPath { get; init; }
+
     /// <summary>True if the entry was a directory.</summary>
     public bool IsDirectory { get; init; }
 

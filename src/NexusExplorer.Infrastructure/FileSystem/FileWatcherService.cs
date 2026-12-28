@@ -14,6 +14,7 @@ public sealed class FileWatcherService : IFileWatcherService
     private Timer? _debounceTimer;
     private Timer? _restartTimer;
     private volatile int _suppressCount;
+    private volatile bool _pendingWhileSuppressed;
     private readonly object _lock = new();
     private const int DebounceDelayMs = 300;
 
@@ -103,21 +104,43 @@ public sealed class FileWatcherService : IFileWatcherService
         CurrentPath = null;
     }
 
+    private long _firstEventTickMs;
+    private const int MaxDebounceDelayMs = 2000;
+
     private void OnFileSystemEvent(object sender, FileSystemEventArgs e)
     {
         if (_suppressCount > 0)
+        {
+            _pendingWhileSuppressed = true;
             return;
+        }
 
-        // Debounce: reset the timer on each event, fire only after the delay
+        // Debounce with a 2s max-wait cap so continuous writes still refresh periodically (M-15).
         lock (_lock)
         {
+            var now = Environment.TickCount64;
+            if (_debounceTimer is null)
+                _firstEventTickMs = now;
+
+            var elapsed = now - _firstEventTickMs;
+            if (elapsed >= MaxDebounceDelayMs)
+                return; // let the existing timer fire soon
+
+            var remaining = (int)Math.Min(DebounceDelayMs, MaxDebounceDelayMs - elapsed);
             _debounceTimer?.Dispose();
-            _debounceTimer = new Timer(OnDebounceElapsed, null, DebounceDelayMs, Timeout.Infinite);
+            _debounceTimer = new Timer(OnDebounceElapsed, null, Math.Max(1, remaining), Timeout.Infinite);
         }
     }
 
     private void OnDebounceElapsed(object? state)
     {
+        lock (_lock)
+        {
+            _debounceTimer?.Dispose();
+            _debounceTimer = null;
+            _firstEventTickMs = 0;
+        }
+
         if (_suppressCount > 0)
             return;
 
@@ -173,7 +196,11 @@ public sealed class FileWatcherService : IFileWatcherService
         {
             if (_disposed) return;
             _disposed = true;
-            Interlocked.Decrement(ref _service._suppressCount);
+            if (Interlocked.Decrement(ref _service._suppressCount) == 0 && _service._pendingWhileSuppressed)
+            {
+                _service._pendingWhileSuppressed = false;
+                _service.OnDebounceElapsed(null);
+            }
         }
     }
 }

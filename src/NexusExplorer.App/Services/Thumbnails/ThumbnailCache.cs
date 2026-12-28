@@ -34,10 +34,11 @@ public sealed class ThumbnailCache
                 }
                 else
                 {
-                    // Stale cache
+                    // Stale cache — don't Dispose() Bitmaps while UI bindings may still reference them (M-10)
                     _cache.TryRemove(key, out _);
                     _lruList.Remove(entry.Node);
-                    entry.Image.Dispose();
+                    if (entry.Image is not Avalonia.Media.Imaging.Bitmap)
+                        entry.Image.Dispose();
                 }
             }
         }
@@ -58,7 +59,8 @@ public sealed class ThumbnailCache
                 var lastNode = _lruList.Last;
                 if (lastNode != null)
                 {
-                    if (_cache.TryRemove(lastNode.Value, out var removedEntry))
+                    if (_cache.TryRemove(lastNode.Value, out var removedEntry)
+                        && removedEntry.Image is not Avalonia.Media.Imaging.Bitmap)
                     {
                         removedEntry.Image.Dispose();
                     }
@@ -86,10 +88,15 @@ public sealed class ThumbnailCache
 
             foreach (var key in keysToRemove)
             {
-                if (_cache.TryRemove(key, out var entry))
+                if (_cache.TryRemove(key, out var entry)
+                    && entry.Image is not Avalonia.Media.Imaging.Bitmap)
                 {
                     _lruList.Remove(entry.Node);
                     entry.Image.Dispose();
+                }
+                else if (entry is not null)
+                {
+                    _lruList.Remove(entry.Node);
                 }
             }
         }

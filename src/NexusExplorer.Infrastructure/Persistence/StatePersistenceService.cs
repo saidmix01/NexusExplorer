@@ -13,25 +13,34 @@ public sealed class StatePersistenceService : IStatePersistenceService
 {
     private readonly ILogger<StatePersistenceService> _logger;
     private readonly string _settingsPath;
+    private readonly SemaphoreSlim _ioLock = new(1, 1);
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        // WindowBoundsState.X/Y default to NaN, which plain JSON cannot represent.
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
     public StatePersistenceService(ILogger<StatePersistenceService> logger)
+        : this(logger, Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "NexusExplorer"))
+    {
+    }
+
+    /// <summary>For tests: they must never write to the user's real session file.</summary>
+    internal StatePersistenceService(ILogger<StatePersistenceService> logger, string appDataDir)
     {
         _logger = logger;
-        var appDataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NexusExplorer");
         Directory.CreateDirectory(appDataDir);
         _settingsPath = Path.Combine(appDataDir, "session-state.json");
     }
 
     public async Task SaveAsync(AppState state, CancellationToken cancellationToken = default)
     {
+        await _ioLock.WaitAsync(cancellationToken);
         try
         {
             var json = JsonSerializer.Serialize(state, JsonOptions);
@@ -39,7 +48,7 @@ public sealed class StatePersistenceService : IStatePersistenceService
             // Write atomically: serialize to a temp file first, then replace the target.
             // This prevents a truncated/corrupt session-state.json if the process is
             // interrupted mid-write (which is common — state is saved during shutdown).
-            var tempPath = _settingsPath + ".tmp";
+            var tempPath = $"{_settingsPath}.{Guid.NewGuid():N}.tmp";
             await File.WriteAllTextAsync(tempPath, json, cancellationToken);
 
             if (File.Exists(_settingsPath))
@@ -52,6 +61,10 @@ public sealed class StatePersistenceService : IStatePersistenceService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to save application state to {Path}", _settingsPath);
+        }
+        finally
+        {
+            _ioLock.Release();
         }
     }
 

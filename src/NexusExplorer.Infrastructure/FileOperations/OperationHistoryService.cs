@@ -12,13 +12,20 @@ public sealed class OperationHistoryService : IOperationHistoryService
     private readonly Stack<UndoableOperation> _history = new();
     private readonly Stack<UndoableOperation> _redoStack = new();
     private readonly ILogger<OperationHistoryService> _logger;
+    private readonly IRecycleBinService? _recycleBin;
+    private readonly IRecycleBinQueryService? _recycleBinQuery;
     private const int MaxHistorySize = 100;
 
     public event EventHandler? HistoryChanged;
 
-    public OperationHistoryService(ILogger<OperationHistoryService> logger)
+    public OperationHistoryService(
+        ILogger<OperationHistoryService> logger,
+        IRecycleBinService? recycleBin = null,
+        IRecycleBinQueryService? recycleBinQuery = null)
     {
         _logger = logger;
+        _recycleBin = recycleBin;
+        _recycleBinQuery = recycleBinQuery;
     }
 
     public bool CanUndo => _history.Count > 0 && _history.Peek().IsReversible;
@@ -46,6 +53,10 @@ public sealed class OperationHistoryService : IOperationHistoryService
 
     public void AddOperation(UndoableOperation operation)
     {
+        // Never stack non-reversible operations on top of reversible ones (F-07).
+        if (!operation.IsReversible)
+            return;
+
         _history.Push(operation);
         _redoStack.Clear(); // New operation invalidates redo stack
 
@@ -59,6 +70,17 @@ public sealed class OperationHistoryService : IOperationHistoryService
         }
 
         HistoryChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Task<UndoResult> UndoAsync(Guid operationId, CancellationToken cancellationToken = default)
+    {
+        if (_history.Count == 0)
+            return Task.FromResult(UndoResult.NoOperation());
+
+        if (_history.Peek().Id != operationId)
+            return Task.FromResult(UndoResult.Failed("This operation is no longer the most recent action and cannot be undone."));
+
+        return UndoAsync(cancellationToken);
     }
 
     public async Task<UndoResult> UndoAsync(CancellationToken cancellationToken = default)
@@ -78,7 +100,14 @@ public sealed class OperationHistoryService : IOperationHistoryService
             if (result.Success)
             {
                 _history.Pop();
-                _redoStack.Push(operation); // Push to redo stack
+                if (operation.Type != UndoOperationType.Delete)
+                    _redoStack.Push(operation); // Never offer redo for Delete
+                HistoryChanged?.Invoke(this, EventArgs.Empty);
+            }
+            else
+            {
+                // Remove failing entry so it doesn't permanently block earlier undoable operations.
+                _history.Pop();
                 HistoryChanged?.Invoke(this, EventArgs.Empty);
             }
 
@@ -138,6 +167,9 @@ public sealed class OperationHistoryService : IOperationHistoryService
 
     private async Task<UndoResult> ExecuteUndoAsync(UndoableOperation operation, CancellationToken ct)
     {
+        if (operation.Type == UndoOperationType.Delete)
+            return await ExecuteUndoDeleteAsync(operation, ct);
+
         return await Task.Run(() =>
         {
             int reverted = 0;
@@ -164,10 +196,6 @@ public sealed class OperationHistoryService : IOperationHistoryService
                         case UndoOperationType.CreateFolder:
                             UndoCreate(entry);
                             break;
-                        case UndoOperationType.Delete:
-                            // Delete undo is not supported (cannot restore from recycle bin programmatically)
-                            errors.Add($"Cannot restore '{Path.GetFileName(entry.SourcePath)}'.");
-                            continue;
                     }
                     reverted++;
                 }
@@ -183,19 +211,126 @@ public sealed class OperationHistoryService : IOperationHistoryService
                 }
             }
 
-            if (errors.Count > 0 && reverted == 0)
+            if (errors.Count > 0)
                 return UndoResult.Failed(string.Join("\n", errors));
 
             return UndoResult.Ok(reverted);
         }, ct);
     }
 
+    private async Task<UndoResult> ExecuteUndoDeleteAsync(UndoableOperation operation, CancellationToken ct)
+    {
+        if (_recycleBinQuery is null || !_recycleBinQuery.IsSupported)
+            return UndoResult.Failed("Recycle Bin restore is not supported on this platform.");
+
+        int restored = 0;
+        var errors = new List<string>();
+
+        foreach (var entry in operation.Entries)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var originalPath = entry.SourcePath;
+            var binPath = entry.DestinationPath;
+            var itemName = Path.GetFileName(originalPath);
+
+            if (string.IsNullOrWhiteSpace(binPath))
+            {
+                errors.Add($"Cannot restore '{itemName}': missing Recycle Bin identifier.");
+                continue;
+            }
+
+            // Never overwrite an existing file or folder at the original path.
+            if (File.Exists(originalPath) || Directory.Exists(originalPath))
+            {
+                errors.Add($"'{itemName}' already exists at destination.");
+                continue;
+            }
+
+            // Never silently recreate a missing parent directory.
+            var parentDir = Path.GetDirectoryName(originalPath);
+            if (!string.IsNullOrEmpty(parentDir) && !Directory.Exists(parentDir))
+            {
+                errors.Add($"Original folder for '{itemName}' no longer exists.");
+                continue;
+            }
+
+            try
+            {
+                var invoked = await _recycleBinQuery.RestoreAsync(binPath, ct);
+                if (!invoked)
+                {
+                    errors.Add($"Cannot restore '{itemName}' from the Recycle Bin.");
+                    continue;
+                }
+
+                // RestoreAsync returns when the shell verb is invoked, not when the move finishes.
+                // Confirm the item actually returned to disk before counting it as restored.
+                if (await WaitForRestoredItemAsync(originalPath, ct))
+                    restored++;
+                else
+                    errors.Add($"Restore of '{itemName}' did not complete.");
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to restore '{Path}' from Recycle Bin.", originalPath);
+                errors.Add($"'{itemName}': {ex.Message}");
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            if (restored > 0)
+            {
+                return new UndoResult
+                {
+                    Success = true,
+                    ItemsReverted = restored,
+                    Error = $"{restored} of {operation.Entries.Count} restored. {string.Join(" ", errors)}"
+                };
+            }
+
+            return UndoResult.Failed(string.Join("\n", errors));
+        }
+
+        return UndoResult.Ok(restored);
+    }
+
+    private static async Task<bool> WaitForRestoredItemAsync(string originalPath, CancellationToken ct)
+    {
+        if (File.Exists(originalPath) || Directory.Exists(originalPath))
+            return true;
+
+        const int maxAttempts = 40; // ~2 seconds max
+        for (int i = 0; i < maxAttempts; i++)
+        {
+            await Task.Delay(50, ct);
+            if (File.Exists(originalPath) || Directory.Exists(originalPath))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>
-    /// Undo Copy: delete the copied file/folder (the destination).
+    /// Undo Copy: delete the copied file/folder (the destination) only if it was newly created.
     /// </summary>
     private void UndoCopy(UndoEntry entry)
     {
+        if (!entry.CreatedNew)
+            return;
+
         var path = entry.DestinationPath;
+
+        if (_recycleBin is { IsSupported: true } && (File.Exists(path) || Directory.Exists(path)))
+        {
+            if (_recycleBin.RecycleAsync(path).GetAwaiter().GetResult())
+                return;
+        }
 
         if (entry.IsDirectory)
         {
@@ -257,9 +392,9 @@ public sealed class OperationHistoryService : IOperationHistoryService
     }
 
     /// <summary>
-    /// Undo Create: delete the created file or empty folder.
+    /// Undo Create: delete the created file or empty folder only if unmodified.
     /// </summary>
-    private static void UndoCreate(UndoEntry entry)
+    private void UndoCreate(UndoEntry entry)
     {
         var path = entry.DestinationPath;
 
@@ -272,12 +407,26 @@ public sealed class OperationHistoryService : IOperationHistoryService
             if (dirInfo.EnumerateFileSystemInfos().Any())
                 throw new IOException($"Folder '{dirInfo.Name}' is not empty. Cannot undo creation safely.");
 
+            if (_recycleBin is { IsSupported: true } && _recycleBin.RecycleAsync(path).GetAwaiter().GetResult())
+                return;
+
             Directory.Delete(path, false);
         }
         else
         {
-            if (File.Exists(path))
-                File.Delete(path);
+            if (!File.Exists(path)) return;
+
+            var fi = new FileInfo(path);
+            if (fi.Length != entry.ExpectedSize
+                || (entry.ExpectedLastWriteUtc.HasValue && fi.LastWriteTimeUtc != entry.ExpectedLastWriteUtc.Value))
+            {
+                throw new IOException($"File '{fi.Name}' has been modified since creation. Cannot undo creation safely.");
+            }
+
+            if (_recycleBin is { IsSupported: true } && _recycleBin.RecycleAsync(path).GetAwaiter().GetResult())
+                return;
+
+            File.Delete(path);
         }
     }
 

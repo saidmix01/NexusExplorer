@@ -1,0 +1,224 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:NexusExplorer.App.ViewModels"
+             xmlns:res="using:NexusExplorer.App.Resources"
+             xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
+             mc:Ignorable="d"
+             x:Class="NexusExplorer.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel"
+             Focusable="True"
+             KeyDown="HomeView_KeyDown">
+
+    <UserControl.Styles>
+        <Style Selector="Border.homeCard">
+            <Setter Property="Background" Value="{DynamicResource NexusSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NexusBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Width" Value="248" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.homeCard:pointerover">
+            <Setter Property="Background" Value="{DynamicResource NexusSurfaceSecondary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NexusAccent}" />
+        </Style>
+        <Style Selector="Border.homeCard.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource NexusAccent}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="Background" Value="{DynamicResource NexusAccentSubtle}" />
+        </Style>
+        <Style Selector="Border.homeCard.unavailable">
+            <Setter Property="Opacity" Value="0.52" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto"
+                  Padding="22,18">
+        <StackPanel Spacing="22">
+            <!-- 1. Fijadas -->
+            <StackPanel Spacing="10" IsVisible="{Binding HasPinned}">
+                <TextBlock Text="{x:Static res:Strings.HomeSectionPinned}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource NexusTextSecondary}" />
+                <ItemsControl ItemsSource="{Binding PinnedItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HomeCardItem">
+                            <Border Classes="homeCard"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Classes.unavailable="{Binding !IsAvailable}"
+                                    PointerPressed="Card_PointerPressed">
+                                <Border.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{x:Static res:Strings.OpenInNewTab}"
+                                                  Click="Ctx_OpenInNewTab" />
+                                        <MenuItem Header="{x:Static res:Strings.UnpinFromQuickAccess}"
+                                                  IsVisible="{Binding CanUnpin}"
+                                                  Click="Ctx_Unpin" />
+                                    </ContextMenu>
+                                </Border.ContextMenu>
+                                <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                    <fluent:SymbolIcon Grid.Column="0"
+                                                       Symbol="Folder"
+                                                       IconVariant="Filled"
+                                                       FontSize="20"
+                                                       Foreground="{DynamicResource NexusAccent}"
+                                                       Margin="0,0,10,0"
+                                                       VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource NexusTextPrimary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Subtitle}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource NexusTextTertiary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- 2. Recientes -->
+            <StackPanel Spacing="10" IsVisible="{Binding HasRecent}">
+                <TextBlock Text="{x:Static res:Strings.HomeSectionRecent}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource NexusTextSecondary}" />
+                <ItemsControl ItemsSource="{Binding RecentItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HomeCardItem">
+                            <Border Classes="homeCard"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Classes.unavailable="{Binding !IsAvailable}"
+                                    PointerPressed="Card_PointerPressed">
+                                <Border.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{x:Static res:Strings.OpenInNewTab}"
+                                                  Click="Ctx_OpenInNewTab" />
+                                        <MenuItem Header="{x:Static res:Strings.PinToQuickAccess}"
+                                                  IsVisible="{Binding CanPin}"
+                                                  Click="Ctx_Pin" />
+                                        <MenuItem Header="{x:Static res:Strings.UnpinFromQuickAccess}"
+                                                  IsVisible="{Binding CanUnpin}"
+                                                  Click="Ctx_Unpin" />
+                                        <Separator />
+                                        <MenuItem Header="{x:Static res:Strings.HomeRemoveFromRecent}"
+                                                  Click="Ctx_RemoveRecent" />
+                                    </ContextMenu>
+                                </Border.ContextMenu>
+                                <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                    <fluent:SymbolIcon Grid.Column="0"
+                                                       Symbol="Folder"
+                                                       FontSize="20"
+                                                       Foreground="{DynamicResource NexusAccent}"
+                                                       Margin="0,0,10,0"
+                                                       VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource NexusTextPrimary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Subtitle}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource NexusTextTertiary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding TimeLabel}"
+                                                   FontSize="10.5"
+                                                   Foreground="{DynamicResource NexusTextSecondary}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- First-time empty recents hint (no section title, no tutorial) -->
+            <TextBlock Text="{x:Static res:Strings.HomeRecentEmptyHint}"
+                       IsVisible="{Binding ShowRecentEmptyHint}"
+                       FontSize="12.5"
+                       Foreground="{DynamicResource NexusTextTertiary}" />
+
+            <!-- 3. Discos -->
+            <StackPanel Spacing="10" IsVisible="{Binding HasDrives}">
+                <TextBlock Text="{x:Static res:Strings.HomeSectionDrives}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource NexusTextSecondary}" />
+                <ItemsControl ItemsSource="{Binding DriveItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HomeCardItem">
+                            <Border Classes="homeCard"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Classes.unavailable="{Binding !IsAvailable}"
+                                    PointerPressed="Card_PointerPressed">
+                                <Border.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{x:Static res:Strings.OpenInNewTab}"
+                                                  Click="Ctx_OpenInNewTab" />
+                                    </ContextMenu>
+                                </Border.ContextMenu>
+                                <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                    <fluent:SymbolIcon Grid.Column="0"
+                                                       Symbol="HardDrive"
+                                                       FontSize="20"
+                                                       Foreground="{DynamicResource NexusTextSecondary}"
+                                                       Margin="0,0,10,0"
+                                                       VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource NexusTextPrimary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <ProgressBar Value="{Binding DriveUsedPercent}"
+                                                     Minimum="0"
+                                                     Maximum="100"
+                                                     MinWidth="0"
+                                                     HorizontalAlignment="Stretch"
+                                                     Height="4"
+                                                     CornerRadius="2"
+                                                     IsVisible="{Binding HasDriveSpace}"
+                                                     Foreground="{DynamicResource NexusAccent}"
+                                                     Background="{DynamicResource NexusProgressTrack}" />
+                                        <TextBlock Text="{Binding SpaceLabel}"
+                                                   IsVisible="{Binding HasDriveSpace}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource NexusTextTertiary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

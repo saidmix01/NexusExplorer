@@ -51,7 +51,8 @@ public sealed class FilePropertiesService : IFilePropertiesService
         if (File.Exists(path))
         {
             var info = new FileInfo(path);
-            var typeDesc = GetFileTypeDescription(info.Extension);
+            var typeDesc = GetFileTypeDescription(info.FullName, info.Extension);
+            var clusterSize = TryGetClusterSize(info.FullName);
             return new FileProperties
             {
                 Name = info.Name,
@@ -60,7 +61,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
                 IsDirectory = false,
                 TypeDescription = typeDesc,
                 Size = info.Length,
-                SizeOnDisk = GetSizeOnDisk(info.FullName, info.Length),
+                SizeOnDisk = GetSizeOnDisk(info.FullName, info.Length, info.Attributes, clusterSize),
                 Created = info.CreationTime,
                 Modified = info.LastWriteTime,
                 LastAccessed = info.LastAccessTime,
@@ -95,7 +96,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
             if (isFile)
             {
                 var fi = new FileInfo(path);
-                fileProps.Add(new DetailProperty { Name = "Item type", Value = GetFileTypeDescription(fi.Extension) });
+                fileProps.Add(new DetailProperty { Name = "Item type", Value = GetFileTypeDescription(fi.FullName, fi.Extension) });
                 fileProps.Add(new DetailProperty { Name = "Folder path", Value = fi.DirectoryName ?? "" });
                 fileProps.Add(new DetailProperty { Name = "Size", Value = FormatSize(fi.Length) });
                 fileProps.Add(new DetailProperty { Name = "Date created", Value = FormatDate(fi.CreationTime) });
@@ -148,13 +149,13 @@ public sealed class FilePropertiesService : IFilePropertiesService
             if (OperatingSystem.IsWindows())
                 return GetWindowsSecurity(path);
 
-            // Non-Windows: expose the POSIX owner and a note (full ACL editing isn't offered).
+            // Non-Windows: expose the POSIX owner and a fixed key (full ACL editing isn't offered).
             var owner = TryGetOwner(path);
             return new SecurityInfo
             {
                 Owner = owner,
                 Entries = [],
-                Note = "Detailed per-user permissions are only available on Windows."
+                Note = "security:windows-only"
             };
         }, cancellationToken);
     }
@@ -192,7 +193,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
         }
         catch (Exception ex)
         {
-            return new SecurityInfo { Note = $"Unable to read permissions: {ex.Message}" };
+            return new SecurityInfo { Note = $"security:error:{ex.Message}" };
         }
     }
 
@@ -232,32 +233,86 @@ public sealed class FilePropertiesService : IFilePropertiesService
     }
 
     /// <summary>
-    /// Returns the size on disk (allocation size). On Windows uses GetCompressedFileSizeW;
-    /// on other platforms rounds up to a typical 4 KB block as a reasonable approximation.
+    /// Rounds a logical file size up to the nearest volume cluster boundary.
     /// </summary>
-    private static long GetSizeOnDisk(string path, long logicalSize)
+    public static long RoundToClusterSize(long logicalSize, long clusterSize)
     {
-        if (OperatingSystem.IsWindows())
+        if (logicalSize <= 0) return 0;
+        if (clusterSize <= 0) return logicalSize;
+        return ((logicalSize + clusterSize - 1) / clusterSize) * clusterSize;
+    }
+
+    private static long? TryGetClusterSize(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
         {
-            try
+            var root = Path.GetPathRoot(path);
+            if (string.IsNullOrEmpty(root)) return null;
+            if (!root.EndsWith(Path.DirectorySeparatorChar))
+                root += Path.DirectorySeparatorChar;
+
+            if (GetDiskFreeSpaceW(root, out uint sectorsPerCluster, out uint bytesPerSector, out _, out _))
             {
-                uint low = GetCompressedFileSizeW(path, out uint high);
-                if (low != 0xFFFFFFFF || Marshal.GetLastWin32Error() == 0)
-                    return ((long)high << 32) | low;
-            }
-            catch
-            {
-                // Fall through to the block-rounding estimate.
+                var cluster = (long)sectorsPerCluster * bytesPerSector;
+                return cluster > 0 ? cluster : null;
             }
         }
+        catch
+        {
+            // Volume cluster size unavailable.
+        }
+        return null;
+    }
 
-        const long block = 4096;
-        return logicalSize == 0 ? 0 : ((logicalSize + block - 1) / block) * block;
+    /// <summary>
+    /// Returns the real allocation size on disk, or <see langword="null"/> when it cannot be determined.
+    /// Normal files are rounded up to the volume cluster size; compressed, sparse, or cloud-only files
+    /// query <c>GetCompressedFileSizeW</c>.
+    /// </summary>
+    private static long? GetSizeOnDisk(string path, long logicalSize, FileAttributes attrs, long? clusterSize)
+    {
+        const FileAttributes cloudPlaceholderFlag = (FileAttributes)0x00400000; // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+        bool useCompressedApi = attrs.HasFlag(FileAttributes.Compressed)
+                                || attrs.HasFlag(FileAttributes.SparseFile)
+                                || attrs.HasFlag(FileAttributes.Offline)
+                                || (attrs & cloudPlaceholderFlag) != 0;
+
+        if (useCompressedApi)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                try
+                {
+                    uint low = GetCompressedFileSizeW(path, out uint high);
+                    if (low != 0xFFFFFFFF || Marshal.GetLastWin32Error() == 0)
+                        return ((long)high << 32) | low;
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        if (logicalSize <= 0) return 0;
+        return clusterSize is > 0 ? RoundToClusterSize(logicalSize, clusterSize.Value) : null;
     }
 
     [SupportedOSPlatform("windows")]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetCompressedFileSizeW(string lpFileName, out uint lpFileSizeHigh);
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetDiskFreeSpaceW(
+        string lpRootPathName,
+        out uint lpSectorsPerCluster,
+        out uint lpBytesPerSector,
+        out uint lpNumberOfFreeClusters,
+        out uint lpTotalNumberOfClusters);
 
     private static string DescribeAttributes(FileAttributes attrs)
     {
@@ -299,8 +354,13 @@ public sealed class FilePropertiesService : IFilePropertiesService
         CancellationToken cancellationToken)
     {
         long totalSize = 0;
+        long totalSizeOnDisk = 0;
+        bool hasSizeOnDisk = true;
+        long? clusterSize = TryGetClusterSize(path);
         int fileCount = 0;
         int folderCount = 0;
+        int skippedFolders = 0;
+        int skippedFiles = 0;
         int progressCounter = 0;
 
         var stack = new Stack<string>();
@@ -322,7 +382,16 @@ public sealed class FilePropertiesService : IFilePropertiesService
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
-                        totalSize += file.Length;
+                        var len = file.Length;
+                        totalSize += len;
+                        if (hasSizeOnDisk)
+                        {
+                            var onDisk = GetSizeOnDisk(file.FullName, len, file.Attributes, clusterSize);
+                            if (onDisk.HasValue)
+                                totalSizeOnDisk += onDisk.Value;
+                            else
+                                hasSizeOnDisk = false;
+                        }
                         fileCount++;
 
                         // Report progress periodically
@@ -336,8 +405,8 @@ public sealed class FilePropertiesService : IFilePropertiesService
                             });
                         }
                     }
-                    catch (UnauthorizedAccessException) { }
-                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { skippedFiles++; }
+                    catch (IOException) { skippedFiles++; }
                 }
 
                 foreach (var dir in dirInfo.EnumerateDirectories())
@@ -345,23 +414,28 @@ public sealed class FilePropertiesService : IFilePropertiesService
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
+                        if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                            continue;
                         folderCount++;
                         stack.Push(dir.FullName);
                     }
-                    catch (UnauthorizedAccessException) { }
-                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { skippedFolders++; }
+                    catch (IOException) { skippedFolders++; }
                 }
             }
-            catch (UnauthorizedAccessException) { }
-            catch (IOException) { }
+            catch (UnauthorizedAccessException) { skippedFolders++; }
+            catch (IOException) { skippedFolders++; }
         }
 
         return new DirectorySizeResult
         {
             TotalSize = totalSize,
+            TotalSizeOnDisk = hasSizeOnDisk ? totalSizeOnDisk : (totalSize == 0 ? 0 : null),
             FileCount = fileCount,
             FolderCount = folderCount,
-            WasCompleted = true
+            SkippedFolders = skippedFolders,
+            SkippedFiles = skippedFiles,
+            WasCompleted = skippedFolders == 0 && skippedFiles == 0
         };
     }
 
@@ -386,39 +460,75 @@ public sealed class FilePropertiesService : IFilePropertiesService
         }, cancellationToken);
     }
 
-    private static string GetFileTypeDescription(string? extension)
+    public Task SetAttributeChangesAsync(string path, bool? isReadOnly, bool? isHidden, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(extension)) return "File";
+        if (isReadOnly is null && isHidden is null)
+            return Task.CompletedTask;
 
-        return extension.ToLowerInvariant() switch
+        return Task.Run(() =>
         {
-            ".cs" => "C# Source File",
-            ".js" => "JavaScript File",
-            ".ts" => "TypeScript File",
-            ".json" => "JSON File",
-            ".xml" => "XML File",
-            ".html" => "HTML File",
-            ".css" => "CSS File",
-            ".txt" => "Text File",
-            ".md" => "Markdown File",
-            ".pdf" => "PDF Document",
-            ".doc" or ".docx" => "Word Document",
-            ".xls" or ".xlsx" => "Excel Spreadsheet",
-            ".png" => "PNG Image",
-            ".jpg" or ".jpeg" => "JPEG Image",
-            ".gif" => "GIF Image",
-            ".svg" => "SVG Image",
-            ".zip" => "ZIP Archive",
-            ".rar" => "RAR Archive",
-            ".7z" => "7-Zip Archive",
-            ".exe" => "Executable",
-            ".dll" => "Dynamic Link Library",
-            ".sln" or ".slnx" => "Visual Studio Solution",
-            ".csproj" => "C# Project File",
-            ".mp3" => "MP3 Audio",
-            ".mp4" => "MP4 Video",
-            ".avi" => "AVI Video",
-            _ => $"{extension.TrimStart('.').ToUpperInvariant()} File"
-        };
+            if (!File.Exists(path) && !Directory.Exists(path))
+                throw new FileNotFoundException("Path not found.", path);
+
+            var attrs = File.GetAttributes(path);
+            if (isReadOnly.HasValue)
+            {
+                if (isReadOnly.Value) attrs |= FileAttributes.ReadOnly;
+                else attrs &= ~FileAttributes.ReadOnly;
+            }
+            if (isHidden.HasValue)
+            {
+                if (isHidden.Value) attrs |= FileAttributes.Hidden;
+                else attrs &= ~FileAttributes.Hidden;
+            }
+
+            File.SetAttributes(path, attrs);
+        }, cancellationToken);
     }
+
+    private static string GetFileTypeDescription(string fullPath, string? extension)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                var shfi = new SHFILEINFOW();
+                const uint ShgfiTypeName = 0x000000400;
+                var res = SHGetFileInfoW(fullPath, 0, ref shfi, (uint)Marshal.SizeOf<SHFILEINFOW>(), ShgfiTypeName);
+                if (res != IntPtr.Zero && !string.IsNullOrWhiteSpace(shfi.szTypeName))
+                    return shfi.szTypeName;
+            }
+            catch
+            {
+                // Fall back to extension key below.
+            }
+        }
+
+        if (string.IsNullOrEmpty(extension))
+            return "type:file";
+
+        return "type:ext:" + extension.TrimStart('.').ToUpperInvariant();
+    }
+
+    [SupportedOSPlatform("windows")]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct SHFILEINFOW
+    {
+        public IntPtr hIcon;
+        public int iIcon;
+        public uint dwAttributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szDisplayName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
+        public string szTypeName;
+    }
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SHGetFileInfoW(
+        string pszPath,
+        uint dwFileAttributes,
+        ref SHFILEINFOW psfi,
+        uint cbFileInfo,
+        uint uFlags);
 }

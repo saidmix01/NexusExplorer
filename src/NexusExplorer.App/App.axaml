@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:NexusExplorer.App.Resources"
              x:Class="NexusExplorer.App.App">
     <Application.Resources>
         <ResourceDictionary>
@@ -7,6 +8,7 @@
                 <!-- Global modern menu ControlThemes (ContextMenu / MenuItem /
                      Separator / MenuFlyoutPresenter). Driven by Nexus* resources,
                      so they adapt to every theme automatically. -->
+                <ResourceInclude Source="avares://NexusExplorer.App/Themes/Metrics.axaml" />
                 <ResourceInclude Source="avares://NexusExplorer.App/Themes/MenuStyles.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
@@ -24,10 +26,10 @@
                       IsVisible="True">
                 <TrayIcon.Menu>
                     <NativeMenu>
-                        <NativeMenuItem Header="Show Nexus Explorer" />
-                        <NativeMenuItem Header="Settings" />
+                        <NativeMenuItem Header="{x:Static res:Strings.ShowNexusExplorer}" Click="TrayShow_Click" />
+                        <NativeMenuItem Header="{x:Static res:Strings.Settings}" Click="TraySettings_Click" />
                         <NativeMenuItemSeparator />
-                        <NativeMenuItem Header="Exit" />
+                        <NativeMenuItem Header="{x:Static res:Strings.Exit}" Click="TrayExit_Click" />
                     </NativeMenu>
                 </TrayIcon.Menu>
             </TrayIcon>

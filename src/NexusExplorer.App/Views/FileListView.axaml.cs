@@ -19,12 +19,6 @@ public partial class FileListView : UserControl
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
     }
 
-    private void AddToGroupItem_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is MenuItem { DataContext: SidebarGroup group } && DataContext is MainWindowViewModel vm)
-            vm.AddToGroupCommand.Execute(group);
-    }
-
     private void RenameTextBox_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         if (sender is TextBox textBox)
@@ -93,7 +87,7 @@ public partial class FileListView : UserControl
 
     private void FileList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox listBox && DataContext is MainWindowViewModel vm)
+        if (sender is ListBox listBox && listBox.IsEffectivelyVisible && DataContext is MainWindowViewModel vm)
         {
             vm.SelectedItems.Clear();
             if (listBox.SelectedItems is not null)
@@ -146,10 +140,15 @@ public partial class FileListView : UserControl
                 if (DataContext is MainWindowViewModel vm)
                 {
                     _potentialDragItem = dragItem;
+                    _pressedSelectedItem = null;
                     DragDropBehavior.BeginDragTracking(e, this);
 
-                    if (vm.SelectedItems.Count > 1 && vm.SelectedItems.Contains(dragItem))
+                    // Keep the whole selection in case this press starts a drag; the click itself is
+                    // applied on release. Shift+click (range) is left to the ListBox.
+                    if (!e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+                        && vm.SelectedItems.Count > 1 && vm.SelectedItems.Contains(dragItem))
                     {
+                        _pressedSelectedItem = dragItem;
                         e.Handled = true;
                     }
                 }
@@ -171,8 +170,29 @@ public partial class FileListView : UserControl
         }
     }
 
+    // Item pressed inside a multi-selection. If the press ends without a drag, a plain click leaves
+    // only this item selected and Ctrl+click removes it from the selection.
+    private FileSystemItem? _pressedSelectedItem;
+
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        // _potentialDragItem is cleared when a drag starts, so a drag keeps the whole selection.
+        if (_pressedSelectedItem is { } item && ReferenceEquals(item, _potentialDragItem)
+            && DataContext is MainWindowViewModel vm
+            && this.FindControl<ListBox>("FileListBox") is { } listBox)
+        {
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                listBox.SelectedItems?.Remove(item);
+            }
+            else
+            {
+                listBox.SelectedItems?.Clear();
+                listBox.SelectedItems?.Add(item);
+                vm.SelectedItem = item;
+            }
+        }
+        _pressedSelectedItem = null;
         _potentialDragItem = null;
         DragDropBehavior.EndDragTracking();
     }

@@ -11,6 +11,17 @@ public static class Program
     {
         StartupTiming.Mark("Program.Main");
 
+        if (args.Any(a => string.Equals(a, "--restore-explorer", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(a, "--uninstall", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (OperatingSystem.IsWindows())
+                NexusExplorer.Platform.Windows.DefaultExplorerService.Unregister();
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+            NexusExplorer.Platform.Windows.DefaultExplorerService.EnsureValidRegistration();
+
         // A folder to open, passed by the shell / another app (e.g. VS Code "Reveal in Explorer").
         var launchPath = LaunchArgsHelper.ResolveTargetDirectory(args);
 

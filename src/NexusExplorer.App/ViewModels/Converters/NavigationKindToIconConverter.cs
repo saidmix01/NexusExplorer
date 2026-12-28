@@ -41,26 +41,35 @@ public sealed class NavigationNameToIconConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not string name)
-            return Symbol.Folder;
-
-        return name.ToLowerInvariant() switch
+        if (value is NavigationItem item)
         {
-            "home" => Symbol.Home,
-            "desktop" => Symbol.Desktop,
-            "documents" => Symbol.Document,
-            "downloads" => Symbol.ArrowDownload,
-            "pictures" or "images" or "photos" => Symbol.Image,
-            "videos" or "movies" => Symbol.Video,
-            "music" or "audio" => Symbol.MusicNote2,
-            "locations" or "location" => Symbol.Location,
-            "this pc" => Symbol.Desktop,
-            "recycle bin" or "trash" => Symbol.Delete,
-            "network" or "networks" => Symbol.Globe,
-            _ when name.Contains(":\\") || name.Contains(":/") => Symbol.HardDrive,
-            _ => Symbol.Folder
-        };
+            if (item.Kind == NavigationItemKind.Drive)
+                return Symbol.HardDrive;
+            return MapKeyToSymbol(item.IconKey ?? item.Name);
+        }
+
+        if (value is string name)
+            return MapKeyToSymbol(name);
+
+        return Symbol.Folder;
     }
+
+    private static Symbol MapKeyToSymbol(string key) => key.ToLowerInvariant() switch
+    {
+        "home" => Symbol.Home,
+        "desktop" => Symbol.Desktop,
+        "documents" => Symbol.Document,
+        "downloads" => Symbol.ArrowDownload,
+        "pictures" or "images" or "photos" => Symbol.Image,
+        "videos" or "movies" => Symbol.Video,
+        "music" or "audio" => Symbol.MusicNote2,
+        "locations" or "location" => Symbol.Location,
+        "this_pc" or "this pc" => Symbol.Desktop,
+        "recycle_bin" or "recycle bin" or "trash" => Symbol.Delete,
+        "network" or "networks" => Symbol.Globe,
+        _ when key.Contains(":\\") || key.Contains(":/") => Symbol.HardDrive,
+        _ => Symbol.Folder
+    };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -77,25 +86,34 @@ public sealed class NavigationNameToColorConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not string name)
-            return new SolidColorBrush(Color.Parse("#5A9FDE"));
-
-        return new SolidColorBrush(name.ToLowerInvariant() switch
+        if (value is NavigationItem item)
         {
-            "home" => Color.Parse("#5A9FDE"),       // Blue
-            "desktop" => Color.Parse("#6B7B8D"),    // Slate
-            "documents" => Color.Parse("#4AADE8"),  // Light blue
-            "downloads" => Color.Parse("#4AADE8"),  // Light blue
-            "pictures" or "images" or "photos" => Color.Parse("#E8584A"), // Red-pink
-            "videos" or "movies" => Color.Parse("#9B59B6"), // Purple
-            "music" or "audio" => Color.Parse("#E84A6F"),   // Pink-red
-            "this pc" => Color.Parse("#607D8B"),    // Blue-grey
-            "recycle bin" or "trash" => Color.Parse("#78909C"), // Grey
-            "network" => Color.Parse("#26A69A"),    // Teal
-            _ when name.Contains(":\\") || name.Contains(":/") => Color.Parse("#78909C"), // Grey-blue
-            _ => Color.Parse("#5A9FDE")             // Default blue
-        });
+            if (item.Kind == NavigationItemKind.Drive)
+                return new SolidColorBrush(Color.Parse("#78909C"));
+            return new SolidColorBrush(MapKeyToColor(item.IconKey ?? item.Name));
+        }
+
+        if (value is string name)
+            return new SolidColorBrush(MapKeyToColor(name));
+
+        return new SolidColorBrush(Color.Parse("#5A9FDE"));
     }
+
+    private static Color MapKeyToColor(string key) => key.ToLowerInvariant() switch
+    {
+        "home" => Color.Parse("#5A9FDE"),       // Blue
+        "desktop" => Color.Parse("#6B7B8D"),    // Slate
+        "documents" => Color.Parse("#4AADE8"),  // Light blue
+        "downloads" => Color.Parse("#4AADE8"),  // Light blue
+        "pictures" or "images" or "photos" => Color.Parse("#E8584A"), // Red-pink
+        "videos" or "movies" => Color.Parse("#9B59B6"), // Purple
+        "music" or "audio" => Color.Parse("#E84A6F"),   // Pink-red
+        "this_pc" or "this pc" => Color.Parse("#607D8B"),    // Blue-grey
+        "recycle_bin" or "recycle bin" or "trash" => Color.Parse("#78909C"), // Grey
+        "network" => Color.Parse("#26A69A"),    // Teal
+        _ when key.Contains(":\\") || key.Contains(":/") => Color.Parse("#78909C"), // Grey-blue
+        _ => Color.Parse("#5A9FDE")             // Default blue
+    };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
