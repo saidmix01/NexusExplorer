@@ -36,11 +36,19 @@ public partial class FileView : UserControl
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         var point = e.GetCurrentPoint(this);
-        if (!point.Properties.IsLeftButtonPressed) return;
+        if (!point.Properties.IsLeftButtonPressed && !point.Properties.IsRightButtonPressed) return;
 
         // Only start rubber-band if clicked on empty space (not on an item)
         var hitControl = this.InputHitTest(e.GetPosition(this)) as Visual;
         if (IsItemHit(hitControl)) return;
+
+        // Right-click on empty space: clear the selection so the item menu cancels itself and the
+        // folder menu (New, Paste, View) opens instead of acting on a file elsewhere in the list.
+        if (point.Properties.IsRightButtonPressed)
+        {
+            ClearSelection();
+            return;
+        }
 
         _dragStart = e.GetPosition(this);
         _isDragging = true;
@@ -89,21 +97,23 @@ public partial class FileView : UserControl
 
         // If the drag threshold was never met, it was just a click on empty space — clear selection
         if (!_dragThresholdMet)
-        {
-            var listBox = FindActiveListBox();
-            if (listBox is not null)
-            {
-                listBox.SelectedItems?.Clear();
-                if (DataContext is MainWindowViewModel vm)
-                {
-                    vm.SelectedItems.Clear();
-                    vm.SelectedItem = null;
-                }
-            }
-        }
+            ClearSelection();
 
         if (_selectionRect is not null)
             _selectionRect.IsVisible = false;
+    }
+
+    public void ClearSelection()
+    {
+        var listBox = FindActiveListBox();
+        if (listBox is null) return;
+
+        listBox.SelectedItems?.Clear();
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.SelectedItems.Clear();
+            vm.SelectedItem = null;
+        }
     }
 
     private void SelectItemsInRect(Rect selectionBounds)

@@ -24,11 +24,16 @@ public sealed class StatePersistenceService : IStatePersistenceService
     };
 
     public StatePersistenceService(ILogger<StatePersistenceService> logger)
+        : this(logger, Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "NexusExplorer"))
+    {
+    }
+
+    /// <summary>For tests: they must never write to the user's real session file.</summary>
+    internal StatePersistenceService(ILogger<StatePersistenceService> logger, string appDataDir)
     {
         _logger = logger;
-        var appDataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NexusExplorer");
         Directory.CreateDirectory(appDataDir);
         _settingsPath = Path.Combine(appDataDir, "session-state.json");
     }

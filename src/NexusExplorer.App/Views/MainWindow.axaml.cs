@@ -1204,6 +1204,13 @@ public partial class MainWindow : Window
                 vm.PasteCommand.Execute(null);
                 e.Handled = true;
                 break;
+            case KeyModifiers.None when e.Key == Key.Escape && vm.HasSelection:
+                this.GetVisualDescendants()
+                    .OfType<FileView>()
+                    .FirstOrDefault(view => view.IsEffectivelyVisible)
+                    ?.ClearSelection();
+                e.Handled = true;
+                break;
             case KeyModifiers.Control when e.Key == Key.A:
                 {
                     var visibleList = this.GetVisualDescendants()

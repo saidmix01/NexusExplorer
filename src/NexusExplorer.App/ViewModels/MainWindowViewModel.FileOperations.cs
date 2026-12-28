@@ -305,7 +305,7 @@ public partial class MainWindowViewModel
     {
         if (!_clipboardService.HasContent || _clipboardService.Current is null) return;
 
-        var destination = ActivePane.CurrentPath;
+        var destination = (targetPane ?? ActivePane).CurrentPath;
         if (string.IsNullOrWhiteSpace(destination) || VirtualPaths.IsVirtual(destination)) return;
         using var _suppress = _fileWatcherService.Suppress();
         var op = _clipboardService.Current;
@@ -482,7 +482,7 @@ public partial class MainWindowViewModel
             return Task.CompletedTask;
         }
 
-        var paths = GetDeletableSelectedPaths(ActivePane);
+        var paths = GetDeletableSelectedPaths(pane);
         if (paths.Count == 0) return Task.CompletedTask;
 
         _pendingDelete = new PendingDelete(PendingDeleteMode.Recycle, paths);

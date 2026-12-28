@@ -76,23 +76,15 @@ public partial class LocalizationTests
     [Fact]
     public void Strings_ResolvesBothEnglishAndSpanish()
     {
-        var previousCulture = Strings.Culture;
-        try
-        {
-            Strings.Culture = CultureInfo.GetCultureInfo("en-US");
-            Assert.Equal("Show Nexus Explorer", Strings.ShowNexusExplorer);
-            Assert.Equal("Settings", Strings.Settings);
-            Assert.Equal("Exit", Strings.Exit);
+        var en = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal("Show Nexus Explorer", Strings.ResourceManager.GetString(nameof(Strings.ShowNexusExplorer), en));
+        Assert.Equal("Settings", Strings.ResourceManager.GetString(nameof(Strings.Settings), en));
+        Assert.Equal("Exit", Strings.ResourceManager.GetString(nameof(Strings.Exit), en));
 
-            Strings.Culture = CultureInfo.GetCultureInfo("es-ES");
-            Assert.Equal("Mostrar Nexus Explorer", Strings.ShowNexusExplorer);
-            Assert.Equal("Configuración", Strings.Settings);
-            Assert.Equal("Salir", Strings.Exit);
-        }
-        finally
-        {
-            Strings.Culture = previousCulture;
-        }
+        var es = CultureInfo.GetCultureInfo("es-ES");
+        Assert.Equal("Mostrar Nexus Explorer", Strings.ResourceManager.GetString(nameof(Strings.ShowNexusExplorer), es));
+        Assert.Equal("Configuración", Strings.ResourceManager.GetString(nameof(Strings.Settings), es));
+        Assert.Equal("Salir", Strings.ResourceManager.GetString(nameof(Strings.Exit), es));
     }
 
     [Fact]
@@ -100,13 +92,15 @@ public partial class LocalizationTests
     {
         var prevCulture = CultureInfo.CurrentCulture;
         var prevUiCulture = CultureInfo.CurrentUICulture;
+        // Isolated folder: the default one holds the user's real tabs, favorites and settings.
+        var stateDir = Path.Combine(Path.GetTempPath(), $"NexusStateTest_{Guid.NewGuid():N}");
         try
         {
             var esCo = CultureInfo.GetCultureInfo("es-CO");
             CultureInfo.CurrentCulture = esCo;
             CultureInfo.CurrentUICulture = esCo;
 
-            var service = new StatePersistenceService(NullLogger<StatePersistenceService>.Instance);
+            var service = new StatePersistenceService(NullLogger<StatePersistenceService>.Instance, stateDir);
             var state = new AppState
             {
                 Preferences = new UserPreferences
@@ -140,6 +134,8 @@ public partial class LocalizationTests
         }
         finally
         {
+            if (Directory.Exists(stateDir))
+                Directory.Delete(stateDir, recursive: true);
             CultureInfo.CurrentCulture = prevCulture;
             CultureInfo.CurrentUICulture = prevUiCulture;
         }
