@@ -182,8 +182,21 @@ public partial class PropertiesViewModel : ObservableObject
         TypeDescription = props.TypeDescription;
         Location = props.DirectoryPath;
         IsDirectory = props.IsDirectory;
-        IsReadOnly = props.IsReadOnly;
-        IsHidden = props.IsHidden;
+        _isLoadingAttributes = true;
+        try
+        {
+            _initialReadOnly = props.IsReadOnly;
+            _initialHidden = props.IsHidden;
+            IsReadOnly = props.IsReadOnly;
+            IsHidden = props.IsHidden;
+            _readOnlyChanged = false;
+            _hiddenChanged = false;
+            AttributesChanged = false;
+        }
+        finally
+        {
+            _isLoadingAttributes = false;
+        }
         IsSystem = props.IsSystem;
         CreatedText = FormatDate(props.Created);
         ModifiedText = FormatDate(props.Modified);
@@ -329,13 +342,28 @@ public partial class PropertiesViewModel : ObservableObject
         }
 
         // For multiple items, show combined attributes without marking dirty (M-17)
-        IsReadOnly = _items.All(i => i.IsReadOnly);
-        IsHidden = _items.All(i => i.IsHidden);
-        _readOnlyChanged = false;
-        _hiddenChanged = false;
-        AttributesChanged = false;
+        _isLoadingAttributes = true;
+        try
+        {
+            var allReadOnly = _items.All(i => i.IsReadOnly);
+            var allHidden = _items.All(i => i.IsHidden);
+            _initialReadOnly = allReadOnly;
+            _initialHidden = allHidden;
+            IsReadOnly = allReadOnly;
+            IsHidden = allHidden;
+            _readOnlyChanged = false;
+            _hiddenChanged = false;
+            AttributesChanged = false;
+        }
+        finally
+        {
+            _isLoadingAttributes = false;
+        }
     }
 
+    private bool _isLoadingAttributes;
+    private bool _initialReadOnly;
+    private bool _initialHidden;
     private bool _readOnlyChanged;
     private bool _hiddenChanged;
 
@@ -375,6 +403,8 @@ public partial class PropertiesViewModel : ObservableObject
 
         if (failed == 0)
         {
+            _initialReadOnly = IsReadOnly;
+            _initialHidden = IsHidden;
             _readOnlyChanged = false;
             _hiddenChanged = false;
             AttributesChanged = false;
@@ -440,14 +470,16 @@ public partial class PropertiesViewModel : ObservableObject
 
     partial void OnIsReadOnlyChanged(bool value)
     {
-        _readOnlyChanged = true;
-        AttributesChanged = true;
+        if (_isLoadingAttributes) return;
+        _readOnlyChanged = _initialReadOnly != value;
+        AttributesChanged = _readOnlyChanged || _hiddenChanged;
     }
 
     partial void OnIsHiddenChanged(bool value)
     {
-        _hiddenChanged = true;
-        AttributesChanged = true;
+        if (_isLoadingAttributes) return;
+        _hiddenChanged = _initialHidden != value;
+        AttributesChanged = _readOnlyChanged || _hiddenChanged;
     }
 
     public void CancelCalculation()

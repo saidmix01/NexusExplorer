@@ -296,4 +296,34 @@ public class FilePropertiesServiceTests : IDisposable
         // Cleanup ReadOnly so Dispose can delete _testDir cleanly
         File.SetAttributes(file, FileAttributes.Normal);
     }
+
+    [Fact]
+    public async Task LoadHiddenFile_DoesNotMarkDirty_AndTogglingBackHidesApply()
+    {
+        var file = Path.Combine(_testDir, "hidden_file.txt");
+        File.WriteAllText(file, "secret");
+        File.SetAttributes(file, FileAttributes.Hidden | FileAttributes.ReadOnly);
+
+        var item = new Core.Models.FileSystemItem
+        {
+            Name = "hidden_file.txt",
+            Path = file,
+            Type = Core.Models.FileSystemItemType.File
+        };
+
+        var vm = new NexusExplorer.App.ViewModels.PropertiesViewModel(_service, [item]);
+        await vm.LoadAsync();
+
+        Assert.True(vm.IsHidden);
+        Assert.True(vm.IsReadOnly);
+        Assert.False(vm.AttributesChanged);
+
+        vm.IsHidden = false;
+        Assert.True(vm.AttributesChanged);
+
+        vm.IsHidden = true;
+        Assert.False(vm.AttributesChanged);
+
+        File.SetAttributes(file, FileAttributes.Normal);
+    }
 }
