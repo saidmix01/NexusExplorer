@@ -50,6 +50,15 @@ public partial class PropertiesViewModel : ObservableObject
     private string _accessedText = "";
 
     [ObservableProperty]
+    private string _createdTooltip = "";
+
+    [ObservableProperty]
+    private string _modifiedTooltip = "";
+
+    [ObservableProperty]
+    private string _accessedTooltip = "";
+
+    [ObservableProperty]
     private bool _isReadOnly;
 
     [ObservableProperty]
@@ -233,6 +242,9 @@ public partial class PropertiesViewModel : ObservableObject
         CreatedText = FormatDate(props.Created);
         ModifiedText = FormatDate(props.Modified);
         AccessedText = FormatDate(props.LastAccessed);
+        CreatedTooltip = Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(props.Created);
+        ModifiedTooltip = Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(props.Modified);
+        AccessedTooltip = Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(props.LastAccessed);
         OwnerText = props.Owner ?? "";
         OpensWithText = props.OpensWith ?? "";
 
@@ -572,10 +584,7 @@ public partial class PropertiesViewModel : ObservableObject
     }
 
     private static string FormatDate(DateTime? date)
-    {
-        if (date is null) return "";
-        return date.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
-    }
+        => Helpers.PropertiesLocalizationHelper.FormatFriendlyDate(date);
 
     public static string FormatSkippedWarning(int skippedFolders, int skippedFiles)
     {

@@ -554,4 +554,7 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="DetailProductName"><value>Product name</value></data>
   <data name="DetailProductVersion"><value>Product version</value></data>
   <data name="DetailCopyright"><value>Copyright</value></data>
+  <data name="DateTodayWithTimeFormat"><value>Today, {0}</value></data>
+  <data name="DateYesterdayWithTimeFormat"><value>Yesterday, {0}</value></data>
+  <data name="DateWithTimeFormat"><value>{0}, {1}</value></data>
 </root>

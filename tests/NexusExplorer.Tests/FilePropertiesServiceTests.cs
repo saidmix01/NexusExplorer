@@ -449,4 +449,24 @@ public class FilePropertiesServiceTests : IDisposable
         Assert.Equal(NexusExplorer.App.Resources.Strings.AccessDeny, NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslateAccessType("Deny"));
         Assert.Equal(NexusExplorer.App.Resources.Strings.RightFullControl, NexusExplorer.App.Helpers.PropertiesLocalizationHelper.TranslatePermissions("Full control"));
     }
+
+    [Fact]
+    public void FormatFriendlyDate_UsesTodayYesterdayAndCultureTime()
+    {
+        var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+        var now = new DateTime(2026, 12, 27, 21, 0, 0);
+        var yesterday = new DateTime(2026, 12, 26, 17, 53, 36);
+        var older = new DateTime(2026, 11, 15, 9, 5, 0);
+
+        var todayStr = NexusExplorer.App.Helpers.PropertiesLocalizationHelper.FormatFriendlyDate(now, now, es);
+        var yesterdayStr = NexusExplorer.App.Helpers.PropertiesLocalizationHelper.FormatFriendlyDate(yesterday, now, es);
+        var olderStr = NexusExplorer.App.Helpers.PropertiesLocalizationHelper.FormatFriendlyDate(older, now, es);
+        var fullTooltip = NexusExplorer.App.Helpers.PropertiesLocalizationHelper.FormatFullDateTooltip(yesterday, es);
+
+        Assert.StartsWith("Hoy,", todayStr);
+        Assert.StartsWith("Ayer,", yesterdayStr);
+        Assert.Contains("2026", olderStr);
+        Assert.Contains("53", fullTooltip);
+        Assert.Contains("36", fullTooltip);
+    }
 }

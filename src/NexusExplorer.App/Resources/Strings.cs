@@ -554,4 +554,7 @@ public static class Strings
     public static string DetailProductName => Get(nameof(DetailProductName));
     public static string DetailProductVersion => Get(nameof(DetailProductVersion));
     public static string DetailCopyright => Get(nameof(DetailCopyright));
+    public static string DateTodayWithTimeFormat => Get(nameof(DateTodayWithTimeFormat));
+    public static string DateYesterdayWithTimeFormat => Get(nameof(DateYesterdayWithTimeFormat));
+    public static string DateWithTimeFormat => Get(nameof(DateWithTimeFormat));
 }

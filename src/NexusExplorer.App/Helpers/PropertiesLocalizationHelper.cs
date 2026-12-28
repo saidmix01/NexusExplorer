@@ -1,3 +1,4 @@
+using System.Globalization;
 using NexusExplorer.App.Resources;
 
 namespace NexusExplorer.App.Helpers;
@@ -140,5 +141,30 @@ public static class PropertiesLocalizationHelper
         if (note.StartsWith(SecurityErrorPrefix, StringComparison.Ordinal))
             return Strings.Format(nameof(Strings.SecurityReadErrorFormat), note[SecurityErrorPrefix.Length..]);
         return note;
+    }
+
+    public static string FormatFriendlyDate(DateTime? date, DateTime? nowLocal = null, CultureInfo? culture = null)
+    {
+        if (date is null) return "";
+        var effectiveCulture = culture ?? Strings.Culture ?? CultureInfo.CurrentCulture;
+        var local = date.Value.Kind == DateTimeKind.Utc ? date.Value.ToLocalTime() : date.Value;
+        var today = (nowLocal ?? DateTime.Now).Date;
+        var timePart = local.ToString("t", effectiveCulture);
+
+        if (local.Date == today)
+            return Strings.Format(nameof(Strings.DateTodayWithTimeFormat), effectiveCulture, timePart);
+        if (local.Date == today.AddDays(-1))
+            return Strings.Format(nameof(Strings.DateYesterdayWithTimeFormat), effectiveCulture, timePart);
+
+        var datePart = local.ToString("d MMM yyyy", effectiveCulture);
+        return Strings.Format(nameof(Strings.DateWithTimeFormat), effectiveCulture, datePart, timePart);
+    }
+
+    public static string FormatFullDateTooltip(DateTime? date, CultureInfo? culture = null)
+    {
+        if (date is null) return "";
+        var effectiveCulture = culture ?? Strings.Culture ?? CultureInfo.CurrentCulture;
+        var local = date.Value.Kind == DateTimeKind.Utc ? date.Value.ToLocalTime() : date.Value;
+        return local.ToString("G", effectiveCulture);
     }
 }
