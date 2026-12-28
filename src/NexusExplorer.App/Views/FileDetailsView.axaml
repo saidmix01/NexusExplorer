@@ -136,8 +136,8 @@
                             <Border IsVisible="{Binding !IsGroupHeader}"
                                     Background="Transparent"
                                     HorizontalAlignment="Stretch"
-                                    MinHeight="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RowMinHeight}"
-                                    Padding="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).DetailsRowPadding}"
+                                    MinHeight="{Binding $parent[UserControl].DataContext.RowMinHeight}"
+                                    Padding="{Binding $parent[UserControl].DataContext.DetailsRowPadding}"
                                     PointerPressed="Item_PointerPressed">
 
                                 <StackPanel Orientation="Horizontal" Margin="0,1">
