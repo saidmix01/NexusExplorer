@@ -220,7 +220,7 @@ public partial class PropertiesViewModel : ObservableObject
             {
                 var result = await _propertiesService.CalculateDirectorySizeAsync(item.Path, progress, ct);
                 SizeText = FormatSize(result.TotalSize);
-                SizeOnDiskText = FormatSize(result.TotalSize);
+                SizeOnDiskText = result.TotalSizeOnDisk.HasValue ? FormatSize(result.TotalSizeOnDisk.Value) : "";
                 ContainsText = $"{result.FileCount:N0} files, {result.FolderCount:N0} folders";
             }
             catch (OperationCanceledException) { }
@@ -232,7 +232,7 @@ public partial class PropertiesViewModel : ObservableObject
         else
         {
             SizeText = FormatSize(props.Size);
-            SizeOnDiskText = FormatSize(props.SizeOnDisk);
+            SizeOnDiskText = props.SizeOnDisk.HasValue ? FormatSize(props.SizeOnDisk.Value) : "";
             ContainsText = "";
         }
 

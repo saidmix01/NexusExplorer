@@ -59,8 +59,8 @@ public sealed class FileProperties
     public required string TypeDescription { get; init; }
     public long Size { get; init; }
 
-    /// <summary>Size on disk (allocation size). Equals <see cref="Size"/> when unavailable.</summary>
-    public long SizeOnDisk { get; init; }
+    /// <summary>Size on disk (allocation size), or <see langword="null"/> when unavailable.</summary>
+    public long? SizeOnDisk { get; init; }
 
     public DateTime? Created { get; init; }
     public DateTime? Modified { get; init; }
@@ -130,6 +130,7 @@ public sealed class SecurityEntry
 public sealed class DirectorySizeResult
 {
     public long TotalSize { get; init; }
+    public long? TotalSizeOnDisk { get; init; }
     public int FileCount { get; init; }
     public int FolderCount { get; init; }
     public bool WasCompleted { get; init; }

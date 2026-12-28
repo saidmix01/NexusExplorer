@@ -326,4 +326,31 @@ public class FilePropertiesServiceTests : IDisposable
 
         File.SetAttributes(file, FileAttributes.Normal);
     }
+
+    [Theory]
+    [InlineData(0, 4096, 0)]
+    [InlineData(1, 4096, 4096)]
+    [InlineData(4096, 4096, 4096)]
+    [InlineData(4097, 4096, 8192)]
+    public void RoundToClusterSize_RoundsUpCorrectly(long logicalSize, long clusterSize, long expected)
+    {
+        Assert.Equal(expected, FilePropertiesService.RoundToClusterSize(logicalSize, clusterSize));
+    }
+
+    [Fact]
+    public async Task CalculateDirectorySize_ReturnsTotalSizeOnDiskGreaterOrEqualLogicalSize()
+    {
+        var dir = Path.Combine(_testDir, "disksize");
+        Directory.CreateDirectory(dir);
+        File.WriteAllBytes(Path.Combine(dir, "tiny.txt"), new byte[1]);
+
+        var result = await _service.CalculateDirectorySizeAsync(dir);
+
+        Assert.Equal(1, result.TotalSize);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.NotNull(result.TotalSizeOnDisk);
+            Assert.True(result.TotalSizeOnDisk!.Value >= 4096);
+        }
+    }
 }

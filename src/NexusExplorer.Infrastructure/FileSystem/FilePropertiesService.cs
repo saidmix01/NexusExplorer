@@ -52,6 +52,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
         {
             var info = new FileInfo(path);
             var typeDesc = GetFileTypeDescription(info.Extension);
+            var clusterSize = TryGetClusterSize(info.FullName);
             return new FileProperties
             {
                 Name = info.Name,
@@ -60,7 +61,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
                 IsDirectory = false,
                 TypeDescription = typeDesc,
                 Size = info.Length,
-                SizeOnDisk = GetSizeOnDisk(info.FullName, info.Length),
+                SizeOnDisk = GetSizeOnDisk(info.FullName, info.Length, info.Attributes, clusterSize),
                 Created = info.CreationTime,
                 Modified = info.LastWriteTime,
                 LastAccessed = info.LastAccessTime,
@@ -232,32 +233,86 @@ public sealed class FilePropertiesService : IFilePropertiesService
     }
 
     /// <summary>
-    /// Returns the size on disk (allocation size). On Windows uses GetCompressedFileSizeW;
-    /// on other platforms rounds up to a typical 4 KB block as a reasonable approximation.
+    /// Rounds a logical file size up to the nearest volume cluster boundary.
     /// </summary>
-    private static long GetSizeOnDisk(string path, long logicalSize)
+    public static long RoundToClusterSize(long logicalSize, long clusterSize)
     {
-        if (OperatingSystem.IsWindows())
+        if (logicalSize <= 0) return 0;
+        if (clusterSize <= 0) return logicalSize;
+        return ((logicalSize + clusterSize - 1) / clusterSize) * clusterSize;
+    }
+
+    private static long? TryGetClusterSize(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
         {
-            try
+            var root = Path.GetPathRoot(path);
+            if (string.IsNullOrEmpty(root)) return null;
+            if (!root.EndsWith(Path.DirectorySeparatorChar))
+                root += Path.DirectorySeparatorChar;
+
+            if (GetDiskFreeSpaceW(root, out uint sectorsPerCluster, out uint bytesPerSector, out _, out _))
             {
-                uint low = GetCompressedFileSizeW(path, out uint high);
-                if (low != 0xFFFFFFFF || Marshal.GetLastWin32Error() == 0)
-                    return ((long)high << 32) | low;
-            }
-            catch
-            {
-                // Fall through to the block-rounding estimate.
+                var cluster = (long)sectorsPerCluster * bytesPerSector;
+                return cluster > 0 ? cluster : null;
             }
         }
+        catch
+        {
+            // Volume cluster size unavailable.
+        }
+        return null;
+    }
 
-        const long block = 4096;
-        return logicalSize == 0 ? 0 : ((logicalSize + block - 1) / block) * block;
+    /// <summary>
+    /// Returns the real allocation size on disk, or <see langword="null"/> when it cannot be determined.
+    /// Normal files are rounded up to the volume cluster size; compressed, sparse, or cloud-only files
+    /// query <c>GetCompressedFileSizeW</c>.
+    /// </summary>
+    private static long? GetSizeOnDisk(string path, long logicalSize, FileAttributes attrs, long? clusterSize)
+    {
+        const FileAttributes cloudPlaceholderFlag = (FileAttributes)0x00400000; // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+        bool useCompressedApi = attrs.HasFlag(FileAttributes.Compressed)
+                                || attrs.HasFlag(FileAttributes.SparseFile)
+                                || attrs.HasFlag(FileAttributes.Offline)
+                                || (attrs & cloudPlaceholderFlag) != 0;
+
+        if (useCompressedApi)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                try
+                {
+                    uint low = GetCompressedFileSizeW(path, out uint high);
+                    if (low != 0xFFFFFFFF || Marshal.GetLastWin32Error() == 0)
+                        return ((long)high << 32) | low;
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        if (logicalSize <= 0) return 0;
+        return clusterSize is > 0 ? RoundToClusterSize(logicalSize, clusterSize.Value) : null;
     }
 
     [SupportedOSPlatform("windows")]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetCompressedFileSizeW(string lpFileName, out uint lpFileSizeHigh);
+
+    [SupportedOSPlatform("windows")]
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetDiskFreeSpaceW(
+        string lpRootPathName,
+        out uint lpSectorsPerCluster,
+        out uint lpBytesPerSector,
+        out uint lpNumberOfFreeClusters,
+        out uint lpTotalNumberOfClusters);
 
     private static string DescribeAttributes(FileAttributes attrs)
     {
@@ -299,6 +354,9 @@ public sealed class FilePropertiesService : IFilePropertiesService
         CancellationToken cancellationToken)
     {
         long totalSize = 0;
+        long totalSizeOnDisk = 0;
+        bool hasSizeOnDisk = true;
+        long? clusterSize = TryGetClusterSize(path);
         int fileCount = 0;
         int folderCount = 0;
         int progressCounter = 0;
@@ -322,7 +380,16 @@ public sealed class FilePropertiesService : IFilePropertiesService
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
-                        totalSize += file.Length;
+                        var len = file.Length;
+                        totalSize += len;
+                        if (hasSizeOnDisk)
+                        {
+                            var onDisk = GetSizeOnDisk(file.FullName, len, file.Attributes, clusterSize);
+                            if (onDisk.HasValue)
+                                totalSizeOnDisk += onDisk.Value;
+                            else
+                                hasSizeOnDisk = false;
+                        }
                         fileCount++;
 
                         // Report progress periodically
@@ -361,6 +428,7 @@ public sealed class FilePropertiesService : IFilePropertiesService
         return new DirectorySizeResult
         {
             TotalSize = totalSize,
+            TotalSizeOnDisk = hasSizeOnDisk ? totalSizeOnDisk : (totalSize == 0 ? 0 : null),
             FileCount = fileCount,
             FolderCount = folderCount,
             WasCompleted = true
