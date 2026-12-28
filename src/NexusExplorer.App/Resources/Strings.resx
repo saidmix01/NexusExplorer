@@ -451,4 +451,7 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="TimeHoursAgoFormat"><value>{0}h ago</value></data>
   <data name="TimeYesterday"><value>Yesterday</value></data>
   <data name="TimeDaysAgoFormat"><value>{0}d ago</value></data>
+  <data name="SettingsNewTabTitle"><value>New tabs &amp; startup</value></data>
+  <data name="NewTabOpenHome"><value>Home page</value></data>
+  <data name="NewTabOpenPersonalFolder"><value>Personal folder</value></data>
 </root>

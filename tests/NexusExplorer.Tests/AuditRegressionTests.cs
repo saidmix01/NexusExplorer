@@ -142,6 +142,7 @@ public sealed class AuditRegressionTests : IDisposable
             .ReturnsAsync(FileOperationResult.Ok(1));
 
         var vm = CreateViewModel(opManager.Object);
+        vm.ActivePane.CurrentPath = _root;
         var itemA = new FileSystemItem { Path = Path.Combine(_root, "a.txt"), Name = "a.txt", Type = FileSystemItemType.File };
         var itemB = new FileSystemItem { Path = Path.Combine(_root, "b.txt"), Name = "b.txt", Type = FileSystemItemType.File };
         vm.Items.Add(itemA);

@@ -114,4 +114,12 @@ public class HomeViewModelTests
         sut.MoveSelection(-1);
         Assert.Equal("A", sut.SelectedCard?.Name);
     }
+
+    [Fact]
+    public void UserPreferences_NewTabTarget_DefaultsToHome()
+    {
+        var prefs = new UserPreferences();
+        Assert.Equal(NewTabDestination.Home, prefs.NewTabTarget);
+        Assert.True(prefs.TrackRecentFolders);
+    }
 }

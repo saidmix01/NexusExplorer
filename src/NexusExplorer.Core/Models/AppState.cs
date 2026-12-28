@@ -54,6 +54,12 @@ public sealed class TabState
     public List<string> ForwardStack { get; set; } = [];
 }
 
+public enum NewTabDestination
+{
+    Home,
+    PersonalFolder
+}
+
 /// <summary>
 /// Global user preferences not tied to any specific tab.
 /// </summary>
@@ -84,6 +90,9 @@ public sealed class UserPreferences
 
     /// <summary>Whether recently visited folders are recorded for the Home page.</summary>
     public bool TrackRecentFolders { get; set; } = true;
+
+    /// <summary>Where new tabs (and fresh startup) open: Home page or Personal folder.</summary>
+    public NewTabDestination NewTabTarget { get; set; } = NewTabDestination.Home;
 
     /// <summary>
     /// Migrates retired/legacy <see cref="ThemeMode"/> values once on load while preserving

@@ -19,7 +19,7 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void NewTab()
     {
-        var path = _platformService.HomePath;
+        var path = GetDefaultTabPath();
         _tabService.CreateTab(path);
     }
 
@@ -83,8 +83,8 @@ public partial class MainWindowViewModel
         {
             _pendingCloseAllResetHome = false;
             var remaining = _tabService.ActiveTab;
-            remaining.NavigateTo(_platformService.HomePath);
-            LoadDirectory(_platformService.HomePath);
+            remaining.NavigateTo(GetDefaultTabPath());
+            LoadDirectory(GetDefaultTabPath());
         }
     }
 
@@ -186,8 +186,8 @@ public partial class MainWindowViewModel
         }
         // Navigate the remaining tab to home
         var remaining = _tabService.ActiveTab;
-        remaining.NavigateTo(_platformService.HomePath);
-        LoadDirectory(_platformService.HomePath);
+        remaining.NavigateTo(GetDefaultTabPath());
+        LoadDirectory(GetDefaultTabPath());
     }
 
     [RelayCommand]

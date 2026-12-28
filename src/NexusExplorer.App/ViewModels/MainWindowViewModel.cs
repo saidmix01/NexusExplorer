@@ -3300,6 +3300,19 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _trackRecentFolders = true;
 
+    [ObservableProperty]
+    private NewTabDestination _newTabTarget = NewTabDestination.Home;
+
+    partial void OnNewTabTargetChanged(NewTabDestination value)
+    {
+        ScheduleSessionSave();
+    }
+
+    internal string GetDefaultTabPath()
+        => NewTabTarget == NewTabDestination.PersonalFolder
+            ? _platformService.HomePath
+            : VirtualPaths.Home;
+
     partial void OnTrackRecentFoldersChanged(bool value)
     {
         if (_recentFoldersService is not null)

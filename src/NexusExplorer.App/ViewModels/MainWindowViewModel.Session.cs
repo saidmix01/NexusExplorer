@@ -31,6 +31,7 @@ public partial class MainWindowViewModel
                 IsPreviewVisible = state.Preferences.ShowPreviewPanel;
                 ShowColorColumn = state.Preferences.ShowColorColumn;
                 TrackRecentFolders = state.Preferences.TrackRecentFolders;
+                NewTabTarget = state.Preferences.NewTabTarget;
                 if (_recentFoldersService is not null)
                     _recentFoldersService.IsEnabled = TrackRecentFolders;
                 IconZoomLevel = state.Preferences.IconZoomLevel;
@@ -81,7 +82,7 @@ public partial class MainWindowViewModel
             else if (!hasLaunchPath)
             {
                 // No saved state and no launch path: create default Home tab.
-                _tabService.CreateTab(_platformService.HomePath, "Home");
+                _tabService.CreateTab(GetDefaultTabPath());
             }
         }
         catch (Exception ex)
@@ -89,7 +90,7 @@ public partial class MainWindowViewModel
             _logger.LogWarning(ex, "Failed to restore session; falling back to default tab");
             // Fallback to default if restore fails (unless we have a launch path to open).
             if (_tabService.Tabs.Count == 0 && !hasLaunchPath)
-                _tabService.CreateTab(_platformService.HomePath, "Home");
+                _tabService.CreateTab(GetDefaultTabPath());
         }
 
         // If launched with a folder (e.g. "Reveal in Explorer" or a folder double-click):
@@ -179,7 +180,8 @@ public partial class MainWindowViewModel
                 GlobalHotkeyEnabled = GlobalHotkeyEnabled,
                 GlobalHotkeyShortcut = GlobalHotkeyShortcut,
                 StartWithWindows = StartWithWindows,
-                TrackRecentFolders = TrackRecentFolders
+                TrackRecentFolders = TrackRecentFolders,
+                NewTabTarget = NewTabTarget
             },
             SidebarGroups = SidebarGroups.Select(g => new SidebarGroupState
             {

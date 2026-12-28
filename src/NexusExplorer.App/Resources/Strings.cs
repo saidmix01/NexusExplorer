@@ -451,4 +451,7 @@ public static class Strings
     public static string TimeHoursAgoFormat => Get(nameof(TimeHoursAgoFormat));
     public static string TimeYesterday => Get(nameof(TimeYesterday));
     public static string TimeDaysAgoFormat => Get(nameof(TimeDaysAgoFormat));
+    public static string SettingsNewTabTitle => Get(nameof(SettingsNewTabTitle));
+    public static string NewTabOpenHome => Get(nameof(NewTabOpenHome));
+    public static string NewTabOpenPersonalFolder => Get(nameof(NewTabOpenPersonalFolder));
 }

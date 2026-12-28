@@ -313,6 +313,20 @@
                                     </StackPanel>
                                 </Border>
 
+                                <TextBlock Text="{x:Static res:Strings.SettingsNewTabTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <Border Classes="card">
+                                    <StackPanel Spacing="10">
+                                        <RadioButton GroupName="NewTabTarget"
+                                                     IsChecked="{Binding NewTabTarget, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:NewTabDestination.Home}, Mode=TwoWay}">
+                                            <TextBlock Text="{x:Static res:Strings.NewTabOpenHome}" FontWeight="SemiBold" FontSize="13" />
+                                        </RadioButton>
+                                        <RadioButton GroupName="NewTabTarget"
+                                                     IsChecked="{Binding NewTabTarget, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:NewTabDestination.PersonalFolder}, Mode=TwoWay}">
+                                            <TextBlock Text="{x:Static res:Strings.NewTabOpenPersonalFolder}" FontWeight="SemiBold" FontSize="13" />
+                                        </RadioButton>
+                                    </StackPanel>
+                                </Border>
+
                                 <TextBlock Text="{x:Static res:Strings.SettingsRecentFoldersTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">

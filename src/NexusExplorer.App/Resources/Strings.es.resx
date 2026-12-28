@@ -451,4 +451,7 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="TimeHoursAgoFormat"><value>Hace {0} h</value></data>
   <data name="TimeYesterday"><value>Ayer</value></data>
   <data name="TimeDaysAgoFormat"><value>Hace {0} d</value></data>
+  <data name="SettingsNewTabTitle"><value>Pestañas nuevas e inicio</value></data>
+  <data name="NewTabOpenHome"><value>Página de inicio</value></data>
+  <data name="NewTabOpenPersonalFolder"><value>Carpeta personal</value></data>
 </root>
