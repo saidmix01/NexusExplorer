@@ -471,4 +471,10 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="EmptyHiddenSingle"><value>Hay 1 elemento oculto</value></data>
   <data name="EmptyHiddenPluralFormat"><value>Hay {0} elementos ocultos</value></data>
   <data name="ShowHiddenFilesButton"><value>Mostrar ocultos</value></data>
+
+  <!-- Alto de filas -->
+  <data name="SettingsRowDensityTitle"><value>Alto de las filas</value></data>
+  <data name="RowDensityCompact"><value>Compacto</value></data>
+  <data name="RowDensityNormal"><value>Normal</value></data>
+  <data name="RowDensitySpacious"><value>Amplio</value></data>
 </root>

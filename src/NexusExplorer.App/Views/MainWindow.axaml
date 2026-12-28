@@ -850,7 +850,10 @@
                                                 <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="models:NavigationItem">
-                                                            <Border Classes="sidebarItem" Padding="8,5" Margin="8,1"
+                                                            <Border Classes="sidebarItem"
+                                                                    MinHeight="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RowMinHeight}"
+                                                                    Padding="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SidebarItemPadding}"
+                                                                    Margin="8,1"
                                                                     CornerRadius="{StaticResource NexusRadiusSmall}"
                                                                     Cursor="Hand"
                                                                     Focusable="True"

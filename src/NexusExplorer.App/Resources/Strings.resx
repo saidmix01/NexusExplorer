@@ -471,4 +471,10 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="EmptyHiddenSingle"><value>There is 1 hidden item</value></data>
   <data name="EmptyHiddenPluralFormat"><value>There are {0} hidden items</value></data>
   <data name="ShowHiddenFilesButton"><value>Show hidden files</value></data>
+
+  <!-- Row Density -->
+  <data name="SettingsRowDensityTitle"><value>Row height</value></data>
+  <data name="RowDensityCompact"><value>Compact</value></data>
+  <data name="RowDensityNormal"><value>Normal</value></data>
+  <data name="RowDensitySpacious"><value>Spacious</value></data>
 </root>

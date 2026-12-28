@@ -313,6 +313,24 @@
                                     </StackPanel>
                                 </Border>
 
+                                <TextBlock Text="{x:Static res:Strings.SettingsRowDensityTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
+                                <Border Classes="card">
+                                    <StackPanel Orientation="Horizontal" Spacing="16">
+                                        <RadioButton GroupName="RowDensity"
+                                                     IsChecked="{Binding RowDensity, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RowDensity.Compact}, Mode=TwoWay}">
+                                            <TextBlock Text="{x:Static res:Strings.RowDensityCompact}" FontWeight="SemiBold" FontSize="13" />
+                                        </RadioButton>
+                                        <RadioButton GroupName="RowDensity"
+                                                     IsChecked="{Binding RowDensity, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RowDensity.Normal}, Mode=TwoWay}">
+                                            <TextBlock Text="{x:Static res:Strings.RowDensityNormal}" FontWeight="SemiBold" FontSize="13" />
+                                        </RadioButton>
+                                        <RadioButton GroupName="RowDensity"
+                                                     IsChecked="{Binding RowDensity, Converter={x:Static vm:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RowDensity.Spacious}, Mode=TwoWay}">
+                                            <TextBlock Text="{x:Static res:Strings.RowDensitySpacious}" FontWeight="SemiBold" FontSize="13" />
+                                        </RadioButton>
+                                    </StackPanel>
+                                </Border>
+
                                 <TextBlock Text="{x:Static res:Strings.SettingsNewTabTitle}" FontSize="{StaticResource NexusFontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource NexusText}" />
                                 <Border Classes="card">
                                     <StackPanel Spacing="10">

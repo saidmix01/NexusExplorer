@@ -43,7 +43,9 @@
                     <!-- File Item -->
                     <StackPanel IsVisible="{Binding !IsGroupHeader}"
                                 Orientation="Horizontal"
-                                Margin="2,1" Width="220"
+                                MinHeight="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RowMinHeight}"
+                                Margin="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ListRowMargin}"
+                                Width="220"
                                 Background="Transparent"
                                 PointerPressed="Item_PointerPressed">
 

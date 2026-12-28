@@ -32,6 +32,7 @@ public partial class MainWindowViewModel
                 ShowColorColumn = state.Preferences.ShowColorColumn;
                 TrackRecentFolders = state.Preferences.TrackRecentFolders;
                 NewTabTarget = state.Preferences.NewTabTarget;
+                RowDensity = state.Preferences.RowDensity;
                 if (_recentFoldersService is not null)
                     _recentFoldersService.IsEnabled = TrackRecentFolders;
                 IconZoomLevel = state.Preferences.IconZoomLevel;
@@ -181,7 +182,8 @@ public partial class MainWindowViewModel
                 GlobalHotkeyShortcut = GlobalHotkeyShortcut,
                 StartWithWindows = StartWithWindows,
                 TrackRecentFolders = TrackRecentFolders,
-                NewTabTarget = NewTabTarget
+                NewTabTarget = NewTabTarget,
+                RowDensity = RowDensity
             },
             SidebarGroups = SidebarGroups.Select(g => new SidebarGroupState
             {

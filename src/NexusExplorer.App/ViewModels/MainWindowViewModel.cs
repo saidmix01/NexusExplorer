@@ -3324,6 +3324,46 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private NewTabDestination _newTabTarget = NewTabDestination.Home;
 
+    [ObservableProperty]
+    private RowDensity _rowDensity = RowDensity.Normal;
+
+    partial void OnRowDensityChanged(RowDensity value)
+    {
+        OnPropertyChanged(nameof(RowMinHeight));
+        OnPropertyChanged(nameof(DetailsRowPadding));
+        OnPropertyChanged(nameof(ListRowMargin));
+        OnPropertyChanged(nameof(SidebarItemPadding));
+        ScheduleSessionSave();
+    }
+
+    public double RowMinHeight => RowDensity switch
+    {
+        RowDensity.Compact => 24,
+        RowDensity.Spacious => 36,
+        _ => 28
+    };
+
+    public Avalonia.Thickness DetailsRowPadding => RowDensity switch
+    {
+        RowDensity.Compact => new Avalonia.Thickness(0, 1),
+        RowDensity.Spacious => new Avalonia.Thickness(0, 8),
+        _ => new Avalonia.Thickness(0, 4)
+    };
+
+    public Avalonia.Thickness ListRowMargin => RowDensity switch
+    {
+        RowDensity.Compact => new Avalonia.Thickness(2, 0),
+        RowDensity.Spacious => new Avalonia.Thickness(2, 4),
+        _ => new Avalonia.Thickness(2, 1)
+    };
+
+    public Avalonia.Thickness SidebarItemPadding => RowDensity switch
+    {
+        RowDensity.Compact => new Avalonia.Thickness(8, 2),
+        RowDensity.Spacious => new Avalonia.Thickness(8, 8),
+        _ => new Avalonia.Thickness(8, 5)
+    };
+
     partial void OnNewTabTargetChanged(NewTabDestination value)
     {
         ScheduleSessionSave();

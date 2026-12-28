@@ -471,4 +471,10 @@ public static class Strings
     public static string EmptyHiddenSingle => Get(nameof(EmptyHiddenSingle));
     public static string EmptyHiddenPluralFormat => Get(nameof(EmptyHiddenPluralFormat));
     public static string ShowHiddenFilesButton => Get(nameof(ShowHiddenFilesButton));
+
+    // === Row Density ===
+    public static string SettingsRowDensityTitle => Get(nameof(SettingsRowDensityTitle));
+    public static string RowDensityCompact => Get(nameof(RowDensityCompact));
+    public static string RowDensityNormal => Get(nameof(RowDensityNormal));
+    public static string RowDensitySpacious => Get(nameof(RowDensitySpacious));
 }
