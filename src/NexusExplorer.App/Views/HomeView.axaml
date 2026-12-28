@@ -13,7 +13,7 @@
 
     <UserControl.Styles>
         <Style Selector="Border.homeCard">
-            <Setter Property="Background" Value="{DynamicResource NexusCardBackground}" />
+            <Setter Property="Background" Value="{DynamicResource NexusSurface}" />
             <Setter Property="BorderBrush" Value="{DynamicResource NexusBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
@@ -23,7 +23,7 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Border.homeCard:pointerover">
-            <Setter Property="Background" Value="{DynamicResource NexusHoverBackground}" />
+            <Setter Property="Background" Value="{DynamicResource NexusSurfaceSecondary}" />
             <Setter Property="BorderBrush" Value="{DynamicResource NexusAccent}" />
         </Style>
         <Style Selector="Border.homeCard.selected">

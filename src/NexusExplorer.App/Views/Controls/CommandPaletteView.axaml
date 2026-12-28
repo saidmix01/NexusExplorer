@@ -12,7 +12,7 @@
 
     <Grid>
         <!-- Backdrop: clicking outside closes the palette -->
-        <Border Background="{DynamicResource NexusOverlayBackdrop}"
+        <Border Background="{DynamicResource NexusDialogScrim}"
                 PointerPressed="Backdrop_PointerPressed" />
 
         <!-- Top-centered palette card (~560px wide, ~10 results visible) -->
@@ -97,7 +97,7 @@
                                            VerticalAlignment="Center" />
                                 <Border Grid.Column="3"
                                         IsVisible="{Binding HasShortcut}"
-                                        Background="{DynamicResource NexusCardBackground}"
+                                        Background="{DynamicResource NexusSurface}"
                                         BorderBrush="{DynamicResource NexusBorder}"
                                         BorderThickness="1"
                                         CornerRadius="4"
