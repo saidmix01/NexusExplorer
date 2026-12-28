@@ -13,6 +13,7 @@
     <Grid RowDefinitions="Auto,*">
         <!-- Column Headers with resizable splitters -->
         <Border Grid.Row="0" Background="Transparent"
+                IsVisible="{Binding !IsThisPCView}"
                 BorderBrush="{DynamicResource NexusDetailsHeaderBorder}"
                 BorderThickness="0,0,0,1" Padding="6,8">
             <Border.ContextMenu>

@@ -14,6 +14,7 @@ public sealed class TabItem : INotifyPropertyChanged
     private readonly Stack<string> _forwardStack = new();
 
     private string _title;
+    private string _currentPath;
     private bool _isActive;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -33,7 +34,18 @@ public sealed class TabItem : INotifyPropertyChanged
         }
     }
 
-    public string CurrentPath { get; private set; }
+    public string CurrentPath
+    {
+        get => _currentPath;
+        private set
+        {
+            if (_currentPath != value)
+            {
+                _currentPath = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public bool IsActive
     {
@@ -110,7 +122,7 @@ public sealed class TabItem : INotifyPropertyChanged
 
     public TabItem(string path, string? title = null)
     {
-        CurrentPath = path;
+        _currentPath = path;
         _title = title ?? ResolveTitle(path);
     }
 

@@ -368,6 +368,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         PrimaryPane.CurrentPath = value;
         OnPropertyChanged(nameof(IsRecycleBinView));
+        OnPropertyChanged(nameof(IsThisPCView));
         OnPropertyChanged(nameof(IsHomeView));
         OnPropertyChanged(nameof(IsFilesViewVisible));
         OnPropertyChanged(nameof(IsProjectViewVisible));
@@ -2514,7 +2515,7 @@ public partial class MainWindowViewModel : ObservableObject
                     PrimaryPane.SelectedItem = match;
             }
 
-            PrimaryPane.ItemCount = PrimaryPane.Items.Count;
+            PrimaryPane.ItemCount = PrimaryPane.Items.Count(i => !i.IsGroupHeader);
             PrimaryPane.IsEmpty = PrimaryPane.ItemCount == 0;
             if (ReferenceEquals(ActivePane, PrimaryPane))
             {
@@ -3496,6 +3497,7 @@ public partial class MainWindowViewModel : ObservableObject
     public HomeViewModel Home { get; }
 
     public bool IsHomeView => CurrentPath == VirtualPaths.Home;
+    public bool IsThisPCView => CurrentPath == VirtualPaths.ThisPC;
     public bool IsFilesViewVisible => !IsHomeView && ContentMode == ExplorerContentMode.Files;
     public bool IsProjectViewVisible => !IsHomeView && ContentMode == ExplorerContentMode.Project;
     public bool IsActionBarVisible => !IsHomeView && ContentMode == ExplorerContentMode.Files;
