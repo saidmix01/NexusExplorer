@@ -32,7 +32,7 @@
             GotFocus="Toast_GotFocus"
             LostFocus="Toast_LostFocus"
             KeyDown="Toast_KeyDown">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto" VerticalAlignment="Center">
             <fluent:SymbolIcon Grid.Column="0"
                                Symbol="ErrorCircle"
                                FontSize="16"
