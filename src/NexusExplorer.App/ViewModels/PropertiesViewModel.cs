@@ -115,7 +115,38 @@ public partial class PropertiesViewModel : ObservableObject
     [ObservableProperty]
     private bool _isLoadingDetails;
 
-    // --- Security tab ---
+    [ObservableProperty]
+    private bool _isPathCopied;
+
+    private CancellationTokenSource? _copyFeedbackCts;
+
+    public FileSystemItem? PrimaryItem => _items.Count == 1 ? _items[0] : null;
+
+    public string HeaderSubtitle
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(TypeDescription)) return SizeText;
+            if (string.IsNullOrWhiteSpace(SizeText)) return TypeDescription;
+            return $"{TypeDescription} \u00B7 {SizeText}";
+        }
+    }
+
+    public string OwnerShortText
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(OwnerText)) return "";
+            var idx = OwnerText.LastIndexOf('\\');
+            return idx >= 0 && idx + 1 < OwnerText.Length ? OwnerText[(idx + 1)..] : OwnerText;
+        }
+    }
+
+    partial void OnTypeDescriptionChanged(string value) => OnPropertyChanged(nameof(HeaderSubtitle));
+    partial void OnSizeTextChanged(string value) => OnPropertyChanged(nameof(HeaderSubtitle));
+    partial void OnOwnerTextChanged(string value) => OnPropertyChanged(nameof(OwnerShortText));
+
+    public ObservableCollection<SecurityDisplayEntry> SecurityDisplayEntries { get; } = [];
     public ObservableCollection<SecurityEntry> SecurityEntries { get; } = [];
 
     [ObservableProperty]
@@ -328,14 +359,31 @@ public partial class PropertiesViewModel : ObservableObject
             SecurityOwnerText = info.Owner ?? "";
             SecurityNote = Helpers.PropertiesLocalizationHelper.TranslateSecurityNote(info.Note);
             SecurityEntries.Clear();
+            SecurityDisplayEntries.Clear();
+            var seen = new HashSet<(string Principal, string AccessType, string Permissions)>();
             foreach (var e in info.Entries)
             {
-                SecurityEntries.Add(new SecurityEntry
+                var translatedAccess = Helpers.PropertiesLocalizationHelper.TranslateAccessType(e.AccessType);
+                var translatedPerms = Helpers.PropertiesLocalizationHelper.TranslatePermissions(e.Permissions);
+                var localized = new SecurityEntry
                 {
                     Principal = e.Principal,
-                    Permissions = Helpers.PropertiesLocalizationHelper.TranslatePermissions(e.Permissions),
-                    AccessType = Helpers.PropertiesLocalizationHelper.TranslateAccessType(e.AccessType)
-                });
+                    Permissions = translatedPerms,
+                    AccessType = translatedAccess
+                };
+                SecurityEntries.Add(localized);
+
+                var key = (e.Principal.ToUpperInvariant(), (e.AccessType ?? "").ToUpperInvariant(), translatedPerms.ToUpperInvariant());
+                if (seen.Add(key))
+                {
+                    SecurityDisplayEntries.Add(new SecurityDisplayEntry
+                    {
+                        Principal = e.Principal,
+                        Permissions = translatedPerms,
+                        AccessType = translatedAccess ?? "",
+                        IsDeny = string.Equals(e.AccessType, "Deny", StringComparison.OrdinalIgnoreCase)
+                    });
+                }
             }
         }
         catch (OperationCanceledException) { }
@@ -513,7 +561,37 @@ public partial class PropertiesViewModel : ObservableObject
         {
             var path = _items[0].Path;
             CopyPathRequested?.Invoke(path);
+            TriggerCopyFeedback();
         }
+    }
+
+    private void TriggerCopyFeedback()
+    {
+        _copyFeedbackCts?.Cancel();
+        _copyFeedbackCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _copyFeedbackCts = cts;
+        IsPathCopied = true;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(2000, cts.Token);
+                if (!cts.Token.IsCancellationRequested)
+                    IsPathCopied = false;
+            }
+            catch (OperationCanceledException) { }
+        }, cts.Token);
+    }
+
+    public void MoveTab(int delta)
+    {
+        if (!IsSingleItem)
+        {
+            SelectedTabIndex = 0;
+            return;
+        }
+        SelectedTabIndex = (SelectedTabIndex + delta + 3) % 3;
     }
 
     [RelayCommand]
@@ -646,4 +724,13 @@ public sealed class DetailGroupViewModel(string name, IReadOnlyList<DetailProper
 {
     public string Name { get; } = name;
     public IReadOnlyList<DetailProperty> Properties { get; } = properties;
+}
+
+/// <summary>Deduplicated display model for a single row in the Security tab.</summary>
+public sealed class SecurityDisplayEntry
+{
+    public required string Principal { get; init; }
+    public required string Permissions { get; init; }
+    public required string AccessType { get; init; }
+    public bool IsDeny { get; init; }
 }

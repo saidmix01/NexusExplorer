@@ -469,4 +469,45 @@ public class FilePropertiesServiceTests : IDisposable
         Assert.Contains("53", fullTooltip);
         Assert.Contains("36", fullTooltip);
     }
+
+    [Fact]
+    public async Task PropertiesViewModel_DeduplicatesSecurityEntries_AndFormatsOwnerShortText()
+    {
+        var file = Path.Combine(_testDir, "sec.txt");
+        File.WriteAllText(file, "x");
+        var item = new Core.Models.FileSystemItem { Name = "sec.txt", Path = file, Type = Core.Models.FileSystemItemType.File };
+
+        var mockSvc = new Mock<IFilePropertiesService>();
+        mockSvc.Setup(s => s.GetPropertiesAsync(file, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FileProperties
+            {
+                Name = "sec.txt",
+                Path = file,
+                DirectoryPath = _testDir,
+                IsDirectory = false,
+                TypeDescription = "type:ext:TXT",
+                Owner = @"DESKTOP-ABC\Said"
+            });
+        mockSvc.Setup(s => s.GetDetailsAsync(file, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        mockSvc.Setup(s => s.GetSecurityAsync(file, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecurityInfo
+            {
+                Owner = @"DESKTOP-ABC\Said",
+                Entries =
+                [
+                    new SecurityEntry { Principal = @"DESKTOP-ABC\Said", Permissions = "Full control", AccessType = "Allow" },
+                    new SecurityEntry { Principal = @"DESKTOP-ABC\Said", Permissions = "Full control", AccessType = "Allow" },
+                    new SecurityEntry { Principal = @"DESKTOP-ABC\Said", Permissions = "Write", AccessType = "Deny" }
+                ]
+            });
+
+        var vm = new NexusExplorer.App.ViewModels.PropertiesViewModel(mockSvc.Object, [item]);
+        await vm.LoadAsync();
+        await Task.Delay(50);
+
+        Assert.Equal("Said", vm.OwnerShortText);
+        Assert.Equal(2, vm.SecurityDisplayEntries.Count);
+        Assert.False(vm.SecurityDisplayEntries[0].IsDeny);
+        Assert.True(vm.SecurityDisplayEntries[1].IsDeny);
+    }
 }
