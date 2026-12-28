@@ -441,4 +441,14 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="TrackRecentFolders"><value>Save recent folders for the Home page</value></data>
   <data name="ClearRecentFolders"><value>Clear recent folders</value></data>
   <data name="RecentFoldersCleared"><value>Recent folders cleared</value></data>
+  <data name="HomeSectionPinned"><value>Pinned</value></data>
+  <data name="HomeSectionRecent"><value>Recent</value></data>
+  <data name="HomeSectionDrives"><value>Drives</value></data>
+  <data name="HomeRecentEmptyHint"><value>Folders you spend a moment in will appear here.</value></data>
+  <data name="HomeRemoveFromRecent"><value>Remove from recent</value></data>
+  <data name="TimeJustNow"><value>Just now</value></data>
+  <data name="TimeMinutesAgoFormat"><value>{0}m ago</value></data>
+  <data name="TimeHoursAgoFormat"><value>{0}h ago</value></data>
+  <data name="TimeYesterday"><value>Yesterday</value></data>
+  <data name="TimeDaysAgoFormat"><value>{0}d ago</value></data>
 </root>

@@ -826,7 +826,34 @@ public partial class MainWindowViewModel : ObservableObject
                 // scripts/commands instead of only describing them.
                 runCommandAsync: command => RunProjectCommandInTerminalAsync(command));
         Toast = new ToastViewModel(UndoByIdFromToastAsync);
-        Home = new HomeViewModel();
+        Home = new HomeViewModel(
+            getPinnedItems: () => FindGroup(SidebarGroupIds.Favorites)?.Items ?? [],
+            getDriveItems: () =>
+            {
+                var locs = FindGroup(SidebarGroupIds.Locations)?.Items
+                    .Where(i => i.Kind is NavigationItemKind.Drive or NavigationItemKind.Network)
+                    ?? [];
+                var nets = FindGroup(SidebarGroupIds.Network)?.Items
+                    .Where(i => i.Kind is NavigationItemKind.Drive or NavigationItemKind.Network)
+                    ?? [];
+                return locs.Concat(nets);
+            },
+            recentFoldersService: _recentFoldersService,
+            openFolder: (path, inNewTab) =>
+            {
+                if (inNewTab)
+                {
+                    _tabService.CreateTab(path);
+                }
+                else
+                {
+                    _tabService.ActiveTab.NavigateTo(path);
+                    LoadDirectory(path);
+                }
+            },
+            pinFolder: path => PinToFavorites(path),
+            unpinFolder: path => UnpinFromFavorites(path),
+            isPinned: IsPinned);
         _historyService.HistoryChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(CanUndo));

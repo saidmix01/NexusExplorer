@@ -441,4 +441,14 @@ public static class Strings
     public static string TrackRecentFolders => Get(nameof(TrackRecentFolders));
     public static string ClearRecentFolders => Get(nameof(ClearRecentFolders));
     public static string RecentFoldersCleared => Get(nameof(RecentFoldersCleared));
+    public static string HomeSectionPinned => Get(nameof(HomeSectionPinned));
+    public static string HomeSectionRecent => Get(nameof(HomeSectionRecent));
+    public static string HomeSectionDrives => Get(nameof(HomeSectionDrives));
+    public static string HomeRecentEmptyHint => Get(nameof(HomeRecentEmptyHint));
+    public static string HomeRemoveFromRecent => Get(nameof(HomeRemoveFromRecent));
+    public static string TimeJustNow => Get(nameof(TimeJustNow));
+    public static string TimeMinutesAgoFormat => Get(nameof(TimeMinutesAgoFormat));
+    public static string TimeHoursAgoFormat => Get(nameof(TimeHoursAgoFormat));
+    public static string TimeYesterday => Get(nameof(TimeYesterday));
+    public static string TimeDaysAgoFormat => Get(nameof(TimeDaysAgoFormat));
 }

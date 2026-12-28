@@ -128,6 +128,8 @@ public partial class MainWindowViewModel
             SidebarGroups.Add(group);
         }
             UpdateActiveSidebarItem(CurrentPath);
+            if (IsHomeView)
+                _ = Home.RefreshAsync();
             _ = RefreshSidebarDriveSpaceAsync();
         }
         catch (Exception ex)

@@ -441,4 +441,14 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="TrackRecentFolders"><value>Guardar carpetas recientes para la página de inicio</value></data>
   <data name="ClearRecentFolders"><value>Borrar carpetas recientes</value></data>
   <data name="RecentFoldersCleared"><value>Carpetas recientes borradas</value></data>
+  <data name="HomeSectionPinned"><value>Fijadas</value></data>
+  <data name="HomeSectionRecent"><value>Recientes</value></data>
+  <data name="HomeSectionDrives"><value>Discos</value></data>
+  <data name="HomeRecentEmptyHint"><value>Las carpetas que explores un momento aparecerán aquí.</value></data>
+  <data name="HomeRemoveFromRecent"><value>Quitar de recientes</value></data>
+  <data name="TimeJustNow"><value>Ahora mismo</value></data>
+  <data name="TimeMinutesAgoFormat"><value>Hace {0} min</value></data>
+  <data name="TimeHoursAgoFormat"><value>Hace {0} h</value></data>
+  <data name="TimeYesterday"><value>Ayer</value></data>
+  <data name="TimeDaysAgoFormat"><value>Hace {0} d</value></data>
 </root>
