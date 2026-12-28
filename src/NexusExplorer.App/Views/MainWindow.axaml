@@ -2024,6 +2024,7 @@
         <Panel HorizontalAlignment="Center"
                VerticalAlignment="Bottom"
                Margin="0,0,0,44"
+               IsVisible="{Binding Toast.IsVisible}"
                Classes.operationCenterOpen="{Binding IsFileOperationCenterVisible}"
                ZIndex="50">
             <Panel.Styles>

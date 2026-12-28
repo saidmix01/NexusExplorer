@@ -144,7 +144,7 @@
                 </Border>
 
                 <!-- Rail + content -->
-                <Grid Grid.Row="2" ColumnDefinitions="190,*" ClipToBounds="True">
+                <Grid Grid.Row="2" ColumnDefinitions="220,*" ClipToBounds="True">
                     <!-- Left rail -->
                     <Border Grid.Column="0" Background="Transparent"
                             BorderBrush="{DynamicResource NexusBorderLight}" BorderThickness="0,0,1,0">
@@ -375,10 +375,14 @@
                                             <TextBlock Text="{x:Static res:Strings.IsNotDefaultExplorerMsg}"
                                                        Classes="muted" IsVisible="{Binding !IsDefaultExplorer}" />
 
-                                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                                <Button Content="{x:Static res:Strings.SetAsDefaultExplorer}" Command="{Binding SetAsDefaultExplorerCommand}" />
-                                                <Button Content="{x:Static res:Strings.RestoreWindowsExplorer}" Command="{Binding RestoreDefaultExplorerCommand}" />
-                                            </StackPanel>
+                                            <WrapPanel Orientation="Horizontal">
+                                                <Button Content="{x:Static res:Strings.SetAsDefaultExplorer}"
+                                                        Command="{Binding SetAsDefaultExplorerCommand}"
+                                                        Margin="0,0,10,8" />
+                                                <Button Content="{x:Static res:Strings.RestoreWindowsExplorer}"
+                                                        Command="{Binding RestoreDefaultExplorerCommand}"
+                                                        Margin="0,0,0,8" />
+                                            </WrapPanel>
 
                                             <TextBlock Text="{x:Static res:Strings.DefaultManagerTaskbarNote}"
                                                        Classes="muted" TextWrapping="Wrap" FontSize="{StaticResource NexusFontCaption}" />

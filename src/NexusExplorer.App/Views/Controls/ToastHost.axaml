@@ -9,6 +9,8 @@
              x:Class="NexusExplorer.App.Views.Controls.ToastHost"
              x:DataType="vm:ToastViewModel"
              Focusable="False"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Bottom"
              IsVisible="{Binding IsVisible}"
              AutomationProperties.LiveSetting="Polite">
 
@@ -16,6 +18,8 @@
             Classes="nexusToast"
             IsVisible="{Binding IsVisible}"
             Focusable="False"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
             Background="{DynamicResource NexusDialogBackground}"
             BorderBrush="{DynamicResource NexusBorder}"
             BorderThickness="1"
