@@ -477,4 +477,6 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="RowDensityCompact"><value>Compact</value></data>
   <data name="RowDensityNormal"><value>Normal</value></data>
   <data name="RowDensitySpacious"><value>Spacious</value></data>
+  <data name="AttributeApplyFailedSingleFormat"><value>Could not update attributes for 1 item: {0}</value></data>
+  <data name="AttributeApplyFailedPluralFormat"><value>Could not update attributes for {0} items: {1}</value></data>
 </root>

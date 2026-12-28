@@ -342,28 +342,52 @@ public partial class PropertiesViewModel : ObservableObject
     [RelayCommand]
     private async Task ApplyAttributesAsync()
     {
-        try
+        bool? targetReadOnly = _readOnlyChanged ? IsReadOnly : null;
+        bool? targetHidden = _hiddenChanged ? IsHidden : null;
+        if (targetReadOnly is null && targetHidden is null)
+            return;
+
+        HasError = false;
+        ErrorMessage = "";
+
+        int succeeded = 0;
+        int failed = 0;
+        string? firstError = null;
+
+        foreach (var item in _items)
         {
-            foreach (var item in _items)
+            try
             {
-                var targetReadOnly = _readOnlyChanged ? IsReadOnly : item.IsReadOnly;
-                var targetHidden = _hiddenChanged ? IsHidden : item.IsHidden;
-                await _propertiesService.SetAttributesAsync(item.Path, targetReadOnly, targetHidden);
+                await _propertiesService.SetAttributeChangesAsync(item.Path, targetReadOnly, targetHidden);
+                succeeded++;
             }
+            catch (UnauthorizedAccessException)
+            {
+                failed++;
+                firstError ??= Resources.Strings.AccessDeniedAttributes;
+            }
+            catch (Exception ex) when (ex is IOException or FileNotFoundException)
+            {
+                failed++;
+                firstError ??= ex.Message;
+            }
+        }
+
+        if (failed == 0)
+        {
             _readOnlyChanged = false;
             _hiddenChanged = false;
             AttributesChanged = false;
             AttributesApplied?.Invoke();
         }
-        catch (UnauthorizedAccessException)
+        else
         {
             HasError = true;
-            ErrorMessage = Resources.Strings.AccessDeniedAttributes;
-        }
-        catch (IOException ex)
-        {
-            HasError = true;
-            ErrorMessage = Resources.Strings.Format(nameof(Resources.Strings.ErrorMessageFormat), ex.Message);
+            ErrorMessage = failed == 1
+                ? Resources.Strings.Format(nameof(Resources.Strings.AttributeApplyFailedSingleFormat), firstError ?? "")
+                : Resources.Strings.Format(nameof(Resources.Strings.AttributeApplyFailedPluralFormat), failed, firstError ?? "");
+            if (succeeded > 0)
+                AttributesApplied?.Invoke();
         }
     }
 

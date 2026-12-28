@@ -24,6 +24,16 @@ public interface IFilePropertiesService
     Task SetAttributesAsync(string path, bool isReadOnly, bool isHidden, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Updates only the specified attributes (<see langword="null"/> leaves the current on-disk value untouched).
+    /// </summary>
+    async Task SetAttributeChangesAsync(string path, bool? isReadOnly, bool? isHidden, CancellationToken cancellationToken = default)
+    {
+        if (isReadOnly is null && isHidden is null) return;
+        var current = await GetPropertiesAsync(path, cancellationToken);
+        await SetAttributesAsync(path, isReadOnly ?? current.IsReadOnly, isHidden ?? current.IsHidden, cancellationToken);
+    }
+
+    /// <summary>
     /// Gets the "Details" tab metadata (grouped key/value properties) for a file or folder.
     /// Includes generic info everywhere, plus rich media/document/exe metadata where available.
     /// </summary>

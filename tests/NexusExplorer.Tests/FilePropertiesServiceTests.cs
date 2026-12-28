@@ -266,4 +266,34 @@ public class FilePropertiesServiceTests : IDisposable
         Assert.Equal(200, result2.TotalSize);
         Assert.Equal(300, result1.TotalSize + result2.TotalSize);
     }
+
+    [Fact]
+    public async Task ApplyReadOnlyThenHidden_PreservesBothAttributes()
+    {
+        var file = Path.Combine(_testDir, "attrs.txt");
+        File.WriteAllText(file, "hello");
+
+        var item = new Core.Models.FileSystemItem
+        {
+            Name = "attrs.txt",
+            Path = file,
+            Type = Core.Models.FileSystemItemType.File
+        };
+
+        var vm = new NexusExplorer.App.ViewModels.PropertiesViewModel(_service, [item]);
+        await vm.LoadAsync();
+
+        vm.IsReadOnly = true;
+        await vm.ApplyAttributesCommand.ExecuteAsync(null);
+
+        vm.IsHidden = true;
+        await vm.ApplyAttributesCommand.ExecuteAsync(null);
+
+        var attrs = File.GetAttributes(file);
+        Assert.True(attrs.HasFlag(FileAttributes.ReadOnly));
+        Assert.True(attrs.HasFlag(FileAttributes.Hidden));
+
+        // Cleanup ReadOnly so Dispose can delete _testDir cleanly
+        File.SetAttributes(file, FileAttributes.Normal);
+    }
 }

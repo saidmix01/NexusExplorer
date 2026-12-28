@@ -388,6 +388,32 @@ public sealed class FilePropertiesService : IFilePropertiesService
         }, cancellationToken);
     }
 
+    public Task SetAttributeChangesAsync(string path, bool? isReadOnly, bool? isHidden, CancellationToken cancellationToken = default)
+    {
+        if (isReadOnly is null && isHidden is null)
+            return Task.CompletedTask;
+
+        return Task.Run(() =>
+        {
+            if (!File.Exists(path) && !Directory.Exists(path))
+                throw new FileNotFoundException("Path not found.", path);
+
+            var attrs = File.GetAttributes(path);
+            if (isReadOnly.HasValue)
+            {
+                if (isReadOnly.Value) attrs |= FileAttributes.ReadOnly;
+                else attrs &= ~FileAttributes.ReadOnly;
+            }
+            if (isHidden.HasValue)
+            {
+                if (isHidden.Value) attrs |= FileAttributes.Hidden;
+                else attrs &= ~FileAttributes.Hidden;
+            }
+
+            File.SetAttributes(path, attrs);
+        }, cancellationToken);
+    }
+
     private static string GetFileTypeDescription(string? extension)
     {
         if (string.IsNullOrEmpty(extension)) return "File";

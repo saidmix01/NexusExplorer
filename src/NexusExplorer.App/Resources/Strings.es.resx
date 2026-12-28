@@ -477,4 +477,6 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="RowDensityCompact"><value>Compacto</value></data>
   <data name="RowDensityNormal"><value>Normal</value></data>
   <data name="RowDensitySpacious"><value>Amplio</value></data>
+  <data name="AttributeApplyFailedSingleFormat"><value>No se pudieron actualizar los atributos de 1 elemento: {0}</value></data>
+  <data name="AttributeApplyFailedPluralFormat"><value>No se pudieron actualizar los atributos de {0} elementos: {1}</value></data>
 </root>

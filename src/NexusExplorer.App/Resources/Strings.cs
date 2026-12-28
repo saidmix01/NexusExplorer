@@ -477,4 +477,6 @@ public static class Strings
     public static string RowDensityCompact => Get(nameof(RowDensityCompact));
     public static string RowDensityNormal => Get(nameof(RowDensityNormal));
     public static string RowDensitySpacious => Get(nameof(RowDensitySpacious));
+    public static string AttributeApplyFailedSingleFormat => Get(nameof(AttributeApplyFailedSingleFormat));
+    public static string AttributeApplyFailedPluralFormat => Get(nameof(AttributeApplyFailedPluralFormat));
 }
