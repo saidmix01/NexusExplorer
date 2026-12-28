@@ -422,4 +422,17 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="TerminalUnsupportedPlatform"><value>Terminal is not supported on this platform.</value></data>
   <data name="TerminalNoSupportedShell"><value>No supported shell found (PowerShell required).</value></data>
   <data name="PreviewFailedFormat"><value>Preview failed: {0}</value></data>
+
+  <!-- Toast Notifications -->
+  <data name="ToastMovedToRecycleBinSingle"><value>1 item moved to Recycle Bin</value></data>
+  <data name="ToastMovedToRecycleBinPluralFormat"><value>{0} items moved to Recycle Bin</value></data>
+  <data name="ToastDeletedPermanentlySingle"><value>1 item permanently deleted</value></data>
+  <data name="ToastDeletedPermanentlyPluralFormat"><value>{0} items permanently deleted</value></data>
+  <data name="ToastCopiedSingle"><value>1 item copied</value></data>
+  <data name="ToastCopiedPluralFormat"><value>{0} items copied</value></data>
+  <data name="ToastMovedSingle"><value>1 item moved</value></data>
+  <data name="ToastMovedPluralFormat"><value>{0} items moved</value></data>
+  <data name="ToastRenamedToFormat"><value>Renamed to '{0}'</value></data>
+  <data name="ToastCreatedFolderFormat"><value>Created folder '{0}'</value></data>
+  <data name="ToastCreatedFileFormat"><value>Created '{0}'</value></data>
 </root>

@@ -7,6 +7,7 @@
         xmlns:fluent="using:FluentIcons.Avalonia.Fluent"
         xmlns:behaviors="using:NexusExplorer.App.Behaviors"
         xmlns:controls="using:NexusExplorer.App.Controls"
+        xmlns:viewControls="using:NexusExplorer.App.Views.Controls"
         x:Class="NexusExplorer.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Nexus Explorer"
@@ -1966,6 +1967,22 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+        </Panel>
+
+        <!-- ============================================================ -->
+        <!-- TRANSIENT TOAST NOTIFICATION (bottom-center, non-blocking)   -->
+        <!-- ============================================================ -->
+        <Panel HorizontalAlignment="Center"
+               VerticalAlignment="Bottom"
+               Margin="0,0,0,44"
+               Classes.operationCenterOpen="{Binding IsFileOperationCenterVisible}"
+               ZIndex="50">
+            <Panel.Styles>
+                <Style Selector="Panel.operationCenterOpen">
+                    <Setter Property="Margin" Value="0,0,460,44" />
+                </Style>
+            </Panel.Styles>
+            <viewControls:ToastHost DataContext="{Binding Toast}" />
         </Panel>
 
         <!-- ============================================================ -->

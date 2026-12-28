@@ -422,4 +422,17 @@ public static class Strings
     public static string TerminalUnsupportedPlatform => Get(nameof(TerminalUnsupportedPlatform));
     public static string TerminalNoSupportedShell => Get(nameof(TerminalNoSupportedShell));
     public static string PreviewFailedFormat => Get(nameof(PreviewFailedFormat));
+
+    // === Toast Notifications ===
+    public static string ToastMovedToRecycleBinSingle => Get(nameof(ToastMovedToRecycleBinSingle));
+    public static string ToastMovedToRecycleBinPluralFormat => Get(nameof(ToastMovedToRecycleBinPluralFormat));
+    public static string ToastDeletedPermanentlySingle => Get(nameof(ToastDeletedPermanentlySingle));
+    public static string ToastDeletedPermanentlyPluralFormat => Get(nameof(ToastDeletedPermanentlyPluralFormat));
+    public static string ToastCopiedSingle => Get(nameof(ToastCopiedSingle));
+    public static string ToastCopiedPluralFormat => Get(nameof(ToastCopiedPluralFormat));
+    public static string ToastMovedSingle => Get(nameof(ToastMovedSingle));
+    public static string ToastMovedPluralFormat => Get(nameof(ToastMovedPluralFormat));
+    public static string ToastRenamedToFormat => Get(nameof(ToastRenamedToFormat));
+    public static string ToastCreatedFolderFormat => Get(nameof(ToastCreatedFolderFormat));
+    public static string ToastCreatedFileFormat => Get(nameof(ToastCreatedFileFormat));
 }

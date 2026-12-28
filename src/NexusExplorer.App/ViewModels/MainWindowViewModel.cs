@@ -812,12 +812,14 @@ public partial class MainWindowViewModel : ObservableObject
                 // Reuse the existing terminal-run pipeline so Project Explorer can actually run
                 // scripts/commands instead of only describing them.
                 runCommandAsync: command => RunProjectCommandInTerminalAsync(command));
+        Toast = new ToastViewModel(UndoByIdFromToastAsync);
         _historyService.HistoryChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(CanUndo));
             OnPropertyChanged(nameof(UndoDescription));
             OnPropertyChanged(nameof(CanRedo));
             OnPropertyChanged(nameof(RedoDescription));
+            Toast.ClearUndo();
         };
         _clipboardService.ClipboardChanged += (s, e) =>
         {
@@ -905,6 +907,7 @@ public partial class MainWindowViewModel : ObservableObject
         PrimaryPane = new FilePaneViewModel("Primary", null!, null!);
         SecondaryPane = new FilePaneViewModel("Secondary", null!, null!) { IsActive = false };
         ActivePane = PrimaryPane;
+        Toast = new ToastViewModel(_ => Task.FromResult(UndoResult.NoOperation()));
         _fileSystemService = null!;
         _tabService = null!;
         _platformService = null!;
@@ -1692,10 +1695,11 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task FinalizeCreationAsync(FileOperationResult result, string? createdPath, bool isDirectory)
     {
         if (result.Success && createdPath is not null)
+        if (result.Success && createdPath is not null)
         {
             var name = Path.GetFileName(createdPath);
             var fi = !isDirectory && File.Exists(createdPath) ? new FileInfo(createdPath) : null;
-            _historyService.AddOperation(new UndoableOperation
+            var op = new UndoableOperation
             {
                 Type = isDirectory ? UndoOperationType.CreateFolder : UndoOperationType.CreateFile,
                 Description = isDirectory ? $"Create folder '{name}'" : $"Create '{name}'",
@@ -1707,14 +1711,20 @@ public partial class MainWindowViewModel : ObservableObject
                     ExpectedSize = fi?.Length ?? 0,
                     ExpectedLastWriteUtc = fi?.LastWriteTimeUtc
                 }]
-            });
+            };
+            _historyService.AddOperation(op);
             await RefreshCurrentDirectoryAsync();
             var newItem = Items.FirstOrDefault(i => i.Name == name);
             if (newItem is not null) SelectedItem = newItem;
+
+            var toastMsg = isDirectory
+                ? Resources.Strings.Format(nameof(Resources.Strings.ToastCreatedFolderFormat), name)
+                : Resources.Strings.Format(nameof(Resources.Strings.ToastCreatedFileFormat), name);
+            Toast.Show(toastMsg, op.Id);
         }
         else if (result.Error is not null)
         {
-            StatusText = result.Error;
+            Toast.Show(result.Error, isError: true);
         }
     }
 
@@ -3209,13 +3219,29 @@ public partial class MainWindowViewModel : ObservableObject
 
         if (entries.Count > 0)
         {
-            _historyService.AddOperation(new UndoableOperation
+            var op = new UndoableOperation
             {
                 Type = opType,
                 Description = description,
                 Entries = entries
-            });
+            };
+            _historyService.AddOperation(op);
+
+            var msg = opType == UndoOperationType.Copy
+                ? (entries.Count == 1 ? Resources.Strings.ToastCopiedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastCopiedPluralFormat), entries.Count))
+                : (entries.Count == 1 ? Resources.Strings.ToastMovedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastMovedPluralFormat), entries.Count));
+            Toast.Show(msg, op.Id);
         }
+    }
+
+    public ToastViewModel Toast { get; }
+
+    private async Task<UndoResult> UndoByIdFromToastAsync(Guid operationId)
+    {
+        var result = await _historyService.UndoAsync(operationId);
+        if (result.ItemsReverted > 0 || result.Success)
+            await RefreshCurrentDirectoryAsync();
+        return result;
     }
 
     /// <summary>

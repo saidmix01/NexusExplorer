@@ -422,4 +422,17 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="TerminalUnsupportedPlatform"><value>La terminal no es compatible con esta plataforma.</value></data>
   <data name="TerminalNoSupportedShell"><value>No se encontró un shell compatible (se requiere PowerShell).</value></data>
   <data name="PreviewFailedFormat"><value>Error de vista previa: {0}</value></data>
+
+  <!-- Notificaciones Toast -->
+  <data name="ToastMovedToRecycleBinSingle"><value>1 elemento movido a la papelera</value></data>
+  <data name="ToastMovedToRecycleBinPluralFormat"><value>{0} elementos movidos a la papelera</value></data>
+  <data name="ToastDeletedPermanentlySingle"><value>1 elemento eliminado permanentemente</value></data>
+  <data name="ToastDeletedPermanentlyPluralFormat"><value>{0} elementos eliminados permanentemente</value></data>
+  <data name="ToastCopiedSingle"><value>1 elemento copiado</value></data>
+  <data name="ToastCopiedPluralFormat"><value>{0} elementos copiados</value></data>
+  <data name="ToastMovedSingle"><value>1 elemento movido</value></data>
+  <data name="ToastMovedPluralFormat"><value>{0} elementos movidos</value></data>
+  <data name="ToastRenamedToFormat"><value>Renombrado a '{0}'</value></data>
+  <data name="ToastCreatedFolderFormat"><value>Carpeta '{0}' creada</value></data>
+  <data name="ToastCreatedFileFormat"><value>Archivo '{0}' creado</value></data>
 </root>

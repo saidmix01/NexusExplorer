@@ -239,25 +239,28 @@ public partial class MainWindowViewModel
                     ? $"{(_isMoveToModeCopy ? "Copy" : "Move")} '{Path.GetFileName(entries[0].SourcePath)}'"
                     : $"{(_isMoveToModeCopy ? "Copy" : "Move")} {entries.Count} items";
 
-                _historyService.AddOperation(new UndoableOperation
+                var op = new UndoableOperation
                 {
                     Type = opType,
                     Description = desc,
                     Entries = entries
-                });
+                };
+                _historyService.AddOperation(op);
+
+                var destName = Path.GetFileName(destination);
+                var toastMsg = _isMoveToModeCopy
+                    ? (entries.Count == 1
+                        ? Resources.Strings.Format(nameof(Resources.Strings.CopiedSingleToFormat), destName)
+                        : Resources.Strings.Format(nameof(Resources.Strings.CopiedPluralToFormat), entries.Count, destName))
+                    : (entries.Count == 1
+                        ? Resources.Strings.Format(nameof(Resources.Strings.MovedSingleToFormat), destName)
+                        : Resources.Strings.Format(nameof(Resources.Strings.MovedPluralToFormat), entries.Count, destName));
+                Toast.Show(toastMsg, op.Id);
             }
         }
 
         if (result.Success)
         {
-            var destName = Path.GetFileName(destination);
-            StatusText = _isMoveToModeCopy
-                ? (result.ItemsProcessed == 1
-                    ? Resources.Strings.Format(nameof(Resources.Strings.CopiedSingleToFormat), destName)
-                    : Resources.Strings.Format(nameof(Resources.Strings.CopiedPluralToFormat), result.ItemsProcessed, destName))
-                : (result.ItemsProcessed == 1
-                    ? Resources.Strings.Format(nameof(Resources.Strings.MovedSingleToFormat), destName)
-                    : Resources.Strings.Format(nameof(Resources.Strings.MovedPluralToFormat), result.ItemsProcessed, destName));
             await RefreshCurrentDirectoryAsync();
         }
         else if (result.Cancelled)
@@ -266,7 +269,7 @@ public partial class MainWindowViewModel
         }
         else
         {
-            StatusText = result.Error ?? (_isMoveToModeCopy ? Resources.Strings.CopyFailed : Resources.Strings.MoveFailed);
+            Toast.Show(result.Error ?? (_isMoveToModeCopy ? Resources.Strings.CopyFailed : Resources.Strings.MoveFailed), isError: true);
         }
     }
 
@@ -359,20 +362,26 @@ public partial class MainWindowViewModel
                     ? $"{(op.IsCut ? "Move" : "Copy")} '{Path.GetFileName(entries[0].SourcePath)}'"
                     : $"{(op.IsCut ? "Move" : "Copy")} {entries.Count} items";
 
-                _historyService.AddOperation(new UndoableOperation
+                var undoOp = new UndoableOperation
                 {
                     Type = opType,
                     Description = desc,
                     Entries = entries
-                });
+                };
+                _historyService.AddOperation(undoOp);
+
+                var toastMsg = op.IsCut
+                    ? (entries.Count == 1 ? Resources.Strings.ToastMovedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastMovedPluralFormat), entries.Count))
+                    : (entries.Count == 1 ? Resources.Strings.ToastCopiedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastCopiedPluralFormat), entries.Count));
+                Toast.Show(toastMsg, undoOp.Id);
             }
         }
 
         await RefreshCurrentDirectoryAsync();
         if (!result.Success && !result.Cancelled && result.Error is not null)
-            StatusText = result.Error;
+            Toast.Show(result.Error, isError: true);
         else if (result.Errors.Count > 0)
-            StatusText = result.Errors[0];
+            Toast.Show(result.Errors[0], isError: true);
     }
 
     // --- Drag & Drop ---
@@ -433,12 +442,18 @@ public partial class MainWindowViewModel
                     ? $"{(isCopy ? "Copy" : "Move")} '{Path.GetFileName(entries[0].SourcePath)}'"
                     : $"{(isCopy ? "Copy" : "Move")} {entries.Count} items";
 
-                _historyService.AddOperation(new UndoableOperation
+                var undoOp = new UndoableOperation
                 {
                     Type = opType,
                     Description = desc,
                     Entries = entries
-                });
+                };
+                _historyService.AddOperation(undoOp);
+
+                var toastMsg = isCopy
+                    ? (entries.Count == 1 ? Resources.Strings.ToastCopiedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastCopiedPluralFormat), entries.Count))
+                    : (entries.Count == 1 ? Resources.Strings.ToastMovedSingle : Resources.Strings.Format(nameof(Resources.Strings.ToastMovedPluralFormat), entries.Count));
+                Toast.Show(toastMsg, undoOp.Id);
             }
         }
 
@@ -446,8 +461,9 @@ public partial class MainWindowViewModel
         DropTargetPath = null;
 
         if (!result.Success && !result.Cancelled && result.Error is not null)
-            StatusText = result.Error;
+            Toast.Show(result.Error, isError: true);
         else if (result.Errors.Count > 0)
+            Toast.Show(result.Errors[0], isError: true);
             StatusText = result.Errors[0];
         
         // Refresh if the current path is the destination or the source
@@ -574,35 +590,56 @@ public partial class MainWindowViewModel
 
             if (result.Success && result.Errors.Count > 0)
             {
-                StatusText = Resources.Strings.Format(nameof(Resources.Strings.DeletePartialErrorFormat), result.ItemsProcessed, result.Errors.Count, result.Errors[0]);
+                Toast.Show(Resources.Strings.Format(nameof(Resources.Strings.DeletePartialErrorFormat), result.ItemsProcessed, result.Errors.Count, result.Errors[0]), isError: true);
             }
             else if (result.Cancelled)
                 StatusText = Resources.Strings.DeleteCancelled;
             else if (!result.Success && result.Error is not null)
-                StatusText = result.Error;
-            else if (useRecycleBin && result.Success && preExistingBinPaths is not null && _recycleBinQuery is { IsSupported: true })
+                Toast.Show(result.Error, isError: true);
+            else if (result.Success)
             {
-                var snapshot = preExistingBinPaths;
-                _ = Task.Run(async () =>
+                if (useRecycleBin)
                 {
-                    try
+                    var count = result.ItemsProcessed > 0 ? result.ItemsProcessed : paths.Count;
+                    var toastMsg = count == 1
+                        ? Resources.Strings.ToastMovedToRecycleBinSingle
+                        : Resources.Strings.Format(nameof(Resources.Strings.ToastMovedToRecycleBinPluralFormat), count);
+                    Toast.Show(toastMsg);
+
+                    if (preExistingBinPaths is not null && _recycleBinQuery is { IsSupported: true })
                     {
-                        var op = await Helpers.RecycleBinUndoTracker.TrackAndRegisterAsync(
-                            _recycleBinQuery, _historyService, paths, snapshot);
-                        if (op is not null)
+                        var snapshot = preExistingBinPaths;
+                        _ = Task.Run(async () =>
                         {
-                            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                            try
                             {
-                                OnPropertyChanged(nameof(CanUndo));
-                                OnPropertyChanged(nameof(UndoDescription));
-                            });
-                        }
+                                var op = await Helpers.RecycleBinUndoTracker.TrackAndRegisterAsync(
+                                    _recycleBinQuery, _historyService, paths, snapshot);
+                                if (op is not null)
+                                {
+                                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                                    {
+                                        OnPropertyChanged(nameof(CanUndo));
+                                        OnPropertyChanged(nameof(UndoDescription));
+                                        Toast.AttachUndo(op.Id);
+                                    });
+                                }
+                            }
+                            catch
+                            {
+                                // Background tracking must never crash the app.
+                            }
+                        });
                     }
-                    catch
-                    {
-                        // Background tracking must never crash the app.
-                    }
-                });
+                }
+                else
+                {
+                    var count = result.ItemsProcessed > 0 ? result.ItemsProcessed : paths.Count;
+                    var toastMsg = count == 1
+                        ? Resources.Strings.ToastDeletedPermanentlySingle
+                        : Resources.Strings.Format(nameof(Resources.Strings.ToastDeletedPermanentlyPluralFormat), count);
+                    Toast.Show(toastMsg);
+                }
             }
         }
         finally
@@ -720,20 +757,22 @@ public partial class MainWindowViewModel
         var result = await _fileOpService.RenameAsync(oldPath, newName);
         if (result.Success && !string.Equals(oldPath, newPath, StringComparison.Ordinal))
         {
-            _historyService.AddOperation(new UndoableOperation
+            var op = new UndoableOperation
             {
                 Type = UndoOperationType.Rename,
                 Description = $"Rename '{Path.GetFileName(oldPath)}'",
                 Entries = [new UndoEntry { SourcePath = oldPath, DestinationPath = newPath, IsDirectory = isDir }]
-            });
+            };
+            _historyService.AddOperation(op);
             await RefreshCurrentDirectoryAsync();
+            Toast.Show(Resources.Strings.Format(nameof(Resources.Strings.ToastRenamedToFormat), newName), op.Id);
         }
         else if (result.Success)
         {
             await RefreshCurrentDirectoryAsync();
         }
         else if (result.Error is not null)
-            StatusText = result.Error;
+            Toast.Show(result.Error, isError: true);
     }
 
     [RelayCommand]
@@ -901,19 +940,21 @@ public partial class MainWindowViewModel
             var (result, createdPath) = await _fileOpService.CreateDirectoryAsync(targetDir, name);
             if (result.Success && createdPath is not null)
             {
-                _historyService.AddOperation(new UndoableOperation
+                var op = new UndoableOperation
                 {
                     Type = UndoOperationType.CreateFolder,
                     Description = $"Create folder '{name}'",
                     Entries = [new UndoEntry { SourcePath = createdPath, DestinationPath = createdPath, IsDirectory = true }]
-                });
+                };
+                _historyService.AddOperation(op);
                 await RefreshCurrentDirectoryAsync();
                 var newItem = Items.FirstOrDefault(i => i.Name == name);
                 if (newItem is not null) SelectedItem = newItem;
+                Toast.Show(Resources.Strings.Format(nameof(Resources.Strings.ToastCreatedFolderFormat), name), op.Id);
             }
             else if (result.Error is not null)
             {
-                StatusText = result.Error;
+                Toast.Show(result.Error, isError: true);
             }
         }
         else
@@ -922,7 +963,7 @@ public partial class MainWindowViewModel
             if (result.Success && createdPath is not null)
             {
                 var fi = File.Exists(createdPath) ? new FileInfo(createdPath) : null;
-                _historyService.AddOperation(new UndoableOperation
+                var op = new UndoableOperation
                 {
                     Type = UndoOperationType.CreateFile,
                     Description = $"Create '{name}'",
@@ -934,14 +975,16 @@ public partial class MainWindowViewModel
                         ExpectedSize = fi?.Length ?? 0,
                         ExpectedLastWriteUtc = fi?.LastWriteTimeUtc
                     }]
-                });
+                };
+                _historyService.AddOperation(op);
                 await RefreshCurrentDirectoryAsync();
                 var newItem = Items.FirstOrDefault(i => i.Name == name);
                 if (newItem is not null) SelectedItem = newItem;
+                Toast.Show(Resources.Strings.Format(nameof(Resources.Strings.ToastCreatedFileFormat), name), op.Id);
             }
             else if (result.Error is not null)
             {
-                StatusText = result.Error;
+                Toast.Show(result.Error, isError: true);
             }
         }
     }
@@ -1069,24 +1112,30 @@ public partial class MainWindowViewModel
 
             if (entries.Count > 0)
             {
-                _historyService.AddOperation(new UndoableOperation
+                var op = new UndoableOperation
                 {
                     Type = UndoOperationType.Copy,
                     Description = entries.Count == 1
                         ? $"Duplicate '{Path.GetFileName(entries[0].SourcePath)}'"
                         : $"Duplicate {entries.Count} items",
                     Entries = entries
-                });
-            }
+                };
+                _historyService.AddOperation(op);
+                await RefreshCurrentDirectoryAsync();
 
-            await RefreshCurrentDirectoryAsync();
-            StatusText = paths.Count == 1
-                ? Resources.Strings.DuplicatedSingle
-                : Resources.Strings.Format(nameof(Resources.Strings.DuplicatedPluralFormat), paths.Count);
+                var toastMsg = paths.Count == 1
+                    ? Resources.Strings.DuplicatedSingle
+                    : Resources.Strings.Format(nameof(Resources.Strings.DuplicatedPluralFormat), paths.Count);
+                Toast.Show(toastMsg, op.Id);
+            }
+            else
+            {
+                await RefreshCurrentDirectoryAsync();
+            }
         }
         else if (!result.Success && !result.Cancelled && result.Error is not null)
         {
-            StatusText = result.Error;
+            Toast.Show(result.Error, isError: true);
         }
     }
 
