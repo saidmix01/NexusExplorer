@@ -454,4 +454,15 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="SettingsNewTabTitle"><value>New tabs &amp; startup</value></data>
   <data name="NewTabOpenHome"><value>Home page</value></data>
   <data name="NewTabOpenPersonalFolder"><value>Personal folder</value></data>
+
+  <!-- Command Palette -->
+  <data name="CommandPalettePlaceholder"><value>Type a command or folder path...</value></data>
+  <data name="CommandPaletteNoResults"><value>No matching commands</value></data>
+  <data name="CategoryFiles"><value>Files</value></data>
+  <data name="CategoryView"><value>View</value></data>
+  <data name="CategoryNavigation"><value>Navigation</value></data>
+  <data name="CategoryAppearance"><value>Appearance</value></data>
+  <data name="CategoryFolders"><value>Folders</value></data>
+  <data name="GoToHome"><value>Go to Home</value></data>
+  <data name="CommandOpenPathFormat"><value>Open '{0}'</value></data>
 </root>

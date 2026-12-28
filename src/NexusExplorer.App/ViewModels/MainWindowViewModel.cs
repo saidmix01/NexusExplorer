@@ -3308,6 +3308,20 @@ public partial class MainWindowViewModel : ObservableObject
         ScheduleSessionSave();
     }
 
+    internal void OpenLocationFromPalette(string path, bool newTab)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        if (newTab)
+        {
+            _tabService.CreateTab(path);
+        }
+        else
+        {
+            _tabService.ActiveTab.NavigateTo(path);
+            LoadDirectory(path);
+        }
+    }
+
     internal string GetDefaultTabPath()
         => NewTabTarget == NewTabDestination.PersonalFolder
             ? _platformService.HomePath

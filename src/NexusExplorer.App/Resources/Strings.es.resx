@@ -454,4 +454,15 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="SettingsNewTabTitle"><value>Pestañas nuevas e inicio</value></data>
   <data name="NewTabOpenHome"><value>Página de inicio</value></data>
   <data name="NewTabOpenPersonalFolder"><value>Carpeta personal</value></data>
+
+  <!-- Paleta de comandos -->
+  <data name="CommandPalettePlaceholder"><value>Escribe un comando o ruta de carpeta...</value></data>
+  <data name="CommandPaletteNoResults"><value>No hay comandos coincidentes</value></data>
+  <data name="CategoryFiles"><value>Archivos</value></data>
+  <data name="CategoryView"><value>Vista</value></data>
+  <data name="CategoryNavigation"><value>Navegación</value></data>
+  <data name="CategoryAppearance"><value>Apariencia</value></data>
+  <data name="CategoryFolders"><value>Carpetas</value></data>
+  <data name="GoToHome"><value>Ir a Inicio</value></data>
+  <data name="CommandOpenPathFormat"><value>Abrir '{0}'</value></data>
 </root>

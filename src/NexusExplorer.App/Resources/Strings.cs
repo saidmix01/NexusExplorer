@@ -454,4 +454,15 @@ public static class Strings
     public static string SettingsNewTabTitle => Get(nameof(SettingsNewTabTitle));
     public static string NewTabOpenHome => Get(nameof(NewTabOpenHome));
     public static string NewTabOpenPersonalFolder => Get(nameof(NewTabOpenPersonalFolder));
+
+    // === Command Palette ===
+    public static string CommandPalettePlaceholder => Get(nameof(CommandPalettePlaceholder));
+    public static string CommandPaletteNoResults => Get(nameof(CommandPaletteNoResults));
+    public static string CategoryFiles => Get(nameof(CategoryFiles));
+    public static string CategoryView => Get(nameof(CategoryView));
+    public static string CategoryNavigation => Get(nameof(CategoryNavigation));
+    public static string CategoryAppearance => Get(nameof(CategoryAppearance));
+    public static string CategoryFolders => Get(nameof(CategoryFolders));
+    public static string GoToHome => Get(nameof(GoToHome));
+    public static string CommandOpenPathFormat => Get(nameof(CommandOpenPathFormat));
 }
