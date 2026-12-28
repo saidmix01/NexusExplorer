@@ -41,15 +41,14 @@ public partial class PropertiesWindow : Window
                 await clipboard.SetTextAsync(path);
         };
 
-        viewModel.OpenLocationRequested += path =>
+        viewModel.OpenLocationRequested += parentDir =>
         {
             // Navigate in the main window by closing properties and triggering navigation
             Close();
-            var dir = System.IO.File.Exists(path) ? System.IO.Path.GetDirectoryName(path) : path;
-            if (!string.IsNullOrEmpty(dir))
+            if (!string.IsNullOrEmpty(parentDir))
             {
                 // The main window will pick up the navigation via the ViewModel
-                viewModel.RequestNavigation(dir);
+                viewModel.RequestNavigation(parentDir);
             }
         };
     }

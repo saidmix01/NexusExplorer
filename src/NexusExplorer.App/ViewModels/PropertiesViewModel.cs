@@ -117,6 +117,25 @@ public partial class PropertiesViewModel : ObservableObject
     /// </summary>
     public event Action? CloseRequested;
 
+    public bool CanOpenLocation => IsSingleItem && GetParentLocation(_items[0].Path) is not null;
+
+    public static string? GetParentLocation(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+
+        var root = Path.GetPathRoot(path);
+        var trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (!string.IsNullOrEmpty(root) &&
+            string.Equals(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var parent = Path.GetDirectoryName(trimmed);
+        return string.IsNullOrEmpty(parent) ? null : parent;
+    }
+
     public PropertiesViewModel(IFilePropertiesService propertiesService, IReadOnlyList<FileSystemItem> items)
     {
         _propertiesService = propertiesService;
@@ -441,9 +460,9 @@ public partial class PropertiesViewModel : ObservableObject
     [RelayCommand]
     private void OpenLocation()
     {
-        if (_items.Count == 1)
+        if (_items.Count == 1 && GetParentLocation(_items[0].Path) is { } parent)
         {
-            OpenLocationRequested?.Invoke(_items[0].Path);
+            OpenLocationRequested?.Invoke(parent);
         }
     }
 

@@ -365,7 +365,7 @@
                                 </StackPanel>
                             </Button>
                             <Button Classes="actionBtn" Command="{Binding OpenLocationCommand}"
-                                    IsVisible="{Binding IsSingleItem}" ToolTip.Tip="{x:Static res:Strings.OpenLocation}">
+                                    IsVisible="{Binding CanOpenLocation}" ToolTip.Tip="{x:Static res:Strings.OpenLocation}">
                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                     <fluent:SymbolIcon Symbol="FolderOpen" />
                                     <TextBlock Text="{x:Static res:Strings.OpenLocation}" VerticalAlignment="Center" />

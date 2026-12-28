@@ -353,4 +353,27 @@ public class FilePropertiesServiceTests : IDisposable
             Assert.True(result.TotalSizeOnDisk!.Value >= 4096);
         }
     }
+
+    [Fact]
+    public void OpenLocation_ForFolderReturnsParent_AndHidesForDriveRoot()
+    {
+        var folder = Path.Combine(_testDir, "sub");
+        Directory.CreateDirectory(folder);
+
+        var vmFolder = new NexusExplorer.App.ViewModels.PropertiesViewModel(
+            _service,
+            [new Core.Models.FileSystemItem { Name = "sub", Path = folder, Type = Core.Models.FileSystemItemType.Directory }]);
+
+        string? navigatedTo = null;
+        vmFolder.OpenLocationRequested += p => navigatedTo = p;
+        Assert.True(vmFolder.CanOpenLocation);
+        vmFolder.OpenLocationCommand.Execute(null);
+        Assert.Equal(_testDir, navigatedTo);
+
+        var root = Path.GetPathRoot(_testDir)!;
+        var vmRoot = new NexusExplorer.App.ViewModels.PropertiesViewModel(
+            _service,
+            [new Core.Models.FileSystemItem { Name = root, Path = root, Type = Core.Models.FileSystemItemType.Drive }]);
+        Assert.False(vmRoot.CanOpenLocation);
+    }
 }
