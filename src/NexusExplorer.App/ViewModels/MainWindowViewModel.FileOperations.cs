@@ -554,6 +554,20 @@ public partial class MainWindowViewModel
             ? (paths.Count == 1 ? $"Moving '{Path.GetFileName(paths[0])}' to Recycle Bin" : $"Moving {paths.Count} items to Recycle Bin")
             : (paths.Count == 1 ? $"Deleting '{Path.GetFileName(paths[0])}'" : $"Deleting {paths.Count} items");
 
+        IReadOnlySet<string>? preExistingBinPaths = null;
+        if (useRecycleBin && _recycleBinQuery is { IsSupported: true })
+        {
+            try
+            {
+                preExistingBinPaths = await Helpers.RecycleBinUndoTracker.CapturePreDeleteBinPathsAsync(
+                    _recycleBinQuery, paths);
+            }
+            catch
+            {
+                // Best-effort snapshot; if it fails we simply skip Undo registration.
+            }
+        }
+
         try
         {
             var result = await _fileOperationManager.DeleteAsync(paths, useRecycleBin, title);
@@ -566,6 +580,30 @@ public partial class MainWindowViewModel
                 StatusText = Resources.Strings.DeleteCancelled;
             else if (!result.Success && result.Error is not null)
                 StatusText = result.Error;
+            else if (useRecycleBin && result.Success && preExistingBinPaths is not null && _recycleBinQuery is { IsSupported: true })
+            {
+                var snapshot = preExistingBinPaths;
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var op = await Helpers.RecycleBinUndoTracker.TrackAndRegisterAsync(
+                            _recycleBinQuery, _historyService, paths, snapshot);
+                        if (op is not null)
+                        {
+                            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                            {
+                                OnPropertyChanged(nameof(CanUndo));
+                                OnPropertyChanged(nameof(UndoDescription));
+                            });
+                        }
+                    }
+                    catch
+                    {
+                        // Background tracking must never crash the app.
+                    }
+                });
+            }
         }
         finally
         {

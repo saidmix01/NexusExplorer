@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using NexusExplorer.App.Helpers;
 using NexusExplorer.Core.Abstractions;
 using NexusExplorer.Infrastructure.FileOperations;
 
@@ -447,5 +449,150 @@ public class OperationHistoryTests : IDisposable
         Assert.False(File.Exists(file2));
         Assert.False(secondCall.Success);
         Assert.True(File.Exists(file1));
+    }
+
+    // --- Recycle Bin Delete Undo (1.2) ---
+
+    [Fact]
+    public void RecycleBinUndoTracker_TwoFilesWithSameOriginalPath_PicksOnlyNewBinPath()
+    {
+        var originalPath = Path.Combine(_testDir, "same.txt");
+        var oldBinPath = @"C:\$Recycle.Bin\S-1-5-21\$R000001.txt";
+        var newBinPath = @"C:\$Recycle.Bin\S-1-5-21\$R000002.txt";
+
+        var preExisting = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { oldBinPath };
+        var postEntries = new List<RecycleBinEntry>
+        {
+            new() { Name = "same.txt", OriginalPath = originalPath, BinPath = oldBinPath },
+            new() { Name = "same.txt", OriginalPath = originalPath, BinPath = newBinPath }
+        };
+
+        var op = RecycleBinUndoTracker.BuildDeleteUndoOperation([originalPath], preExisting, postEntries);
+
+        Assert.NotNull(op);
+        Assert.Equal(UndoOperationType.Delete, op!.Type);
+        Assert.Single(op.Entries);
+        Assert.Equal(newBinPath, op.Entries[0].DestinationPath);
+    }
+
+    [Fact]
+    public async Task UndoDelete_WhenDestinationOccupied_DoesNotOverwriteAndLeavesInBin()
+    {
+        var originalPath = Path.Combine(_testDir, "occupied.txt");
+        File.WriteAllText(originalPath, "new content");
+        var binPath = @"C:\$Recycle.Bin\S-1-5-21\$R000010.txt";
+
+        var queryMock = new Mock<IRecycleBinQueryService>();
+        queryMock.SetupGet(q => q.IsSupported).Returns(true);
+
+        var sut = new OperationHistoryService(
+            NullLogger<OperationHistoryService>.Instance,
+            recycleBinQuery: queryMock.Object);
+
+        sut.AddOperation(new UndoableOperation
+        {
+            Type = UndoOperationType.Delete,
+            Description = "Delete 'occupied.txt'",
+            Entries = [new UndoEntry { SourcePath = originalPath, DestinationPath = binPath }]
+        });
+
+        var result = await sut.UndoAsync();
+
+        Assert.False(result.Success);
+        Assert.Equal("new content", File.ReadAllText(originalPath));
+        queryMock.Verify(q => q.RestoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UndoDelete_WhenParentFolderMissing_DoesNotRecreateFolder()
+    {
+        var missingDir = Path.Combine(_testDir, "missing_folder");
+        var originalPath = Path.Combine(missingDir, "lost.txt");
+        var binPath = @"C:\$Recycle.Bin\S-1-5-21\$R000011.txt";
+
+        var queryMock = new Mock<IRecycleBinQueryService>();
+        queryMock.SetupGet(q => q.IsSupported).Returns(true);
+
+        var sut = new OperationHistoryService(
+            NullLogger<OperationHistoryService>.Instance,
+            recycleBinQuery: queryMock.Object);
+
+        sut.AddOperation(new UndoableOperation
+        {
+            Type = UndoOperationType.Delete,
+            Description = "Delete 'lost.txt'",
+            Entries = [new UndoEntry { SourcePath = originalPath, DestinationPath = binPath }]
+        });
+
+        var result = await sut.UndoAsync();
+
+        Assert.False(result.Success);
+        Assert.False(Directory.Exists(missingDir));
+        queryMock.Verify(q => q.RestoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UndoDelete_PartialRestore_ReportsCountAndDoesNotOfferRedo()
+    {
+        var file1 = Path.Combine(_testDir, "r1.txt");
+        var file2 = Path.Combine(_testDir, "r2.txt");
+        var file3Blocked = Path.Combine(_testDir, "r3.txt");
+        File.WriteAllText(file3Blocked, "blocking");
+
+        var bin1 = @"C:\$Recycle.Bin\S-1-5-21\$R000021.txt";
+        var bin2 = @"C:\$Recycle.Bin\S-1-5-21\$R000022.txt";
+        var bin3 = @"C:\$Recycle.Bin\S-1-5-21\$R000023.txt";
+
+        var queryMock = new Mock<IRecycleBinQueryService>();
+        queryMock.SetupGet(q => q.IsSupported).Returns(true);
+        queryMock.Setup(q => q.RestoreAsync(bin1, It.IsAny<CancellationToken>()))
+            .Callback(() => File.WriteAllText(file1, "restored1"))
+            .ReturnsAsync(true);
+        queryMock.Setup(q => q.RestoreAsync(bin2, It.IsAny<CancellationToken>()))
+            .Callback(() => File.WriteAllText(file2, "restored2"))
+            .ReturnsAsync(true);
+
+        var sut = new OperationHistoryService(
+            NullLogger<OperationHistoryService>.Instance,
+            recycleBinQuery: queryMock.Object);
+
+        sut.AddOperation(new UndoableOperation
+        {
+            Type = UndoOperationType.Delete,
+            Description = "Delete 3 items",
+            Entries =
+            [
+                new UndoEntry { SourcePath = file1, DestinationPath = bin1 },
+                new UndoEntry { SourcePath = file2, DestinationPath = bin2 },
+                new UndoEntry { SourcePath = file3Blocked, DestinationPath = bin3 }
+            ]
+        });
+
+        var result = await sut.UndoAsync();
+
+        Assert.True(result.Success);
+        Assert.Equal(2, result.ItemsReverted);
+        Assert.Contains("2 of 3 restored", result.Error);
+        Assert.True(File.Exists(file1));
+        Assert.True(File.Exists(file2));
+        Assert.Equal("blocking", File.ReadAllText(file3Blocked));
+        Assert.False(sut.CanRedo);
+    }
+
+    [Fact]
+    public void PermanentDelete_IsReversibleFalse_DoesNotAddToHistory()
+    {
+        var file = Path.Combine(_testDir, "perm.txt");
+
+        _sut.AddOperation(new UndoableOperation
+        {
+            Type = UndoOperationType.Delete,
+            Description = "Permanent delete",
+            Entries = [new UndoEntry { SourcePath = file, DestinationPath = "" }],
+            IsReversible = false
+        });
+
+        Assert.False(_sut.CanUndo);
+        Assert.False(_sut.CanRedo);
     }
 }
