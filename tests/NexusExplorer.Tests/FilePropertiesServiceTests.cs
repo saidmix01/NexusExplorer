@@ -413,4 +413,30 @@ public class FilePropertiesServiceTests : IDisposable
 
         Assert.Equal(NexusExplorer.App.Resources.Strings.Format(nameof(NexusExplorer.App.Resources.Strings.SizeSkippedFoldersPluralFormat), 3), vm.SizeWarningText);
     }
+
+    [Fact]
+    public async Task Folder_HidesReadOnlyCheckbox_AndMixedMultiSelectionShowsIndeterminate()
+    {
+        var dir = Path.Combine(_testDir, "folder_ro");
+        Directory.CreateDirectory(dir);
+        var dirItem = new Core.Models.FileSystemItem { Name = "folder_ro", Path = dir, Type = Core.Models.FileSystemItemType.Directory };
+
+        var vmDir = new NexusExplorer.App.ViewModels.PropertiesViewModel(_service, [dirItem]);
+        Assert.False(vmDir.ShowReadOnlyAttribute);
+
+        var f1 = Path.Combine(_testDir, "m1.txt");
+        var f2 = Path.Combine(_testDir, "m2.txt");
+        File.WriteAllText(f1, "1");
+        File.WriteAllText(f2, "2");
+        var item1 = new Core.Models.FileSystemItem { Name = "m1.txt", Path = f1, Type = Core.Models.FileSystemItemType.File, IsReadOnly = true, IsHidden = false };
+        var item2 = new Core.Models.FileSystemItem { Name = "m2.txt", Path = f2, Type = Core.Models.FileSystemItemType.File, IsReadOnly = false, IsHidden = true };
+
+        var vmMulti = new NexusExplorer.App.ViewModels.PropertiesViewModel(_service, [item1, item2]);
+        await vmMulti.LoadAsync();
+
+        Assert.True(vmMulti.ShowReadOnlyAttribute);
+        Assert.Null(vmMulti.ReadOnlyCheckState);
+        Assert.Null(vmMulti.HiddenCheckState);
+        Assert.False(vmMulti.AttributesChanged);
+    }
 }

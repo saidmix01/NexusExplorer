@@ -272,8 +272,15 @@
                                     <StackPanel Spacing="10">
                                         <TextBlock Text="{x:Static res:Strings.AttributesHeader}" Classes="section" />
                                         <StackPanel Orientation="Horizontal" Spacing="24">
-                                            <CheckBox Content="{x:Static res:Strings.ReadOnly}" IsChecked="{Binding IsReadOnly}" FontSize="{StaticResource NexusFontSmall}" />
-                                            <CheckBox Content="{x:Static res:Strings.Hidden}" IsChecked="{Binding IsHidden}" FontSize="{StaticResource NexusFontSmall}" />
+                                            <CheckBox Content="{x:Static res:Strings.ReadOnly}"
+                                                      IsVisible="{Binding ShowReadOnlyAttribute}"
+                                                      IsThreeState="{Binding IsMultipleItems}"
+                                                      IsChecked="{Binding ReadOnlyCheckState}"
+                                                      FontSize="{StaticResource NexusFontSmall}" />
+                                            <CheckBox Content="{x:Static res:Strings.Hidden}"
+                                                      IsThreeState="{Binding IsMultipleItems}"
+                                                      IsChecked="{Binding HiddenCheckState}"
+                                                      FontSize="{StaticResource NexusFontSmall}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

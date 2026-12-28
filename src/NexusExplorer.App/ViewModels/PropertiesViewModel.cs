@@ -56,6 +56,14 @@ public partial class PropertiesViewModel : ObservableObject
     private bool _isHidden;
 
     [ObservableProperty]
+    private bool? _readOnlyCheckState = false;
+
+    [ObservableProperty]
+    private bool? _hiddenCheckState = false;
+
+    public bool ShowReadOnlyAttribute => _items.Any(i => i.Type != FileSystemItemType.Directory);
+
+    [ObservableProperty]
     private bool _isSingleItem;
 
     [ObservableProperty]
@@ -207,10 +215,12 @@ public partial class PropertiesViewModel : ObservableObject
         _isLoadingAttributes = true;
         try
         {
-            _initialReadOnly = props.IsReadOnly;
-            _initialHidden = props.IsHidden;
+            _initialReadOnlyState = props.IsReadOnly;
+            _initialHiddenState = props.IsHidden;
             IsReadOnly = props.IsReadOnly;
             IsHidden = props.IsHidden;
+            ReadOnlyCheckState = props.IsReadOnly;
+            HiddenCheckState = props.IsHidden;
             _readOnlyChanged = false;
             _hiddenChanged = false;
             AttributesChanged = false;
@@ -364,16 +374,21 @@ public partial class PropertiesViewModel : ObservableObject
             IsCalculatingSize = false;
         }
 
-        // For multiple items, show combined attributes without marking dirty (M-17)
+        // For multiple items, show combined attributes (indeterminate when mixed) without marking dirty
         _isLoadingAttributes = true;
         try
         {
-            var allReadOnly = _items.All(i => i.IsReadOnly);
-            var allHidden = _items.All(i => i.IsHidden);
-            _initialReadOnly = allReadOnly;
-            _initialHidden = allHidden;
-            IsReadOnly = allReadOnly;
-            IsHidden = allHidden;
+            bool? combinedReadOnly = _items.All(i => i.IsReadOnly) ? true
+                : _items.All(i => !i.IsReadOnly) ? false : null;
+            bool? combinedHidden = _items.All(i => i.IsHidden) ? true
+                : _items.All(i => !i.IsHidden) ? false : null;
+
+            _initialReadOnlyState = combinedReadOnly;
+            _initialHiddenState = combinedHidden;
+            ReadOnlyCheckState = combinedReadOnly;
+            HiddenCheckState = combinedHidden;
+            IsReadOnly = combinedReadOnly == true;
+            IsHidden = combinedHidden == true;
             _readOnlyChanged = false;
             _hiddenChanged = false;
             AttributesChanged = false;
@@ -385,16 +400,16 @@ public partial class PropertiesViewModel : ObservableObject
     }
 
     private bool _isLoadingAttributes;
-    private bool _initialReadOnly;
-    private bool _initialHidden;
+    private bool? _initialReadOnlyState;
+    private bool? _initialHiddenState;
     private bool _readOnlyChanged;
     private bool _hiddenChanged;
 
     [RelayCommand]
     private async Task ApplyAttributesAsync()
     {
-        bool? targetReadOnly = _readOnlyChanged ? IsReadOnly : null;
-        bool? targetHidden = _hiddenChanged ? IsHidden : null;
+        bool? targetReadOnly = _readOnlyChanged && ReadOnlyCheckState.HasValue ? ReadOnlyCheckState.Value : null;
+        bool? targetHidden = _hiddenChanged && HiddenCheckState.HasValue ? HiddenCheckState.Value : null;
         if (targetReadOnly is null && targetHidden is null)
             return;
 
@@ -407,9 +422,14 @@ public partial class PropertiesViewModel : ObservableObject
 
         foreach (var item in _items)
         {
+            // Windows folder ReadOnly is a customization flag, not protection: never modify it on folders.
+            var itemReadOnly = item.Type == FileSystemItemType.Directory ? null : targetReadOnly;
+            if (itemReadOnly is null && targetHidden is null)
+                continue;
+
             try
             {
-                await _propertiesService.SetAttributeChangesAsync(item.Path, targetReadOnly, targetHidden);
+                await _propertiesService.SetAttributeChangesAsync(item.Path, itemReadOnly, targetHidden);
                 succeeded++;
             }
             catch (UnauthorizedAccessException)
@@ -426,8 +446,8 @@ public partial class PropertiesViewModel : ObservableObject
 
         if (failed == 0)
         {
-            _initialReadOnly = IsReadOnly;
-            _initialHidden = IsHidden;
+            _initialReadOnlyState = ReadOnlyCheckState;
+            _initialHiddenState = HiddenCheckState;
             _readOnlyChanged = false;
             _hiddenChanged = false;
             AttributesChanged = false;
@@ -494,14 +514,30 @@ public partial class PropertiesViewModel : ObservableObject
     partial void OnIsReadOnlyChanged(bool value)
     {
         if (_isLoadingAttributes) return;
-        _readOnlyChanged = _initialReadOnly != value;
-        AttributesChanged = _readOnlyChanged || _hiddenChanged;
+        ReadOnlyCheckState = value;
     }
 
     partial void OnIsHiddenChanged(bool value)
     {
         if (_isLoadingAttributes) return;
-        _hiddenChanged = _initialHidden != value;
+        HiddenCheckState = value;
+    }
+
+    partial void OnReadOnlyCheckStateChanged(bool? value)
+    {
+        if (_isLoadingAttributes) return;
+        if (value.HasValue && IsReadOnly != value.Value)
+            IsReadOnly = value.Value;
+        _readOnlyChanged = value.HasValue && _initialReadOnlyState != value;
+        AttributesChanged = _readOnlyChanged || _hiddenChanged;
+    }
+
+    partial void OnHiddenCheckStateChanged(bool? value)
+    {
+        if (_isLoadingAttributes) return;
+        if (value.HasValue && IsHidden != value.Value)
+            IsHidden = value.Value;
+        _hiddenChanged = value.HasValue && _initialHiddenState != value;
         AttributesChanged = _readOnlyChanged || _hiddenChanged;
     }
 
