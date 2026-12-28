@@ -359,6 +359,8 @@ public sealed class FilePropertiesService : IFilePropertiesService
         long? clusterSize = TryGetClusterSize(path);
         int fileCount = 0;
         int folderCount = 0;
+        int skippedFolders = 0;
+        int skippedFiles = 0;
         int progressCounter = 0;
 
         var stack = new Stack<string>();
@@ -403,8 +405,8 @@ public sealed class FilePropertiesService : IFilePropertiesService
                             });
                         }
                     }
-                    catch (UnauthorizedAccessException) { }
-                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { skippedFiles++; }
+                    catch (IOException) { skippedFiles++; }
                 }
 
                 foreach (var dir in dirInfo.EnumerateDirectories())
@@ -417,12 +419,12 @@ public sealed class FilePropertiesService : IFilePropertiesService
                         folderCount++;
                         stack.Push(dir.FullName);
                     }
-                    catch (UnauthorizedAccessException) { }
-                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { skippedFolders++; }
+                    catch (IOException) { skippedFolders++; }
                 }
             }
-            catch (UnauthorizedAccessException) { }
-            catch (IOException) { }
+            catch (UnauthorizedAccessException) { skippedFolders++; }
+            catch (IOException) { skippedFolders++; }
         }
 
         return new DirectorySizeResult
@@ -431,7 +433,9 @@ public sealed class FilePropertiesService : IFilePropertiesService
             TotalSizeOnDisk = hasSizeOnDisk ? totalSizeOnDisk : (totalSize == 0 ? 0 : null),
             FileCount = fileCount,
             FolderCount = folderCount,
-            WasCompleted = true
+            SkippedFolders = skippedFolders,
+            SkippedFiles = skippedFiles,
+            WasCompleted = skippedFolders == 0 && skippedFiles == 0
         };
     }
 

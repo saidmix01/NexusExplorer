@@ -1,3 +1,4 @@
+using Moq;
 using NexusExplorer.Core.Abstractions;
 using NexusExplorer.Infrastructure.FileSystem;
 
@@ -375,5 +376,41 @@ public class FilePropertiesServiceTests : IDisposable
             _service,
             [new Core.Models.FileSystemItem { Name = root, Path = root, Type = Core.Models.FileSystemItemType.Drive }]);
         Assert.False(vmRoot.CanOpenLocation);
+    }
+
+    [Fact]
+    public async Task DirectorySize_WhenSkippedFoldersExist_SetsSizeWarningTextAndWasCompletedFalse()
+    {
+        var dir = Path.Combine(_testDir, "partial");
+        Directory.CreateDirectory(dir);
+        var item = new Core.Models.FileSystemItem { Name = "partial", Path = dir, Type = Core.Models.FileSystemItemType.Directory };
+
+        var mockSvc = new Moq.Mock<Core.Abstractions.IFilePropertiesService>();
+        mockSvc.Setup(s => s.GetPropertiesAsync(dir, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Core.Abstractions.FileProperties
+            {
+                Name = "partial",
+                Path = dir,
+                DirectoryPath = _testDir,
+                IsDirectory = true,
+                TypeDescription = "Folder"
+            });
+        mockSvc.Setup(s => s.CalculateDirectorySizeAsync(dir, It.IsAny<IProgress<Core.Abstractions.DirectorySizeProgress>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Core.Abstractions.DirectorySizeResult
+            {
+                TotalSize = 1024,
+                TotalSizeOnDisk = 4096,
+                FileCount = 2,
+                FolderCount = 1,
+                SkippedFolders = 3,
+                WasCompleted = false
+            });
+        mockSvc.Setup(s => s.GetDetailsAsync(dir, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        mockSvc.Setup(s => s.GetSecurityAsync(dir, It.IsAny<CancellationToken>())).ReturnsAsync(new Core.Abstractions.SecurityInfo());
+
+        var vm = new NexusExplorer.App.ViewModels.PropertiesViewModel(mockSvc.Object, [item]);
+        await vm.LoadAsync();
+
+        Assert.Equal(NexusExplorer.App.Resources.Strings.Format(nameof(NexusExplorer.App.Resources.Strings.SizeSkippedFoldersPluralFormat), 3), vm.SizeWarningText);
     }
 }

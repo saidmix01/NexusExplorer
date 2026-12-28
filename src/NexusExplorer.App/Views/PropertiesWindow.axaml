@@ -245,6 +245,10 @@
                                                    IsVisible="{Binding SizeOnDiskText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SizeOnDiskText}" Classes="value"
                                                    IsVisible="{Binding SizeOnDiskText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SizeWarningText}"
+                                                   FontSize="11" Margin="0,20,0,0"
+                                                   Foreground="{DynamicResource NexusTextTertiary}"
+                                                   IsVisible="{Binding SizeWarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                                         <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static res:Strings.ContainsLabel}" Classes="label"
                                                    IsVisible="{Binding ContainsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

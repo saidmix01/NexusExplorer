@@ -81,6 +81,9 @@ public partial class PropertiesViewModel : ObservableObject
     private string _sizeOnDiskText = "";
 
     [ObservableProperty]
+    private string _sizeWarningText = "";
+
+    [ObservableProperty]
     private string _ownerText = "";
 
     [ObservableProperty]
@@ -244,6 +247,7 @@ public partial class PropertiesViewModel : ObservableObject
                 var result = await _propertiesService.CalculateDirectorySizeAsync(item.Path, progress, ct);
                 SizeText = FormatSize(result.TotalSize);
                 SizeOnDiskText = result.TotalSizeOnDisk.HasValue ? FormatSize(result.TotalSizeOnDisk.Value) : "";
+                SizeWarningText = FormatSkippedWarning(result.SkippedFolders, result.SkippedFiles);
                 ContainsText = $"{result.FileCount:N0} files, {result.FolderCount:N0} folders";
             }
             catch (OperationCanceledException) { }
@@ -512,6 +516,23 @@ public partial class PropertiesViewModel : ObservableObject
     {
         if (date is null) return "";
         return date.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+    }
+
+    public static string FormatSkippedWarning(int skippedFolders, int skippedFiles)
+    {
+        if (skippedFolders <= 0 && skippedFiles <= 0) return "";
+        var folderPart = skippedFolders <= 0 ? null
+            : skippedFolders == 1
+                ? Resources.Strings.SizeSkippedFoldersSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.SizeSkippedFoldersPluralFormat), skippedFolders);
+        var filePart = skippedFiles <= 0 ? null
+            : skippedFiles == 1
+                ? Resources.Strings.SizeSkippedFilesSingle
+                : Resources.Strings.Format(nameof(Resources.Strings.SizeSkippedFilesPluralFormat), skippedFiles);
+
+        if (folderPart is not null && filePart is not null)
+            return Resources.Strings.Format(nameof(Resources.Strings.SizeSkippedFoldersAndFilesFormat), folderPart, filePart);
+        return folderPart ?? filePart ?? "";
     }
 
     private static string FormatSize(long bytes)

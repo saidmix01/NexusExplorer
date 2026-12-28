@@ -479,4 +479,9 @@ Closing Nexus now may interrupt it.</value></data>
   <data name="RowDensitySpacious"><value>Spacious</value></data>
   <data name="AttributeApplyFailedSingleFormat"><value>Could not update attributes for 1 item: {0}</value></data>
   <data name="AttributeApplyFailedPluralFormat"><value>Could not update attributes for {0} items: {1}</value></data>
+  <data name="SizeSkippedFoldersSingle"><value>Could not read 1 folder</value></data>
+  <data name="SizeSkippedFoldersPluralFormat"><value>Could not read {0} folders</value></data>
+  <data name="SizeSkippedFilesSingle"><value>Could not read 1 file</value></data>
+  <data name="SizeSkippedFilesPluralFormat"><value>Could not read {0} files</value></data>
+  <data name="SizeSkippedFoldersAndFilesFormat"><value>{0}; {1}</value></data>
 </root>

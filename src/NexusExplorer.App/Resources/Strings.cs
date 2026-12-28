@@ -479,4 +479,9 @@ public static class Strings
     public static string RowDensitySpacious => Get(nameof(RowDensitySpacious));
     public static string AttributeApplyFailedSingleFormat => Get(nameof(AttributeApplyFailedSingleFormat));
     public static string AttributeApplyFailedPluralFormat => Get(nameof(AttributeApplyFailedPluralFormat));
+    public static string SizeSkippedFoldersSingle => Get(nameof(SizeSkippedFoldersSingle));
+    public static string SizeSkippedFoldersPluralFormat => Get(nameof(SizeSkippedFoldersPluralFormat));
+    public static string SizeSkippedFilesSingle => Get(nameof(SizeSkippedFilesSingle));
+    public static string SizeSkippedFilesPluralFormat => Get(nameof(SizeSkippedFilesPluralFormat));
+    public static string SizeSkippedFoldersAndFilesFormat => Get(nameof(SizeSkippedFoldersAndFilesFormat));
 }

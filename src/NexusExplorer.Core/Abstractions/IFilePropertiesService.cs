@@ -133,6 +133,8 @@ public sealed class DirectorySizeResult
     public long? TotalSizeOnDisk { get; init; }
     public int FileCount { get; init; }
     public int FolderCount { get; init; }
+    public int SkippedFolders { get; init; }
+    public int SkippedFiles { get; init; }
     public bool WasCompleted { get; init; }
     public string? Error { get; init; }
 }

@@ -479,4 +479,9 @@ Cerrar Nexus ahora puede interrumpirla.</value></data>
   <data name="RowDensitySpacious"><value>Amplio</value></data>
   <data name="AttributeApplyFailedSingleFormat"><value>No se pudieron actualizar los atributos de 1 elemento: {0}</value></data>
   <data name="AttributeApplyFailedPluralFormat"><value>No se pudieron actualizar los atributos de {0} elementos: {1}</value></data>
+  <data name="SizeSkippedFoldersSingle"><value>No se pudo leer 1 carpeta</value></data>
+  <data name="SizeSkippedFoldersPluralFormat"><value>No se pudieron leer {0} carpetas</value></data>
+  <data name="SizeSkippedFilesSingle"><value>No se pudo leer 1 archivo</value></data>
+  <data name="SizeSkippedFilesPluralFormat"><value>No se pudieron leer {0} archivos</value></data>
+  <data name="SizeSkippedFoldersAndFilesFormat"><value>{0}; {1}</value></data>
 </root>
